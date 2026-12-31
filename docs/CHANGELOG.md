@@ -34,7 +34,7 @@ Why: the operator's order of 2026-12-29, "The fixed-5 account stops, so leave it
 Authorised by: A buyout stops the AI stock picker's buys and those of every account it is compared with
 Was, the catalogue's row of the order news reader: the picker's and its partner's orders "shown and never held"; reading nothing of the membership; and nothing of the stock deals or of every member's reports.
 Was, the stores table: of the order agreements "one row per stock and 8-K read for whether its company has agreed to be bought out", "and every one of the days its news is read"; and no row of the stock deals. Was, the matrix: the order news reader's cell under Membership blank. Was, Paper reads' row: no read of the stock deals.
-Was, SCHEMA: no `stock_deal`, and `order_agreement` saying nothing of the members with no order.
+Was, SCHEMA: no `stock_deal`; `order_agreement` saying nothing of the members with no order; and `order_news`'s `stops` "0 for the picker's and its partner's".
 Was, RUNBOOK: "The AI stock picker's orders and its trained partner's are read after the others and never held.", and no account of the members' read.
 Was, BUILD_PLAN: the decision named as "A buyout stops the buys of the AI stock picker and of the accounts it is compared with".
 Why: the operator's answer of 2026-12-29, "Yes, a buyout stops the AI stock picker's buys and those of the accounts it is compared with."

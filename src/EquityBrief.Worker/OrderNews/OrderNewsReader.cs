@@ -570,7 +570,7 @@ public sealed partial class OrderNewsReader(
             insert.Parameters.AddWithValue("$family", (object?)order.Family ?? DBNull.Value);
             insert.Parameters.AddWithValue("$last_day", Text(order.LastDay));
             insert.Parameters.AddWithValue("$price", order.Price is { } price ? Money.ToStorage(price) : DBNull.Value);
-            insert.Parameters.AddWithValue("$stops", order.Stops ? 1 : 0);
+            insert.Parameters.AddWithValue("$stops", order.Stops || morning.State == OrderMorning.HeldState ? 1 : 0);
             insert.Parameters.AddWithValue("$binds", slot == Morning ? 1 : 0);
             insert.Parameters.AddWithValue("$state", morning.State);
             insert.Parameters.AddWithValue("$reasons", string.Join(',', morning.Reasons));

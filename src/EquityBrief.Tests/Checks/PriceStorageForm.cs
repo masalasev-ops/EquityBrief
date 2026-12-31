@@ -312,6 +312,10 @@ public class PriceStorageForm
         // ended with in, its gain a year out; and a stock's closes in, its rise over the six months to the last of them out, each
         // through `Statistic.FromRatio`.
         // see: A shared account's short cash goes to the stock that rose most over six months first
+        //
+        // `SinglePageApp.MadeSince` joined it with the easy alternatives beside the AI stock picker's account: an account's worth on
+        // each night and a day in, what it made from that day to the last of them out, through `ReturnFrom`.
+        // see: The AI stock picker's trades page opens on what its account made, and every figure beneath adds up to it
         Assert.Equal(
             [
                 "AccountFiller.cs: Price",
@@ -340,6 +344,7 @@ public class PriceStorageForm
                 "SharedAccount.cs: RiseOf",
                 "SharedFigures.cs: YearGain",
                 "SinglePageApp.Judge.cs: ReturnFrom",
+                "SinglePageApp.PickerTrades.cs: MadeSince",
                 "Statistic.cs: FromPrice",
                 "Statistic.cs: FromRatio",
                 "Statistic.cs: ToPrice",

@@ -25,8 +25,9 @@ public partial class ReadSurface
 
     // The picker's store with an earlier version, the trained partner's pick of DDD on 18 Nov, and a finished sums run on the
     // S&P 500 holding a live row for the running version, the earlier version and the partner: the running version three weeks
-    // in, the earlier version thirty, past the wait, and the partner one.
-    static TemporaryStore PickerSumsStore(bool run = true)
+    // in, the earlier version thirty, past the wait, and the partner one. The running version's row holds a reading of how jumpy one of
+    // its two picks is, or of neither.
+    static TemporaryStore PickerSumsStore(bool run = true, bool reading = true)
     {
         var store = PickerStatesStore();
 
@@ -50,7 +51,7 @@ public partial class ReadSurface
 
         store.Execute(
             $"INSERT INTO verdict_account ({Columns}) VALUES " +
-            Row(PickerWalked.Running, 3, "NULL, NULL, NULL, NULL, NULL, NULL") + "1.5, 1, 1, 1.25, 1, 2, 1, 0, 1.5, 1.2, NULL, 2, 1, 0.5), " +
+            Row(PickerWalked.Running, 3, "NULL, NULL, NULL, NULL, NULL, NULL") + (reading ? "1.5, 1, 1, 1.25, 1" : "NULL, 0, 2, NULL, 0") + ", 2, 1, 0, 1.5, 1.2, NULL, 2, 1, 0.5), " +
             Row(EarlierFamily, 30, "0.9, 0.04, '2026-11-20', '2026-11-25', NULL, NULL") + "0.8, 2, 0, 0.3, 2, 2, 0, 0, 0.4, 0.6, NULL, 2, 2, 1), " +
             Row(PickerWalked.PartnerKey, 1, "NULL, NULL, NULL, NULL, NULL, NULL") + "1, 1, 0, -0.5, 1, 1, 0, 0, -0.25, -0.1, NULL, 1, 0, 0);");
 
@@ -118,9 +119,7 @@ public partial class ReadSurface
     [Fact]
     public async Task APickerAccountWithNoPickHoldingABetaReadingSaysSo()
     {
-        using var store = PickerSumsStore();
-
-        store.Execute($"UPDATE verdict_account SET beta = NULL, beta_picks = 0, no_beta = 2, after_beta = NULL, after_beta_picks = 0 WHERE family = '{PickerWalked.Running}';");
+        using var store = PickerSumsStore(reading: false);
 
         var record = PickerCard(await PickerTradesOver(store));
 

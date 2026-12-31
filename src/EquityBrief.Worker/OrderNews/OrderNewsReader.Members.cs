@@ -33,7 +33,7 @@ public sealed partial class OrderNewsReader
 
     const string MembersOn = @"
         SELECT DISTINCT ticker FROM membership
-        WHERE (joined IS NULL OR joined <= $day) AND (""left"" IS NULL OR ""left"" > $day)
+        WHERE (joined IS NULL OR joined <= $session) AND (""left"" IS NULL OR ""left"" > $session)
         ORDER BY ticker;";
 
     const string MembersReadThrough = "SELECT EXISTS (SELECT 1 FROM run_log WHERE stage = $stage AND outcome = 'ok');";
@@ -50,7 +50,7 @@ public sealed partial class OrderNewsReader
         await using (var command = connection.CreateCommand())
         {
             command.CommandText = MembersOn;
-            command.Parameters.AddWithValue("$day", Text(OrderNewsDays.FirstWhole(clock.UtcNow)));
+            command.Parameters.AddWithValue("$session", Text(OrderNewsDays.FirstWhole(clock.UtcNow)));
 
             await using var reader = await command.ExecuteReaderAsync(cancellation);
 

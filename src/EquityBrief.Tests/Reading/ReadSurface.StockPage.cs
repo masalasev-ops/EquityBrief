@@ -76,7 +76,7 @@ public partial class ReadSurface
         Assert.Contains($"data-plan-set=\"{Order}\" role=\"button\" tabindex=\"0\" aria-pressed=\"true\" data-state=\"waiting\" data-key=\"Bounce in an uptrend on the S&P 500|COP|2026-11-27\"", order, StringComparison.Ordinal);
         Assert.Contains("<p class=\"sk-state\" data-kind=\"waiting\">Waiting to buy</p><h3>Bounce in an uptrend</h3><p class=\"sk-placed\" data-placed>Waiting since 27 Nov · placed by Bounce in an uptrend revision 7 · met the rules again 1 Dec, no second order</p>", order, StringComparison.Ordinal);
         Assert.DoesNotContain("sk-note", order, StringComparison.Ordinal);
-        Assert.Contains("<dt>Buy limit</dt><dd>$117.27 until 26 Dec</dd><dt>On the rule's account</dt><dd data-fact=\"money\">85 shares, $9,968, risking $694, before trading costs</dd><dt>Sells at the next open after a close below its stop · at or above its take-profit</dt><dd data-exits-of=\"Bounce in an uptrend on the S&P 500|COP|2026-11-27\" data-exit-stop=\"109.10\" data-exit-take-profit=\"131.40\"><span class=\"loss\" data-fact=\"stop\">$109.10</span> · <span class=\"gain\" data-fact=\"take-profit\">$131.40</span></dd>", order, StringComparison.Ordinal);
+        Assert.Contains("<dt>Buy limit</dt><dd>$117.27 until 26 Dec</dd><dt>On the rule's account</dt><dd><span data-fact=\"money\">85 shares, $9,968, risking $694, before trading costs</span></dd><dt>Sells at the next open after a close below its stop · at or above its take-profit</dt><dd data-exits-of=\"Bounce in an uptrend on the S&P 500|COP|2026-11-27\" data-exit-stop=\"109.10\" data-exit-take-profit=\"131.40\"><span class=\"loss\" data-fact=\"stop\">$109.10</span> · <span class=\"gain\" data-fact=\"take-profit\">$131.40</span></dd>", order, StringComparison.Ordinal);
 
         // The label naming both exits is wider than the card, so the column of values keeps its own width and the label wraps.
         var columns = Assert.Single(Regex.Matches(EquityBrief.Web.App.Stylesheet.Css, @"\.sk-plan dl\{[^}]*grid-template-columns:([^;]+);")).Groups[1].Value;
@@ -90,7 +90,7 @@ public partial class ReadSurface
         Assert.Contains("data-kind=\"bought\">Still held</p><h3>The AI stock picker</h3><p class=\"sk-placed\" data-placed>Bought 27 Nov in its own account · still held</p>", pick, StringComparison.Ordinal);
 
         // 121 over 110 is a tenth up, and 45 shares at $11.00 each $495; held 27 and 30 Nov and 1 and 2 Dec.
-        Assert.Contains("<dt>Price now</dt><dd data-now>$121.00 · +10.0% in price since it was bought · +$495 before trading costs</dd><dt>On its account</dt><dd data-fact=\"money\">45 shares, $4,950, risking $270, before trading costs</dd><dt>Held</dt><dd data-held>4 trading days</dd>", pick, StringComparison.Ordinal);
+        Assert.Contains("<dt>Price now</dt><dd data-now>$121.00 · +10.0% in price since it was bought · +$495 before trading costs</dd><dt>On its account</dt><dd><span data-fact=\"money\">45 shares, $4,950, risking $270, before trading costs</span></dd><dt>Held</dt><dd data-held>4 trading days</dd>", pick, StringComparison.Ordinal);
         Assert.Contains("Press to show it on the chart", pick, StringComparison.Ordinal);
 
         // Every time it was picked, the newest first, the rest than five folded: (112 - 100) / (100 - 95) is 2.40 for each $1 risked.
@@ -424,10 +424,10 @@ public partial class ReadSurface
         Assert.Equal(["sector-heavyweights-on-the-s-p-400"], Tabs(await Page("#/chart/M2?plan=sector-heavyweights-on-the-s-p-400-2026-10-02")));
         Assert.Contains("<div class=\"sk-acct\" data-acct=\"sector-heavyweights-on-the-s-p-400\" hidden><div class=\"sk-plans\" data-live=\"1\">", m2, StringComparison.Ordinal);
         Assert.Contains("<a href=\"#/plans?universe=400\">Plans</a> › <a href=\"#/plans/M2?universe=400&list=waiting\">Waiting to buy</a> › <b>M2</b>", m2, StringComparison.Ordinal);
-        Assert.Contains($"<article class=\"sk-plan on fam-edge\" data-family=\"breakout\" data-plan-set=\"{key}\"", m2, StringComparison.Ordinal);
+        Assert.Contains($"<article class=\"sk-plan on fam-edge\" data-family=\"breakout\" data-plan-card=\"{key}\" data-plan-set=\"{key}\"", m2, StringComparison.Ordinal);
         // Sized on the example account of $100,000 risking 1% with a tenth of it at most in one stock: $10,000 at $47.50 is 210 shares,
         // $9,975, and 210 x (47.50 - 44.50) is $630, its plan's stop 1.5 typical days of 2.00 under the buy.
-        Assert.Contains("<dt>Buy limit</dt><dd>$47.50 until 14 Oct</dd><dt>On the rule's account</dt><dd data-fact=\"money\">210 shares, $9,975, risking $630, before trading costs</dd><dt>Sells at the next open after a close below its stop · at or above its take-profit</dt><dd data-exits-of=", m2, StringComparison.Ordinal);
+        Assert.Contains("<dt>Buy limit</dt><dd>$47.50 until 14 Oct</dd><dt>On the rule's account</dt><dd><span data-fact=\"money\">210 shares, $9,975, risking $630, before trading costs</span></dd><dt>Sells at the next open after a close below its stop · at or above its take-profit</dt><dd data-exits-of=", m2, StringComparison.Ordinal);
         Assert.Contains("data-exit-stop=\"44.50\"", m2, StringComparison.Ordinal);
         Assert.Matches("<p class=\"sk-placed\" data-placed>Waiting since 30 Sep · placed by [A-Za-z ]+ revision [0-9]+ · met the rules again 2 Oct, no second order</p>", m2);
         Assert.Matches($"<g class=\"plan-set on\" data-plan-lines=\"{key}\"><line class=\"plan-line plan-buy\" data-rule=\"New high\" data-kind=\"buy\" data-price=\"47.5\"", m2);

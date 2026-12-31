@@ -82,7 +82,7 @@ public partial class ReadSurface
             view.Accounts.Select(account => (account.Name, account.Compared)));
         Assert.Equal(4, Regex.Matches(html, "<article class=\"sk-plan[^>]*data-key=").Count);
         Assert.Equal(3, Regex.Matches(html, MarkRenderer.KeptToCompare + ", still held").Count);
-        Assert.DoesNotContain("paper only", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("paper only", Regex.Replace(html, "<[^>]+>", " "), StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("replaced", html, StringComparison.Ordinal);
         Assert.DoesNotContain("fixed-5", html, StringComparison.Ordinal);
 

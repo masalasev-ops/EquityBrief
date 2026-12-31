@@ -60,6 +60,9 @@ public sealed record JudgeHeld(DateOnly Bought, decimal Paid, decimal? Stop, dec
     // close, which the trades tab draws.
     public decimal? Now { get; init; }
 
+    // The session of that close, which stands behind the account's own where its stock has left the index.
+    public DateOnly? NowOn { get; init; }
+
     public int? Days { get; init; }
 
     // How its walk ended, as the walk names it, none while it is open.

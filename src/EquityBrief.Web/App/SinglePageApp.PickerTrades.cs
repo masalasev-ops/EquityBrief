@@ -16,6 +16,9 @@ public sealed partial class SinglePageApp
 {
     public const string PickerTradesLede = "Every trade your local model's picks made in their own paper account: whether it is up or down, what it holds, what is waiting and what it has sold. Nothing here is one of the rules' trades.";
 
+    // The same of an account kept to compare, whose picks may be no model's.
+    public const string OtherTradesLede = "Every trade this account's picks made with its own paper money: whether it is up or down, what it holds, what is waiting and what it has sold. Nothing here is one of the rules' trades.";
+
     public const string NotRunningYet = "not running yet";
 
     public const string PicksAVerdictNeeds = "finished picks a verdict needs";
@@ -306,6 +309,13 @@ public sealed partial class SinglePageApp
                 + (paid > 0m ? $", and the {MarkRenderer.Whole(paid)} that parts already sold and dividends have paid into its cash added" : string.Empty) + ".</p>";
     }
 
+    // The close an open trade is worth; or, where the account's last session has none of its stock, since when no price came and what
+    // the trade counts at instead.
+    static string PricedAt(StatementTrade trade, JudgeHeld held) =>
+        trade.Marked && held.Now is { } close ? "last close " + MarkRenderer.DollarsOf(close)
+        : held.NowOn is { } last ? $"no new price since {DayOf(last)}, so it counts at what it cost"
+        : "its last close not read";
+
     // Open now: each bought and not yet sold, on the bar from its stop to its take-profit, with its money, how long it has been held,
     // what is at risk and why it was picked; every one on the page, and beneath them the cash, so the page adds up to what it is worth.
     // see: One bar draws a trade between its stop and its take-profit on every page that shows one
@@ -328,9 +338,9 @@ public sealed partial class SinglePageApp
                 + MarkRenderer.Track(trade, stop, take, "stop", whole ? "take-profit" : "take-profit half at", " role=\"cell\"")
                 + LineMoney(trade, "Worth now", trade.Worth, pick.Status)
                 + LineNote(
-                    $"{LineShares(trade)} bought at {MarkRenderer.DollarsOf(held.Paid)}{UntoldMark(pick, held, untold)}, {(held.Now is { } close ? "last close " + MarkRenderer.DollarsOf(close) : "its last close not read")}",
+                    $"{LineShares(trade)} bought at {MarkRenderer.DollarsOf(held.Paid)}{UntoldMark(pick, held, untold)}, {PricedAt(trade, held)}",
                     held is { HalfSoldOn: { } sold, HalfSale: { } at } ? $"<span data-part-sold>half sold {DayOf(sold)} at {MarkRenderer.DollarsOf(at)}{(held.Left is { } left ? string.Create(CultureInfo.InvariantCulture, $", {left:#,0} left") : string.Empty)}</span>" : null,
-                    day is { } on ? string.Create(CultureInfo.InvariantCulture, $"day {on}{(limit is { } most ? $" of {most}" : string.Empty)}") : null,
+                    trade.Marked && day is { } on ? string.Create(CultureInfo.InvariantCulture, $"day {on}{(limit is { } most ? $" of {most}" : string.Empty)}") : null,
                     whole ? "stop fixed" : "stop trails its highest close",
                     held.Risk is { } risk ? "at risk if sold at its stop " + MarkRenderer.Whole(risk)
                         : stop > held.Paid ? "nothing at risk now: its stop has risen above the price it paid"

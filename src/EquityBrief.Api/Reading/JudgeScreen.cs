@@ -236,7 +236,7 @@ public static class JudgeScreen
 
             var end = taken.Ended ?? rows[^1].Session;
 
-            return card with { Held = taken with { Now = Statistic.ToPrice(rows[^1].Close), Days = rows.Count(row => row.Session > taken.Bought && row.Session <= end) } };
+            return card with { Held = taken with { Now = Statistic.ToPrice(rows[^1].Close), NowOn = rows[^1].Session, Days = rows.Count(row => row.Session > taken.Bought && row.Session <= end) } };
         }
 
         // Each earlier version's account: its picks bought at the open after their night and walked under their plans from its

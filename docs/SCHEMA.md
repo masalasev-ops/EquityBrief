@@ -3710,7 +3710,7 @@ Grain: one row per day, time of the read, index, account, stock, night it was pi
 | `family` | TEXT | the strategy, null for the AI stock picker's and its trained partner's |
 | `last_day` | TEXT | the last trading day the order may buy on |
 | `price` | TEXT | its buy price, the most a book's order pays, null where it buys at the next open |
-| `stops` | INTEGER | 1 where a reason found keeps the order from buying, 0 for the picker's and its partner's |
+| `stops` | INTEGER | 1 where a reason found keeps the order from buying, 0 for an order of the picker's or of an account it is compared with, which a buyout alone stops, and 1 there too on a day one does |
 | `binds` | INTEGER | 1 for the read before the open, whose answer the account follows on each order it stops; 0 for a check's, one by hand and one of the trial |
 | `state` | TEXT | `clear`, `held` where a reason stops it, or `shown` where one was found on an order it does not stop |
 | `reasons` | TEXT | every reason that applies, `your-word` from 27.3i where the operator held it that day, `not-read`, `bought-out` from 27.2d where its company has agreed to be bought out and the deal stands, `bad-news`, `not-settled` where a story waits for its shares' next whole session or its filing, `bad-industry-news` from 27.3j where news of its industry holds it, and `results`, joined by commas, empty where none does |

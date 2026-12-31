@@ -79,14 +79,18 @@ public partial class ReadSurface
         Assert.All(LinesOf(page), line => Assert.Contains(" \u00b7 at risk if sold at its stop $", line, StringComparison.Ordinal));
     }
 
-    // Worked by hand over the twelve nights: each of the 24 buys is a tenth of what the account is worth at $100.50, so 99 shares and
-    // $9,949.50 at first. The 18 sold go at $101, the 6 it holds close at $101, and each made 50 cents a share before its trading
-    // costs. What it is worth is what it began with, the finished line and the open line; and its cash and its stocks together.
+    // Worked by hand over the twelve nights, each stock opening at $101 from the day after it was bought: each of the 24 buys is a tenth
+    // of what the account is worth at $100.50, so 99 shares and $9,949.50 at first and 100 once it is worth $100,500. The 18 sold go at
+    // the $101 open after their week, the 6 it holds close at $101, and each made 50 cents a share. What it is worth is what it began
+    // with, the finished line and the open line; and its cash and its stocks together.
     // see: The AI stock picker's trades page opens on what its account made, and every figure beneath adds up to it
     [Fact]
     public async Task ThePickersTradesPageOpensOnWhatItMadeAndEveryFigureBeneathAddsUpToIt()
     {
         using var store = PickerTabsStore();
+
+        store.Execute("UPDATE bar SET open = '101' WHERE open = '100.5' AND (SELECT COUNT(*) FROM bar AS before WHERE before.ticker = bar.ticker AND before.session_date < bar.session_date) >= 2;");
+
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
@@ -107,9 +111,9 @@ public partial class ReadSurface
         Assert.Equal(Read("now"), Read("started") + Read("closed") + Read("still"));
         Assert.Equal(Read("now"), Read("cash") + Read("stocks"));
 
-        // 50 cents a share less the cost of trading, on 99 or 100 shares a trade: the 18 made under $900 and the 6 under $300.
-        Assert.InRange(Read("closed"), 500m, 900m);
-        Assert.InRange(Read("still"), 150m, 300m);
+        // 50 cents a share on 99 or 100 shares a trade: from $49.50 to $50 each, over the 18 and over the 6.
+        Assert.InRange(Read("closed"), 18 * 49.50m, 18 * 50m);
+        Assert.InRange(Read("still"), 6 * 49.50m, 6 * 50m);
         Assert.Matches("<h2 class=\"pk-verdict\" data-summary>It is <span class=\"gain\">up \\$[0-9,]+</span> since 2 Nov</h2>", top);
         Assert.Contains("The trades it has sold made money; the ones it still holds are ahead.", top, StringComparison.Ordinal);
         Assert.Contains("18 sold</span>, 18 of them for a gain", top, StringComparison.Ordinal);
@@ -127,6 +131,38 @@ public partial class ReadSurface
         Assert.Contains("last close $101.00", held, StringComparison.Ordinal);
         Assert.Contains("day 3 of 5", held, StringComparison.Ordinal);
         Assert.Contains("stop fixed", held, StringComparison.Ordinal);
+    }
+
+    // LX has no price for 20 Nov, the account's last session, as a stock that left its index has none. Its trade says since when, counts
+    // at what it cost, and gives no day of its hold; its own page says the same and no move, and LY beside it reads as before.
+    [Fact]
+    public async Task AnOpenTradeWithNoPriceOnItsAccountsLastSessionSaysSoAndCountsAtWhatItCost()
+    {
+        using var store = PickerTabsStore();
+
+        // A stock's page stands on the newest night and reads the closes as they traded, both of which this store leaves out.
+        store.Execute("INSERT INTO listing (ticker, session_date, reasons, fired_count, plan_at_listing, shadow_reasons) VALUES ('AX', '2026-11-20', '[]', 0, '{}', '[]');");
+        store.Execute("DELETE FROM bar WHERE ticker = 'LX' AND session_date = '2026-11-20'; UPDATE bar SET raw_close = close WHERE raw_close IS NULL;");
+
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades"));
+        var frozen = Assert.Single(LinesOf(page, "open"), line => line.Contains(">LX<", StringComparison.Ordinal));
+        var priced = Assert.Single(LinesOf(page, "open"), line => line.Contains(">LY<", StringComparison.Ordinal));
+
+        Assert.Contains("bought at $100.50, no new price since 19 Nov, so it counts at what it cost", frozen, StringComparison.Ordinal);
+        Assert.DoesNotContain("last close", frozen, StringComparison.Ordinal);
+        Assert.DoesNotMatch("day [0-9]+ of", frozen);
+        Assert.Contains("last close $101.00", priced, StringComparison.Ordinal);
+        Assert.Contains("day 3 of 5", priced, StringComparison.Ordinal);
+        Assert.Empty(EquityBrief.Api.Reading.SiteSweep.NotAddingUp(page));
+
+        async Task<string> PriceOn(string ticker) =>
+            Assert.Single(Regex.Matches(WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/chart/{ticker}?universe=500")), "<dd data-now>(.*?)</dd>").Select(row => row.Groups[1].Value));
+
+        Assert.Equal("$101.00, the last price stored for it: its account has no newer one, so it counts at what it cost", await PriceOn("LX"));
+        Assert.Equal("$101.00 · +0.5% in price since it was bought", await PriceOn("LY"));
     }
 
     // What came of an account in a sentence, each side read by its rounded dollars: a side under 50 cents came out level.

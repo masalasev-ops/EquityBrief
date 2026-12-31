@@ -355,10 +355,12 @@ public static class StockPlans
 
     // How an open trade stands at the last close: the price and its move since the buy, and where no account's statement holds the
     // trade what that comes to before any trading cost, each part it has sold counted at its own price; the statement's money is
-    // drawn beside it on a line of its own.
+    // drawn beside it on a line of its own. Where the account's last session has no price of the stock, as once it has left the index,
+    // the price is the last one stored and no move is said, since the money beside it counts none.
     // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
     static string? NowWords(OrderStatus state, decimal? close, double? soFar, StatementTrade? stated) =>
         state.Kind != OrderStatus.Bought || close is not { } now ? null
+        : stated is { Open: true, Marked: false } ? "$" + Dollars(now) + ", the last price stored for it: its account has no newer one, so it counts at what it cost"
         : "$" + Dollars(now)
             + (soFar is { } moved ? " · " + Signed(moved) + " in price since it was bought" : string.Empty)
             + (stated is null && TradeWords.SoFar(state, close) is { } made ? " · " + Core.SignedFigure.Of(made, Core.SignedFigure.Whole) + " " + EquityBrief.Web.App.SinglePageApp.BeforeCosts : string.Empty);

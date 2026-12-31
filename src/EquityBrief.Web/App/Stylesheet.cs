@@ -1531,6 +1531,7 @@ nav.walk .mid{font-size:12.5px;color:var(--soft);text-align:center}
 .judge-key li::before{content:"";display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;background:var(--soft)}
 .judge-key .judge-key-0::before{background:var(--research)}
 .judge-key .judge-key-1::before{background:var(--accent)}
+.judge-key .judge-key-2::before{background:linear-gradient(90deg,var(--soft) 5px,transparent 5px 9px,var(--soft) 9px)}
 .judge-key .judge-key-3::before{background:var(--sup)}
 .home-idea.judge-card{border-left:4px solid var(--research)}
 .judge-card .home-ticker a{color:var(--ink);text-decoration:none}
@@ -1803,7 +1804,7 @@ b.probable-none,dd.probable-none{font-weight:500;color:var(--soft)}
  .pk-doing{grid-template-columns:minmax(0,1fr)}
  .shared-account .card h2.pk-verdict,.judge-trades .card h2.pk-verdict{font-size:26px}
  .pk-cols{display:none}
- .pk-line{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}
+ .pk-line{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;align-items:start}
  .pk-line .pk-stock,.pk-line .ot-track,.pk-line .pk-why,.pk-line .pk-more{grid-column:1/-1}
  .pk-line .pk-n{text-align:left}
  .pk-line .pk-n::before{content:attr(data-l);display:block;font:400 12px var(--sans);color:var(--soft)}
@@ -1818,6 +1819,8 @@ b.probable-none,dd.probable-none{font-weight:500;color:var(--soft)}
  .stack td::before{content:attr(data-l);color:var(--soft);font-size:13px;text-align:left;flex:none}
  .stack td .row-note,.stack td small{display:inline;margin-left:6px}
  .stack td .cell{min-width:0;white-space:normal}
+ .stack tr.sel{background:var(--page);box-shadow:inset 0 2px 0 var(--ink),inset 0 -2px 0 var(--ink)} .stack tr.sel td{box-shadow:none}
+ .stack tr.group-head td{display:block;text-align:left;white-space:normal}
 }
 .how{margin:0;padding-left:20px;max-width:78ch;font-size:14.5px} .how li{margin:7px 0}
 .ap-night{border:1px solid var(--hair);border-radius:8px;margin:8px 0;background:var(--surface)}
@@ -2016,7 +2019,8 @@ svg text{font-family:var(--sans)}
 .sk-plan dl{display:grid;grid-template-columns:minmax(36%,1fr) fit-content(60%);gap:4px 12px;margin:8px 0;font-size:14px} .sk-plan dt{color:var(--ink-2)} .sk-plan dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .sk-shown{font-size:13px;margin-top:6px}
 .sk-made{display:block} .sk-plan p.sk-row{margin-top:6px;font-size:13px;color:var(--ink-2)}
-@media (max-width:700px){.qualified,.qualified tbody{display:block} .qualified thead{display:none} .qualified tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--hair)} .qualified td{border:0;padding:0;white-space:normal} .qualified td:nth-child(3){grid-column:1/-1;grid-row:2;color:var(--ink-2)}}
+@media (max-width:700px){.qualified,.qualified tbody{display:block} .qualified thead{display:none} .qualified tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--hair)} .qualified td{border:0;padding:0;white-space:normal} .qualified td:nth-child(3){grid-column:1/-1;grid-row:2;color:var(--ink-2)}
+ .list-table.qualified{min-width:0} .list-table.qualified td{height:auto} .qualified td:nth-child(2){grid-column:2/-1} .qualified td:nth-child(4){grid-column:1/-1;grid-row:3;text-align:left} .qualified tr.group-head td{grid-column:1/-1}}
 .own-plan{margin:8px 0 0;padding-left:18px} .chart-flags-said{font-size:13px;margin:0 0 6px}
 .candle-chart .plan-line{stroke-width:1.6} .candle-chart .plan-buy,.candle-chart .plan-target{stroke:var(--up)} .candle-chart .plan-stop{stroke:var(--down)}
 .candle-chart .plan-tick-buy,.candle-chart .plan-tick-target{fill:var(--up)} .candle-chart .plan-tick-stop{fill:var(--down)}

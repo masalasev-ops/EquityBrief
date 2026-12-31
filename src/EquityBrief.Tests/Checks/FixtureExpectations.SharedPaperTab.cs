@@ -90,7 +90,7 @@ public partial class FixtureExpectations
         var line = Regex.Match(bought[3], "data-shared-row=\"open\"[^>]*data-ticker=\"XDDD\".*?href=\"(#/chart/XDDD[^\"]*)\"", RegexOptions.Singleline).Groups[1].Value;
 
         Assert.StartsWith("#/chart/XDDD?plan=", line, StringComparison.Ordinal);
-        Assert.Equal(["Bounce in an uptrend | still held", "* The shared account | one lot of cash for all six strategies, still held"], TabsOf(Assert.Single(await SharedPagesOn(store, OrderReadDay, line["#/".Length..] + "&universe=400"))));
+        Assert.Equal(["Bounce in an uptrend | still held", "* The shared account | one lot of cash for all six strategies, still held"], TabsOf(Assert.Single(await SharedPagesAt(store, OrderReadDay, 22, line["#/".Length..] + "&universe=400"))));
         Assert.Contains("href=\"#/chart/XEEE\"", bought[3], StringComparison.Ordinal);
 
         await TwoDaysOn(store);

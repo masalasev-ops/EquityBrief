@@ -54,7 +54,7 @@ public partial class ReadSurface
 
         string Html(string who) => $"<article class=\"sk-plan\" data-state=\"bought\" data-key=\"{System.Net.WebUtility.HtmlEncode(OrderStatuses.Key(who, "LFST", listed))}\"><p>Bought 1 Dec</p><dt>Bought</dt><dd data-words>{System.Net.WebUtility.HtmlEncode(held.Words["Bought ".Length..])}</dd><p>714 shares, $10,000, risking $980</p></article>";
 
-        SiteSweep.Drawn Page(string address, string who) => new(address, "S&P 500", string.Empty, 200, Html(who), TimeSpan.FromMilliseconds(10), true);
+        SiteSweep.Drawn Page(string address, params string[] who) => new(address, "S&P 500", string.Empty, 200, string.Concat(who.Select(Html)), TimeSpan.FromMilliseconds(10), true);
 
         async Task<IReadOnlyList<SiteSweepFinding>> States(SiteSweep.Drawn page) =>
             [.. (await SiteSweep.CheckAsync(page, new Dictionary<string, SiteSweep.Drawn>(StringComparer.Ordinal), code => Task.FromResult<OrderStatusBook?>(books[code]), away: false)).Found.Where(finding => finding.Kind is SiteSweepResult.States or SiteSweepResult.Money)];
@@ -66,14 +66,15 @@ public partial class ReadSurface
         Assert.Contains(await States(Page("#/chart/LFST", "version 2 of the AI stock picker on the S&P 600 (paper only)")), finding => finding.Words.EndsWith("and no account holds it", StringComparison.Ordinal));
         Assert.Contains(await States(Page("#/paper/orders", Who)), finding => finding.Words.EndsWith("and no account holds it", StringComparison.Ordinal));
 
-        // A version kept on paper holds one too, which a stock's page draws under a tab of its own: the page drawing it is clean, and
-        // the one that leaves it out is named by the plan it does not draw.
+        // A version kept on paper holds one too, which a stock's page draws under a tab of its own: the page drawing both is clean, and
+        // the one that leaves either out is named by the plan it does not draw.
         // see: A stock's page gives each account that holds it or waits for it or has sold it a tab of its own
         var version = OrderChanges.VersionWho(1, "S&P 600");
 
         books["SML"] = ChartBook("SML", held, held with { Who = version });
 
-        Assert.Empty(await States(Page("#/chart/LFST", version)));
+        Assert.Empty(await States(Page("#/chart/LFST", Who, version)));
+        Assert.StartsWith($"LFST: {Who}'s plan placed 30 Nov is not drawn", Assert.Single(await States(Page("#/chart/LFST", version))).Words, StringComparison.Ordinal);
         Assert.Empty(SiteSweep.PlansDrawn("LFST", Html(Who) + Html(version), books["SML"]));
         Assert.Equal([$"LFST: {version}'s plan placed 30 Nov is not drawn; the record says \"{held.Words}\""], SiteSweep.PlansDrawn("LFST", Html(Who), books["SML"]));
     }

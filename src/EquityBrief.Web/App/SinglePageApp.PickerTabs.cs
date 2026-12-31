@@ -211,7 +211,7 @@ public sealed partial class SinglePageApp
         html.Append(CultureInfo.InvariantCulture, $"<h1>{(link.ByNight ? PickerNightsEntry : account is null or { Record: true } ? PickerTradesEntry : "Trades of " + Escaped(account.Words))}, {Escaped(chosen.Name)}</h1>");
         html.Append(link.ByNight
             ? $"<p class=\"lede\">Each night the account picked, newest first and ten nights a page: the stocks it picked, those of Statistics only, no AI beside them, and why it picked each. Its trades and what they made are on <a href=\"{(link with { ByNight = false, Night = null, Nights = 1 }).Href()}\">its trades page</a>.</p></div>"
-            : $"<p class=\"lede\">{PickerTradesLede}</p></div>");
+            : $"<p class=\"lede\">{(account is null or { Record: true } ? PickerTradesLede : OtherTradesLede)}</p></div>");
 
         // The trades page chooses its account in its own statement, so its first screen is the account and not a row of tabs.
         // see: The AI stock picker's trades page opens on what its account made, and every figure beneath adds up to it
@@ -384,12 +384,12 @@ public sealed partial class SinglePageApp
 
         foreach (var taken in before.Trades.OrderBy(one => one.Trade.Bought).ThenBy(one => one.Trade.Place))
         {
-            rows.Append(CultureInfo.InvariantCulture, $"<tr data-row><td><b>{Escaped(taken.Trade.Ticker)}</b></td><td>{DayOf(taken.Trade.Bought)} at {Dollars(taken.Trade.Buy)}</td><td>{(taken.Skipped is { } why ? "none: " + Escaped(why) : taken.Shares.ToString("#,0", CultureInfo.InvariantCulture))}</td><td>{(taken.Skipped is null ? Dollars(taken.Shares * taken.Trade.Buy) : string.Empty)}</td><td>{(taken.Trade.Ended is { } ended && ended <= Core.Judge.PickerAccounts.BeforeThrough ? DayOf(ended) + " at " + Dollars(taken.Trade.Sale ?? 0m) : "open")}</td></tr>");
+            rows.Append(CultureInfo.InvariantCulture, $"<tr data-row>{Cell("Stock", $"<b>{Escaped(taken.Trade.Ticker)}</b>")}{Cell("Bought", $"{DayOf(taken.Trade.Bought)} at {Dollars(taken.Trade.Buy)}")}{Cell("Shares", taken.Skipped is { } why ? "none: " + Escaped(why) : taken.Shares.ToString("#,0", CultureInfo.InvariantCulture))}{Cell("Cost", taken.Skipped is null ? Dollars(taken.Shares * taken.Trade.Buy) : string.Empty)}{Cell("Sold", taken.Trade.Ended is { } ended && ended <= Core.Judge.PickerAccounts.BeforeThrough ? DayOf(ended) + " at " + Dollars(taken.Trade.Sale ?? 0m) : "open")}</tr>");
         }
 
         return string.Create(CultureInfo.InvariantCulture, $"<details class=\"ap-before\" data-before><summary><b>{Escaped(Core.Judge.PickerAccounts.BeforeHeading)}</b> <span data-record-count>cash {Dollars(before.Cash)} · invested {Dollars(before.Invested)} · {before.Open} open · {(before.Return is { } made ? Figures.Share(made) : "none")}</span></summary>")
             + "<p class=\"pp-note\">How this account stood before every picker account was walked at a tenth of the account in one stock and holding no stock twice: the settings' own cap, a stock held twice allowed. Kept as it stood; nothing reads it but this page.</p>"
-            + $"<div class=\"tbl-wrap\"><table class=\"list-table ap-tbl\"{Marks.RepeatedRows.Records(Marks.RepeatedRows.BeforeTheCap)}><thead><tr><th>Stock</th><th>Bought</th><th>Shares</th><th>Cost</th><th>Sold</th></tr></thead><tbody>{rows}</tbody></table></div></details>";
+            + $"<div class=\"tbl-wrap\"><table class=\"list-table ap-tbl stack\"{Marks.RepeatedRows.Records(Marks.RepeatedRows.BeforeTheCap)}><thead><tr><th>Stock</th><th>Bought</th><th>Shares</th><th>Cost</th><th>Sold</th></tr></thead><tbody>{rows}</tbody></table></div></details>";
     }
 
     // From 24.54 a pick's row carries the state it is drawn as and the one read's key for it, as a pick's card does.
@@ -418,8 +418,11 @@ public sealed partial class SinglePageApp
     public static string CountAt(string of, int count, string address, string words) =>
         string.Create(CultureInfo.InvariantCulture, $"<span data-count-of=\"{of}\" data-count=\"{count}\" data-count-at=\"{address}\">{Escaped(words)}</span>");
 
-    static string Stock(JudgeCardView pick) =>
-        $"<td><b><a href=\"{Escaped(Marks.MarkRenderer.ChartAt(pick.Ticker, pick.Status))}\">{Escaped(pick.Ticker)}</a></b>{Marks.CompanyName.Drawn(pick.Company, tag: "small")}</td>";
+    // A cell of a list whose rows stand as blocks on a phone, where its column's name is read beside it.
+    static string Cell(string label, string body, string marks = "") => $"<td data-l=\"{label}\"{marks}><span class=\"cell\">{body}</span></td>";
+
+    static string StockCell(JudgeCardView pick) =>
+        Cell("Stock", $"<b><a href=\"{Escaped(Marks.MarkRenderer.ChartAt(pick.Ticker, pick.Status))}\">{Escaped(pick.Ticker)}</a></b>{Marks.CompanyName.Drawn(pick.Company, tag: "small")}");
 
     static string DayOf(DateOnly? day) => day?.ToString("d MMM", CultureInfo.InvariantCulture) ?? string.Empty;
 
@@ -479,18 +482,17 @@ public sealed partial class SinglePageApp
         var notBought = unbought.Length == 0
             ? string.Empty
             : $"<details class=\"ap-notbought\" data-not-bought=\"{unbought.Length.ToString(CultureInfo.InvariantCulture)}\"><summary{ShownMarks(UnboughtCounted, unbought.Length, unbought.Length)}>{Escaped(NotBoughtHeading)} ({unbought.Length.ToString(CultureInfo.InvariantCulture)})</summary>"
-                + "<div class=\"tbl-wrap\"><table class=\"list-table ap-tbl\"><thead><tr><th>Stock</th><th>Picked</th><th>Buys between</th><th>Why it was not bought</th></tr></thead>"
+                + "<div class=\"tbl-wrap\"><table class=\"list-table ap-tbl stack\"><thead><tr><th>Stock</th><th>Picked</th><th>Buys between</th><th>Why it was not bought</th></tr></thead>"
                 + Marks.RepeatedRows.Grouped(
-                    unbought.GroupBy(WhereItStands, StringComparer.Ordinal).SelectMany(why => why).Select(pick => (WhereItStands(pick), RowOf(pick, UnboughtCounted) + Stock(pick) + $"<td>{DayOf(pick.Night)}</td><td>{Range(pick)}</td><td>{WhereItStands(pick)}</td></tr>")),
+                    unbought.GroupBy(WhereItStands, StringComparer.Ordinal).SelectMany(why => why).Select(pick => (WhereItStands(pick), RowOf(pick, UnboughtCounted) + StockCell(pick)
+                        + Cell("Picked", DayOf(pick.Night)) + Cell("Buys between", Range(pick)) + Cell("Why it was not bought", WhereItStands(pick)) + "</tr>")),
                     4,
                     (why, count) => $"{why} <span class=\"group-count\">{count.ToString(CultureInfo.InvariantCulture)} picks</span>")
                 + "</table></div></details>";
 
-        static string Cell(string label, string body, string marks = "") => $"<td data-l=\"{label}\"{marks}><span class=\"cell\">{body}</span></td>";
-
         var table = $"<div class=\"tbl-wrap\"><table class=\"list-table ap-tbl stack\"{Marks.RepeatedRows.Records(Marks.RepeatedRows.PickerTrades)}><thead><tr><th>Stock</th><th>Picked</th><th>Buys between</th><th>Shares and money</th><th>Where it stands</th></tr></thead><tbody>"
             + string.Concat(rows.Select(pick => RowOf(pick, WaitingCounted)
-                + Cell("Stock", $"<b><a href=\"{Escaped(Marks.MarkRenderer.ChartAt(pick.Ticker, pick.Status))}\">{Escaped(pick.Ticker)}</a></b>{Marks.CompanyName.Drawn(pick.Company, tag: "small")}")
+                + StockCell(pick)
                 + Cell("Picked", DayOf(pick.Night)) + Cell("Buys between", Range(pick))
                 + Cell("Shares and money", Escaped(WaitingMoney(pick.Status) ?? "its account sized none"), " data-waiting-money" + FactMark(MoneyFact))
                 + Cell("Where it stands", WhereItStands(pick)) + "</tr>"))
@@ -643,12 +645,13 @@ public sealed partial class SinglePageApp
 
     // The lists on the trades tab drawing more rows than a page holds, each named with its count, read off the page as drawn:
     // the rows of each list section, and the past nights' rows. Its open trades stand on one page however many they are, so the page
-    // adds up to what the account is worth.
+    // adds up to what the account is worth; and the account as it stood before the cap correction, folded beneath the finished trades, is
+    // no list of theirs.
     // see: The AI stock picker's trades page opens on what its account made, and every figure beneath adds up to it
     public static IReadOnlyList<(string List, int Rows)> UnpagedLists(string page) =>
     [
         .. Regex.Matches(page, "<section class=\"card\" data-list=\"(?<list>[a-z]+)\">(?<body>.*?)</section>", RegexOptions.Singleline)
-            .Select(match => (List: match.Groups["list"].Value, Rows: Regex.Count(match.Groups["body"].Value, "<(?:tr|details|div)[^>]* data-row[ >]")))
+            .Select(match => (List: match.Groups["list"].Value, Rows: Regex.Count(Regex.Replace(match.Groups["body"].Value, "<details class=\"ap-before\".*?</details>", string.Empty, RegexOptions.Singleline), "<(?:tr|details|div)[^>]* data-row[ >]")))
             .Where(list => list.List != "open" && list.Rows > TradesPage),
     ];
 }

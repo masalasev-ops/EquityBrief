@@ -315,7 +315,7 @@ public partial class ReadSurface
         Assert.Equal(2, Blocks(stock, "<article class=\"sk-plan.*?</article>").Count);
         Assert.Single(Regex.Matches(stock, "<div class=\"sk-acct\" data-acct=\"[^\"]+\" hidden>"));
         Assert.Contains("data-qualified=\"1\"", stock, StringComparison.Ordinal);
-        Assert.DoesNotContain("paper only", stock, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("paper only", Regex.Replace(stock, "<[^>]+>", " "), StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("fixed-5", stock, StringComparison.Ordinal);
         Assert.Empty(SiteSweep.PlansDrawn("BBB", await client.GetStringAsync(SinglePageApp.ServerRouteOf("#/chart/BBB")!), book));
 
@@ -387,9 +387,9 @@ public partial class ReadSurface
 
             const string Read = """
                 (async () => {
-                  for (let tries = 0; tries < 300 && !document.querySelector(':is(tr, .pk-line).sel'); tries++) { await new Promise((done) => setTimeout(done, 50)); }
+                  for (let tries = 0; tries < 300 && !document.querySelector(':is(tr, .pk-line)[data-key].sel'); tries++) { await new Promise((done) => setTimeout(done, 50)); }
                   await new Promise((done) => setTimeout(done, 200));
-                  const marked = [...document.querySelectorAll(':is(tr, .pk-line).sel')];
+                  const marked = [...document.querySelectorAll(':is(tr, .pk-line)[data-key].sel')];
                   const box = marked[0].getBoundingClientRect();
                   return JSON.stringify({ keys: marked.map((row) => row.getAttribute('data-key')), whole: box.top >= 0 && box.bottom <= innerHeight && box.height > 0 });
                 })()

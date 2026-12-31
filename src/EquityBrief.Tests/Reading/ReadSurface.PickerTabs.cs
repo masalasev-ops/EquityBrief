@@ -115,8 +115,9 @@ public partial class ReadSurface
         Assert.Equal((6, 10), (LinesOf(lists["open"], "open").Length, LinesOf(lists["closed"], "sold").Length));
         Assert.Equal(0, Regex.Count(lists["waiting"], "no cash at the open"));
         Assert.Equal(10, Regex.Count(lists["closed"], "<b data-why-sold data-as-worded>Reached its time limit</b>"));
-        Assert.All(Regex.Matches(lists["open"], " \u00b7 day (\\d) of 5 \u00b7 "), held => Assert.InRange(int.Parse(held.Groups[1].Value, CultureInfo.InvariantCulture), 1, 4));
-        Assert.Equal(6, Regex.Count(lists["open"], " \u00b7 day \\d of 5 \u00b7 "));
+
+        // Bought on 18, 17 and 16 Nov, two a day, and each day held counted from the day it was bought to 20 Nov, that day among them.
+        Assert.Equal(["3", "3", "4", "4", "5", "5"], Regex.Matches(lists["open"], " \u00b7 day (\\d) of 5 \u00b7 ").Select(held => held.Groups[1].Value));
 
         // The account's statement row reads its walk: its six open trades; and its walk before the cap correction stands folded
         // beneath its lists, at the settings' fifth of the account, so it bought fewer of the 24 than the record's walk did.
@@ -176,6 +177,14 @@ public partial class ReadSurface
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades"));
 
         Assert.Contains("<a class=\"st-rule\" href=\"#/picker/trades?universe=500&account=partner\">The trained partner, kept on paper to compare</a>", page, StringComparison.Ordinal);
+        // The page says whose picks its trades are: the local model's on the picker's own account alone.
+        Assert.Contains(SinglePageApp.PickerTradesLede, page, StringComparison.Ordinal);
+        Assert.DoesNotContain(SinglePageApp.OtherTradesLede, page, StringComparison.Ordinal);
+
+        var partners = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades?account=partner"));
+
+        Assert.Contains(SinglePageApp.OtherTradesLede, partners, StringComparison.Ordinal);
+        Assert.DoesNotContain("local model's picks", partners, StringComparison.Ordinal);
         // The partner is a row of the accounts' statement, set against the picker's beside it.
         Assert.Matches("<tr data-statement=\"The trained partner, kept on paper to compare\" data-adds=\"yes\" data-account=\"partner\">", page);
         // The partner stays as the yardstick, labelled as what it found.
@@ -204,7 +213,7 @@ public partial class ReadSurface
         string[] its = [.. TabNights.Select((_, night) => TabTicker(night, 1)).Concat(TabNights.Select((_, night) => TabTicker(Math.Max(0, night - 1), 2))).Distinct()];
 
         Assert.Contains("data-account=\"partner\"", partner, StringComparison.Ordinal);
-        Assert.Matches("<tr data-statement=\"The trained partner, kept on paper to compare\" data-adds=\"yes\" data-account=\"partner\">.*?aria-current=\"true\"", partner);
+        Assert.Matches("<tr data-statement=\"The trained partner, kept on paper to compare\" data-adds=\"yes\" data-account=\"partner\" class=\"sel\">(?:(?!</tr>).)*?aria-current=\"true\"", partner);
         var listed = Regex.Matches(lists["open"] + lists["waiting"] + lists["closed"], "<a (?:class=\"name-link\" )?href=\"#/chart/([A-Z]+)[?\"]");
 
         Assert.NotEmpty(listed);
@@ -245,13 +254,21 @@ public partial class ReadSurface
         }
     }
 
+    // A list of more than ten is found by its rows and by its lines alike; the open trades, whole on the page however many they are, are
+    // not, and neither are the rows of the account as it stood before the cap correction, folded beneath the finished ones.
     [Fact]
     public void TheUnpagedListCheckFindsAListPastTenRows()
     {
         var rows = string.Concat(Enumerable.Repeat("<tr data-row><td>X</td></tr>", 11));
+        var lines = string.Concat(Enumerable.Repeat("<div class=\"pk-line\" role=\"row\" data-row data-row-of=\"picker-closed\"></div>", 11));
         var nights = string.Concat(Enumerable.Repeat("<details class=\"ap-night\" name=\"ap-night\" data-row data-night=\"2026-11-02\"></details>", 10));
+        var before = $"<details class=\"ap-before\" data-before><table>{rows}</table></details>";
 
-        Assert.Equal([("open", 11)], UnpagedOn($"<section class=\"card\" data-list=\"open\"><table>{rows}</table></section><section class=\"card\" data-list=\"nights\">{nights}</section>"));
+        static string List(string named, string body) => $"<section class=\"card\" data-list=\"{named}\">{body}</section>";
+
+        Assert.Equal([("waiting", 11)], UnpagedOn(List("open", rows) + List("waiting", $"<table>{rows}</table>") + List("nights", nights)));
+        Assert.Equal([("closed", 11)], UnpagedOn(List("open", lines) + List("closed", lines + before)));
+        Assert.Empty(UnpagedOn(List("open", lines) + List("closed", nights + before)));
     }
 
     // The AI stock picker's own menu sits between Paper trading and the Improvement loop with its four pages, Records holds no

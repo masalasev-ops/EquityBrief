@@ -271,7 +271,7 @@ public partial class FixtureExpectations
             Assert.DoesNotContain("data-new-from", hours["paper/rule/breakout?universe=400"], StringComparison.Ordinal);
 
             // A stock's page says what no rule did at the settings running now, and never that no rule did.
-            Assert.Contains("No rule at the settings running now, and no account, has picked it.", hours["chart/PULB?universe=400"], StringComparison.Ordinal);
+            Assert.Contains("No strategy at the settings running now has picked it, and neither has the AI stock picker.", hours["chart/PULB?universe=400"], StringComparison.Ordinal);
 
             // The check of the pages against each other and the count of the newest night both find nothing.
             await TheProofsAgree(store, noon.AddMinutes(2));

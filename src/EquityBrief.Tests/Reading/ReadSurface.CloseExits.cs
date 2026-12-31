@@ -17,7 +17,7 @@ public partial class ReadSurface
     // two tabs, the strategy's first, each with that account's own card and its shares and money, and the fixed 5 in neither.
     // see: A stock's page gives each account that holds it or waits for it or has sold it a tab of its own
     [Fact]
-    public void TheSameBuyTwoAccountsHoldIsACardUnderEachOnesTab()
+    public void TheSameBuyTwoAccountsHoldIsACardUnderTheTabOfEach()
     {
         const string Running = "the AI stock picker on the S&P 500";
         var rule = SetupNames.WhoOf("breakout", "S&P 500");
