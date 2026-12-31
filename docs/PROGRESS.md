@@ -20635,12 +20635,17 @@ Checks:     the sweep of every page fails where a figure of the picker's page do
 Moved:      migration 231, the table of the days a company began and stopped being bought out. No pinned file of a live rule changed. The
             sums' own fingerprint, `4633108ade661c34` to `0dd68c355f17e5d2`, since files they read changed.
 Guide:      its accounts of the picker's trades page, of a stock's page and of the fixed 5.
-Tests:      6,815, 23 more than 28.1b's correction.
-Mutated:    66, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
-            wrong one. 54 turned a test red that stood, and the other 12 did once checks were written for them.
+Swept:      every page over a copy of the store, 4,985 of them and 173,560 checks: 48 findings. 28 were two column headings of *Its
+            trades* past thirty characters, shortened. One was a line of what changed on 14 December whose link opened Accounts for TTC,
+            sold since; an earlier night's link now opens each trade where it stands since, and there is none where no page draws it. 17
+            are six cancelled orders of Bounce drawn as rows, fault 57, the page faults' stage's. Two are pages read in 3.0 and 3.2
+            seconds with a build running beside them, read again at 28.5's.
+Tests:      6,816, 24 more than 28.1b's correction.
+Mutated:    77, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
+            wrong one. 64 turned a test red that stood, and the other 13 did once checks were written for them.
 Claims:     1,953, one more than before: the new table's row.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
-            before that run: all seven steps, 0 warnings, 0 errors, 6,815 of 6,815 tests ran with none failed, migrations 0 to
+            before that run: all seven steps, 0 warnings, 0 errors, 6,816 of 6,816 tests ran with none failed, migrations 0 to
             231 with none pending, schema version 231, against `data-ci` and never `data`; the phase report 73 tables, 1,953
             claims, 1,953 passing, none out of scope and none unexamined, 1,971 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.

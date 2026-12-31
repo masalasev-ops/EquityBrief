@@ -4406,7 +4406,7 @@ async Task<IResult> ChangedPageAsync(HttpRequest request, ReadApi read, MarkRend
     var reading = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
     var nights = await read.ComparedNightsAsync(reading.Code, StatusSettings());
     var asked = DateOnly.TryParseExact(request.Query[JudgeTradesLink.NightKey].FirstOrDefault(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var named) && nights.Contains(named) ? named : (DateOnly?)null;
-    var view = nights.Count == 0 ? null : await ChangedAsync(read, store, reading, asked ?? nights[^1], pickers, asked is { } past && past != nights[^1]);
+    var view = nights.Count == 0 ? null : await ChangedAsync(read, store, reading, asked ?? nights[^1], pickers, nights[^1]);
     var selector = await read.NewestNightAsync() is { } counted ? Cards.Universe(reading, await read.MembersByIndexAsync(counted), SinglePageApp.ChangedRoute(pickers)) : string.Empty;
 
     return Results.Content(page.ChangedRegion(marks, view, reading, pickers, copying ? [] : nights, selector), "text/html; charset=utf-8");
@@ -4462,9 +4462,10 @@ async Task<IResult> ReplayPageAsync(HttpRequest request, ReadApi read, MarkRende
 // operator's own trades: the lines off the orders and trades each night stored, and the day's money off the walks of the rules'
 // accounts, each earlier revision's among them, or of the picker's running one alone. None where either night stored nothing.
 // see: What changed on a night is read from what two nights stored, and the day's result from the accounts' own walks
-async Task<NightChangesView?> ChangedAsync(ReadApi read, StoreLocation store, UniverseChoice reading, DateOnly night, bool pickers, bool past)
+async Task<NightChangesView?> ChangedAsync(ReadApi read, StoreLocation store, UniverseChoice reading, DateOnly night, bool pickers, DateOnly newest)
 {
     var settings = StatusSettings();
+    var past = night != newest;
 
     if (await read.NightBeforeAsync(reading.Code, night, settings) is not { } previous)
     {
@@ -4479,6 +4480,7 @@ async Task<NightChangesView?> ChangedAsync(ReadApi read, StoreLocation store, Un
         [.. book.States.Where(state => NightChangesScreen.OfThePickers(state) == pickers), .. NightChangesScreen.Yours(yours, reading.Code, on)];
 
     var changes = EquityBrief.Core.Paper.NightChanges.Between(Drawn(before, previous), Drawn(now, night), previous);
+    var standing = past ? (await read.OrderStatusesAsync(reading.Code, newest, settings)).States : null;
     string[] tickers = [.. changes.Select(change => change.State.Ticker).Distinct(StringComparer.Ordinal)];
     var companies = (await read.PaperStocksAsync(tickers, night)).ToDictionary(one => one.Key, one => one.Value.Company, StringComparer.Ordinal);
     var pickerNames = pickers ? JudgeScreen.VersionNumbers(reading.Code, reading.Name, await read.JudgeRunsAsync(), await read.JudgePicksAsync(), await read.PickerVersionsAsync()) : PickerAccountNames.None;
@@ -4514,7 +4516,7 @@ async Task<NightChangesView?> ChangedAsync(ReadApi read, StoreLocation store, Un
         reading.Code,
         night,
         previous,
-        NightChangesScreen.Lines(changes, Account, companies, Result),
+        NightChangesScreen.Lines(changes, Account, companies, Result, standing),
         walks.Length == 0 ? null : EquityBrief.Core.Paper.NightChanges.Day(walks, (ticker, on) => closes.TryGetValue(on, out var day) && day.TryGetValue(ticker, out var close) ? close : null, previous, night),
         moves,
         pickers);

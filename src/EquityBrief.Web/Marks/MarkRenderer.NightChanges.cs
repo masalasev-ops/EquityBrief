@@ -12,6 +12,11 @@ public sealed record NightChangeLine(NightChange Change, string Account, string?
     // The sale as its account's statement holds it, whose per cent of cost the line draws beside its money.
     // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
     public StatementTrade? Stated { get; init; }
+
+    // The order or trade as its own row stands now, which the line's link opens: as the night drawn left it, and for a night gone by as
+    // the newest one holds it. None where no page draws a row for it any more.
+    // see: A trade's link opens the page of the account that holds it, at that trade
+    public OrderStatus? Stands { get; init; } = Change.State;
 }
 
 // What changed between two nights on an index: its lines in the order they are drawn, and what the closed and the open trades of
@@ -169,9 +174,9 @@ public sealed partial class MarkRenderer
         var state = line.Change.State;
         var (what, beneath) = ChangeWords(line.Change, night);
         var (figure, said) = ChangeFigure(line);
-        var (row, href) = state.Who == YourOwnTrade ? ("Your trades", App.SinglePageApp.PaperMineRoute) : App.SinglePageApp.TradeRow(state);
+        var (row, href) = state.Who == YourOwnTrade ? ("Your trades", App.SinglePageApp.PaperMineRoute) : line.Stands is { } stands ? App.SinglePageApp.TradeRow(stands) : (string.Empty, string.Empty);
         var account = state.Family is { } family ? FamilyMark(family) : Escaped(line.Account) + (OnPaperOnly(line) ? "<small data-paper-only>Paper only</small>" : string.Empty);
-        var link = line.Change.Kind is NightChanges.Ended ? string.Empty : FormattableString.Invariant($" <a href=\"{Escaped(href)}\">{Escaped(row)}</a>{(App.SinglePageApp.ReplayHref(state) is { } replay ? " \u00b7 " + App.SinglePageApp.ReplayAt(replay) : string.Empty)}");
+        var link = line.Change.Kind is NightChanges.Ended || href.Length == 0 ? string.Empty : FormattableString.Invariant($" <a href=\"{Escaped(href)}\">{Escaped(row)}</a>{(App.SinglePageApp.ReplayHref(state) is { } replay ? " \u00b7 " + App.SinglePageApp.ReplayAt(replay) : string.Empty)}");
         var company = CompanyName.Drawn(line.Company, tag: "small", marks: " data-copy-company");
 
         return FormattableString.Invariant($"<div class=\"nc-line\" data-change=\"{line.Change.Kind}\" data-key=\"{Escaped(OrderStatuses.Key(state.Who, state.Ticker, state.Listed))}\" data-row-of=\"nc-{line.Change.Kind}{(line.Change.Kind == NightChanges.Sold && NotCounted(line) ? $" nc-{line.Change.Kind}-apart" : string.Empty)}\"><div class=\"nc-stock\"><a href=\"#/name/{Escaped(state.Ticker)}\">{Escaped(state.Ticker)}</a>{company}</div><div class=\"nc-account\">{account}</div><div class=\"nc-what\" data-as-worded>{Escaped(what)}<small>{Escaped(beneath)}{link}</small></div><div class=\"nc-figure\">{figure}<small>{said}</small></div></div>");

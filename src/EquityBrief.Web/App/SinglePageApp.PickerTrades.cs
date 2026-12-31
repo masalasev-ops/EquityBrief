@@ -132,20 +132,22 @@ public sealed partial class SinglePageApp
         rows.Add(($"Just holding the index{(ofIndex.Length == 0 ? string.Empty : $", <span class=\"fund\">{Escaped(ofIndex)}</span>")}", null, Line(3), false));
 
         var started = version.Values.Count > 0 ? version.Values[0].Session : version.First;
-        var days = new List<(DateOnly From, string Heading)> { (started, "Since " + DayOf(started)) };
+        var days = new List<DateOnly> { started };
+        var later = string.Empty;
 
         if (account.Record && partner is { Values: [var began, ..] } && began.Session > started)
         {
-            days.Add((began.Session, $"Since {DayOf(began.Session)}, when Statistics only began"));
+            days.Add(began.Session);
+            later = $"<p class=\"pk-note\" data-partner-from>Statistics only began on {DayOf(began.Session)}, so the last column counts every account from that day.</p>";
         }
 
         string Share(IReadOnlyList<(DateOnly, decimal)> values, DateOnly from) =>
             $"<td class=\"r num\">{(MadeSince(values, from) is { } share ? MarkRenderer.PaperPercent(share) : NotRunningYet)}</td>";
 
-        var table = "<div class=\"tbl-wrap\"><table class=\"list-table\" data-alternatives><thead><tr><th>The same money, sizing and costs</th>"
-            + string.Concat(days.Select(day => $"<th class=\"r\">{day.Heading}</th>")) + "</tr></thead><tbody>"
-            + string.Concat(rows.Select(row => $"<tr{(row.Me ? " class=\"me\"" : string.Empty)}><td>{row.Name}{(row.Note is null ? string.Empty : $"<span class=\"row-note\">{Escaped(row.Note)}</span>")}</td>{string.Concat(days.Select(day => Share(row.Values, day.From)))}</tr>"))
-            + "</tbody></table></div>";
+        var table = "<div class=\"tbl-wrap\"><table class=\"list-table\" data-alternatives><thead><tr><th>Same money, sizing and costs</th>"
+            + string.Concat(days.Select(day => $"<th class=\"r\">Since {DayOf(day)}</th>")) + "</tr></thead><tbody>"
+            + string.Concat(rows.Select(row => $"<tr{(row.Me ? " class=\"me\"" : string.Empty)}><td>{row.Name}{(row.Note is null ? string.Empty : $"<span class=\"row-note\">{Escaped(row.Note)}</span>")}</td>{string.Concat(days.Select(day => Share(row.Values, day)))}</tr>"))
+            + "</tbody></table></div>" + later;
 
         return Opening + table + $"<p class=\"pk-note\" data-record-count>{WhichIsBetter(view, account)}</p></div>";
     }

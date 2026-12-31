@@ -45,14 +45,24 @@ public static class NightChangesScreen
         IReadOnlyList<NightChange> changes,
         Func<OrderStatus, string> account,
         IReadOnlyDictionary<string, string?> companies,
-        Func<OrderStatus, StatementTrade?>? stated = null) =>
+        Func<OrderStatus, StatementTrade?>? stated = null,
+        IReadOnlyList<OrderStatus>? newest = null) =>
     [
-        .. changes.Select(change => change.Kind == NightChanges.Sold && stated?.Invoke(change.State) is { } held
+        .. changes.Select(change => (change.Kind == NightChanges.Sold && stated?.Invoke(change.State) is { } held
                 ? new NightChangeLine(change, account(change.State), companies.GetValueOrDefault(change.State.Ticker), held.Result) { Stated = held }
-                : new NightChangeLine(change, account(change.State), companies.GetValueOrDefault(change.State.Ticker)))
+                : new NightChangeLine(change, account(change.State), companies.GetValueOrDefault(change.State.Ticker))) with { Stands = Stands(change.State, newest) })
             .OrderBy(line => ComingUp.OnPaperOnly(line.Change.State.Who))
             .ThenBy(line => ComingUp.OnPaperOnly(line.Change.State.Who) ? line.Account : string.Empty, StringComparer.Ordinal),
     ];
+
+    // An order or a trade as the newest night holds it, where a night before it is drawn: one bought then may have sold since, and an
+    // order then waiting been bought. A strategy's order that ended with nothing bought has no row, and neither has one of a version
+    // replaced since.
+    static OrderStatus? Stands(OrderStatus drawn, IReadOnlyList<OrderStatus>? newest) =>
+        newest is null ? drawn
+        : newest.FirstOrDefault(state => state.Who == drawn.Who && state.Ticker == drawn.Ticker && state.Listed == drawn.Listed) is not { } now ? null
+        : now is { Family: not null, Kind: OrderStatus.NotBought or OrderStatus.Expired or OrderStatus.Cancelled } ? null
+        : now;
 
     // The operator's own trades on an index as of a night, each as an order the card's one function reads beside the accounts'.
     public static IReadOnlyList<OrderStatus> Yours(IReadOnlyList<TakenTradeRow> taken, string index, DateOnly night) =>

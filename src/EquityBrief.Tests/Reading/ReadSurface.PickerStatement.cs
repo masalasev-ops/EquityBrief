@@ -210,7 +210,9 @@ public partial class ReadSurface
         var page = Drawn(54, 40);
         var beside = Regex.Match(page, "<table class=\"list-table\" data-alternatives>.*?</table>", RegexOptions.Singleline).Value;
 
-        Assert.Equal(["Since 23 Nov", "Since 1 Dec, when Statistics only began"], Regex.Matches(beside, "<th class=\"r\">(.*?)</th>").Select(heading => heading.Groups[1].Value));
+        Assert.Equal(["Since 23 Nov", "Since 1 Dec"], Regex.Matches(beside, "<th class=\"r\">(.*?)</th>").Select(heading => heading.Groups[1].Value));
+        Assert.Contains("<p class=\"pk-note\" data-partner-from>Statistics only began on 1 Dec, so the last column counts every account from that day.</p>", page, StringComparison.Ordinal);
+        Assert.Empty(Web.Marks.Headings.Past(page).Columns);
         Assert.Equal(
             ["+3.0% +2.0%", "not running yet +4.0%", "+1.0% +1.0%", "-1.0% -1.0%"],
             Blocks(beside, "<tr[^>]*><td>.*?</tr>").Select(row => string.Join(' ', Regex.Matches(row, "<td class=\"r num\">(.*?)</td>").Select(cell => Regex.Replace(cell.Groups[1].Value, "<[^>]+>", string.Empty)))));
