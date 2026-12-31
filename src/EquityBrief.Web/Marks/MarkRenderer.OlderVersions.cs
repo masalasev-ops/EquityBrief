@@ -173,7 +173,7 @@ public sealed partial class MarkRenderer
         var why = trade.Open ? "Still open"
             : line.ByItsEnd ? view.Account!.Version.Next is not null ? "Closed because its version was replaced, sold at the open"
                 : view.Account.Version.Strategy == OlderVersions.FixedFive ? "Closed because you stopped the account, sold at the open" : "Closed because you stopped the strategy, sold at the open"
-            : WhySold(trade.Trade, line.Why);
+            : WhySold(trade.Trade, line.Why, line.AtItsLastClose);
         var ended = trade.Open ? trade.Marked ? $"last close {DollarsOf(trade.Price)}" : "its last close not read" : $"sold {ShortDay(by)} at {DollarsOf(PartSales.RestOf(own) ?? trade.Price)}";
 
         string Number(string label, decimal money, string figure) => $"<span class=\"pk-n\" role=\"cell\" data-l=\"{label}\" data-older-{figure}=\"{Cents(money)}\">{Whole(money)}</span>";

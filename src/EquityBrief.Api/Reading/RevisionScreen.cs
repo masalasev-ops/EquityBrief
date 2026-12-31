@@ -547,8 +547,11 @@ public static class RevisionScreen
             bool Off(string key) => parameters.TryGetValue(key, out var stated) && stated == 0;
         }
 
-        var cap = family == EquityBrief.Core.Families.DipRule.Name ? null : parameters.TryGetValue(EquityBrief.Core.Candidates.IndexRuleCandidate.HoldParameter, out var hold) && hold > 0 ? (int?)hold : EquityBrief.Core.Families.SetupFamilies.Named(family)?.CapSessions;
-        var limit = family == EquityBrief.Core.Families.DipRule.Name
+        // A short-term dip's own time limit sells at the close of its last day, and the one its order states at the open after it, as every
+        // order's does.
+        var atItsLastClose = family == EquityBrief.Core.Families.DipRule.Name && plan is null;
+        var cap = family == EquityBrief.Core.Families.DipRule.Name ? (int)parameters.GetValueOrDefault(EquityBrief.Core.Candidates.DipCandidate.LimitParameter) : parameters.TryGetValue(EquityBrief.Core.Candidates.IndexRuleCandidate.HoldParameter, out var hold) && hold > 0 ? (int?)hold : EquityBrief.Core.Families.SetupFamilies.Named(family)?.CapSessions;
+        var limit = atItsLastClose
             ? "Otherwise it sells at the close of its last day: " + (Chip("limit") ?? "its time limit") + "."
             : FormattableString.Invariant($"Otherwise it sells after {cap} trading days.");
 

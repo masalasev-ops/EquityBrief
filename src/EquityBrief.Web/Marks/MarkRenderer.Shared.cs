@@ -251,11 +251,11 @@ public sealed partial class MarkRenderer
 
     // Why a trade sold, with the price its close was read against, and when it sold.
     // see: A sale on a close says when it sold and names the stop it closed under
-    static string WhySold(PaperTrade stored, string? reason)
+    static string WhySold(PaperTrade stored, string? reason, bool atItsLastClose = false)
     {
         var trade = stored.AsSold();
         var why = reason ?? string.Empty;
-        var atTheClose = PaperAccount.SellsAtTheClose(stored);
+        var atTheClose = atItsLastClose || PaperAccount.SellsAtTheClose(stored);
         var then = atTheClose ? ", sold at that close" : ", sold at the next open";
         const string Trailing = "its trailing stop";
         const string OnAClose = "on a close ";

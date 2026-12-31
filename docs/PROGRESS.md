@@ -20693,18 +20693,22 @@ Checks:     the sweep of every page fails where an older version is drawn, count
             do not come to its result, and where the page as it opens names one.
 Moved:      no pinned file of a live rule changed, and none the sums read.
 Guide:      a part of its own on older versions, and its accounts of a strategy's page and of what a count holds.
-Tests:      6,831, 16 more than 28.4.
-Mutated:    76, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
-            wrong one. 56 turned a test red that stood, and 19 did once checks were written for them. The last made no difference,
-            since the line it broke said again what the one beneath it says, and was taken out. Two faults were found by reading and
+Tests:      6,832, 16 more than 28.4.
+Mutated:    84, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
+            wrong one. 64 turned a test red that stood, and 19 did once checks were written for them. The last made no difference,
+            since the line it broke said again what the one beneath it says, and was taken out. Four faults were found by reading and
             not by a test. Working six accounts by hand: an order at the next open, still waiting as its strategy was stopped, read as
             one that never came to its price. Reading every version's page over a copy of the store: six trades of Strong earnings on
             the S&P 500, closed on 28 December with their version, stood open, since the S&P 500's own list measures a pick for as
-            long as its plan runs. A trade is now sold where the rule's own record of it was closed.
+            long as its plan runs. A trade is now sold where the rule's own record of it was closed. Short-term dip's versions that
+            stated an order said their time limit sells at that close, where the order sells at the next open, and the two that stated
+            none said the open where the close was used. A strategy's page said what changed twice, in plain words and beneath them in
+            the settings' own, and the second is gone.
 Claims:     1,954, one more than before: the page's row.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
-            before that run: all seven steps, 0 warnings, 0 errors, 6,831 of 6,831 tests ran with none failed, migrations 0 to
+            before that run: all seven steps, 0 warnings, 0 errors, 6,832 of 6,832 tests ran with none failed, migrations 0 to
             231 with none pending, schema version 231, against `data-ci` and never `data`; the phase report 73 tables, 1,954
             claims, 1,954 passing, none out of scope and none unexamined, 1,972 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
-Carried:    nothing.
+Carried:    - to the next change to the files the sums are held to: a revision's own words on what it changed are still worked with it and
+              drawn nowhere, since taking them out alone would have the sums work every line again.

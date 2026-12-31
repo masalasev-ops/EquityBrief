@@ -108,6 +108,11 @@ public partial class FixtureExpectations
         Assert.Contains("Closed because you stopped the account, sold at the open", five, StringComparison.Ordinal);
         Assert.Contains("You stopped this account on 8 Nov 2026", five, StringComparison.Ordinal);
 
+        // A trade its time limit sold says at the close or at the next open, as its version did.
+        Assert.Equal(
+            ["Reached its time limit, sold at that close", "Reached its time limit, sold at the next open"],
+            new[] { true, false }.Select(close => Regex.Match(OlderDrawn(AccountOf(stopped, -506m, 0m, loss with { Why = "its time limit", ByItsEnd = false, AtItsLastClose = close })), "role=\"cell\"><b>([^<]+)</b>").Groups[1].Value));
+
         Assert.Contains("Strong earnings has no older version on the S&P 400.", SpacedText(OlderDrawn(null)), StringComparison.Ordinal);
 
         var copy = OlderDrawn(null, copying: true, SecondOfDrift);
@@ -180,5 +185,22 @@ public partial class FixtureExpectations
 
         Assert.Equal(PlainChanges.All.Last(line => line.Evaluator == "drift-400"), Assert.Single(changed).Value);
         Assert.Equal(("list-drift", Day("2026-12-28")), (Assert.Single(changed).Key, Assert.Single(changed).Value.From));
+
+        // The page says it once, in those words, and the card of the running version's plan says none of it in the settings' own.
+        var head = new PaperAccountView("list-drift", DriftRule.Name, PaperAccountView.Live, "Live", "words", "not tested", null, "risks", [], null, 0, 0, null, Day("2026-10-21"))
+        {
+            Revisions = [new RevisionView(1, Day("2026-10-21"), Day("2026-12-27"), null), new RevisionView(2, Day("2026-12-28"), null, "The longest hold went from 63 to 40")],
+        };
+        var page = new PaperPageView([head], [], [], new PaperNotBought([]), [], null)
+        {
+            Changed = changed,
+            Plans = new Dictionary<string, PlanRowsView>(StringComparer.Ordinal) { ["list-drift"] = new("A jump.", "At the open.", "At its stop.", "At a target.", "40 trading days.") },
+        };
+        var card = SpacedText(WebUtility.HtmlDecode(new MarkRenderer().RevisionCard(page, head, new PaperLink("400"))));
+
+        Assert.Equal(1, Regex.Count(SpacedText(WebUtility.HtmlDecode(MarkRenderer.HistoryCard(page, head))), Regex.Escape(Assert.Single(changed).Value.After)));
+        Assert.Contains("40 trading days.", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("longest hold went", card, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Changed from", card, StringComparison.OrdinalIgnoreCase);
     }
 }

@@ -183,7 +183,7 @@ public sealed partial class MarkRenderer
         return "Of its trades and orders below, " + (parts.Length == 1 ? parts[0] : string.Join(", ", parts[..^1]) + ", and " + parts[^1]) + ". Each row says which.";
     }
 
-    // The running revision's card: the running box, the plan, what changed from the one before, its tiles and its lists.
+    // The running revision's card: the running box, the plan, its tiles and its lists. What changed going into it is the card above's to say.
     // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
     public string RevisionCard(PaperPageView page, PaperAccountView head, PaperLink link)
     {
@@ -204,14 +204,7 @@ public sealed partial class MarkRenderer
         if (page.Plans.GetValueOrDefault(key) is { } plan)
         {
             html.Append(PlanBox(plan, null, running: true));
-            html.Append("<p class=\"plan-foot\">" + Escaped(MeasuredWords(head.Family)));
-
-            if (revision?.Changed is { } changed && before is not null)
-            {
-                html.Append(FormattableString.Invariant($" <span data-changed>Changed from {Escaped(before.Name.ToLowerInvariant())}: {Escaped(Uncapitalised(changed))}.</span>"));
-            }
-
-            html.Append("</p>");
+            html.Append("<p class=\"plan-foot\">" + Escaped(MeasuredWords(head.Family)) + "</p>");
 
             // Which part of the take-profit row each of its trades and orders took, counted, so the row and the prices agree.
             string?[] notes = [.. waiting.Select(row => row.TakeProfitFrom), .. trades.Where(trade => trade.Open is not null).Select(trade => page.ProfitFrom.GetValueOrDefault(PaperPageView.ProfitKey(key, trade.Ticker, trade.Listed)))];

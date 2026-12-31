@@ -90,6 +90,22 @@ public partial class FixtureExpectations
             Assert.Contains("stop", Assert.Single(account.Trades, trade => !trade.ByItsEnd).Why, StringComparison.Ordinal);
             Assert.Equal(["DA"], account.Cancelled);
             Assert.Equal(0, account.NeverFilled);
+
+            // DH's end moved to its time limit: at the close of its last day under settings stating no order, at the next open under some.
+            async Task<bool> AtItsLastClose() => (await WithNothingLeftOut(async () =>
+            {
+                var last = OlderVersions.Of(await reads.RegisteredCandidatesAsync(), "MID", DipRule.Name, new DateTimeOffset(2026, 10, 7, 12, 0, 0, TimeSpan.Zero))[0];
+
+                return await OlderVersions.AccountAsync(reads, last, OlderStart, new DateOnly(2026, 10, 6));
+            })).Trades.Single(trade => trade.Stated.Trade.Ticker == "DH").AtItsLastClose;
+
+            Assert.False(await AtItsLastClose());
+
+            store.Execute("UPDATE dip_trade SET plan = NULL, end_reason = 'limit' WHERE ticker = 'DH';");
+            Assert.True(await AtItsLastClose());
+
+            store.Execute($"UPDATE candidate_register SET parameters = '{CandidateEvaluator.Write(PlanHook.ParametersOf(AtALowerPrice))}' WHERE event = 'registered';");
+            Assert.False(await AtItsLastClose());
         }
     }
 
@@ -307,6 +323,15 @@ public partial class FixtureExpectations
         Assert.Equal("At the next open after a close 3 typical daily moves under the highest close since it bought.", Line("MID", BreakoutRule.Name, Number(1), AtALoss));
         Assert.Equal("It had no price to take profit at.", Line("MID", BreakoutRule.Name, Number(1), TookProfit));
         Assert.DoesNotContain("the highest close since it bought", Line("MID", BreakoutRule.Name, Number(2), AtALoss), StringComparison.Ordinal);
+
+        // The S&P 500's Short-term dip sold at the close of its tenth day until its settings stated an order of its own, which sells at the
+        // open after it as every strategy's does.
+        Assert.Equal(
+            ("Otherwise it sold at the close of day 10 after the buy.", "Otherwise it sold after 10 trading days."),
+            (Line("GSPC", DipRule.Name, Number(2), "Time limit"), Line("GSPC", DipRule.Name, Number(4), "Time limit")));
+        Assert.Equal(
+            [true, false, false],
+            new[] { (DipRule.Name, 2), (DipRule.Name, 4), (DriftRule.Name, 1) }.Select(one => OlderVersions.Of(register, "GSPC", one.Item1, OlderReadAt).Single(Number(one.Item2)).LimitSoldAtTheClose));
 
         // The S&P 400's Sector heavyweights had no stop until each monthly strategy was given one of its own.
         var heavyweights = OlderVersions.Of(register, "MID", HeavyweightRule.Name, OlderReadAt);

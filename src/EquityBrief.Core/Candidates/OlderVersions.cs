@@ -1,6 +1,7 @@
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Judge;
+using EquityBrief.Core.Loop;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Time;
 
@@ -27,10 +28,17 @@ public sealed record OlderVersion(string Strategy, string Index, int Number, Dat
 
     // The words its registrations kept its trades under.
     public string? Candidate { get; init; }
+
+    // Whether its time limit sold at the close of its last day, as a short-term dip's did while its settings stated no order of its own.
+    public bool LimitSoldAtTheClose => this is { Strategy: DipRule.Name, Registered: { } row } && PlanHook.Of(CandidateEvaluator.Read(row.Parameters)) is null;
 }
 
 // One trade of an older version's account: the trade as its statement states it, and why it sold in the words every page says a sale in.
-public sealed record OlderTrade(StatementTrade Stated, string? Why, bool ByItsEnd);
+public sealed record OlderTrade(StatementTrade Stated, string? Why, bool ByItsEnd)
+{
+    // Whether its time limit sold it at the close of its last day.
+    public bool AtItsLastClose { get; init; }
+}
 
 // An older version's own account: what it was worth from the first session it ran to the day its last trade was sold, or to the night
 // read while one is still open; its trades; the stocks its last waiting orders named, cancelled as it ended; how many orders found no
@@ -304,7 +312,10 @@ public static class OlderVersions
 
         return version.ClosedAt is { } closed && ended >= closed || ReplacedTrades.Is(trade.Trade.Outcome)
             ? new OlderTrade(trade, null, true)
-            : new OlderTrade(trade, OrderChanges.SoldWhy(trade.Trade, trade.Trade.BookHoldings is not null, raised), false);
+            : new OlderTrade(trade, OrderChanges.SoldWhy(trade.Trade, trade.Trade.BookHoldings is not null, raised), false)
+            {
+                AtItsLastClose = version.LimitSoldAtTheClose && trade.Trade.Outcome == PaperAccount.TimeLimit,
+            };
     }
 
     // The orders a version placed that nothing bought: those still waiting as it ended, by their stocks, and how many ended before.
