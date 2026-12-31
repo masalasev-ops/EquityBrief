@@ -1,5 +1,6 @@
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Loop;
+using EquityBrief.Core.OrderNews;
 using EquityBrief.Core.Prices;
 
 namespace EquityBrief.Core.Judge;
@@ -16,12 +17,16 @@ public sealed record JudgeBars(IReadOnlyList<DateOnly> Sessions, double[] Opens,
     // see: Paper trades count their dividends as the funds do
     public IReadOnlyList<(DateOnly On, decimal AShare)> Dividends { get; init; } = [];
 
+    // The days its company began being bought out and stopped being so, as the reads before a buy told them; none where none was told.
+    // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
+    public IReadOnlyList<DealDay> Deals { get; init; } = [];
+
     // A move read on the night's shares, as a pick's typical daily move is, on the shares the bars are drawn on.
     public double? OnTheseShares(double? move) => move is { } value && Splits != 1 ? value * Splits : move;
 }
 
-// A pick as its account places it: the trade where it was bought, and where its range did not buy it, the side of the range
-// it opened on and the session that decided it; neither while it waits for its open or its order.
+// A pick as its account places it: the trade where it was bought, and where it was not, the side of its range it opened on or that
+// its company was being bought out, with the session that decided it; neither while it waits for its open or its order.
 public sealed record JudgePlaced(PaperTrade? Trade, string? NotBought)
 {
     public DateOnly? DecidedOn { get; init; }
@@ -137,15 +142,22 @@ public static class JudgeAccounts
 
             if (filled.NotBought is { } side)
             {
-                return new JudgePlaced(null, side) { DecidedOn = bars.Sessions[side == BuyRanges.Above ? BuyRanges.OrderSessions : 1] };
+                var decided = side == BuyRanges.Above ? BuyRanges.OrderSessions : 1;
+
+                return BoughtOut(bars, decided) ?? new JudgePlaced(null, side) { DecidedOn = bars.Sessions[decided] };
             }
 
             if (filled.Fill is not { } got)
             {
-                return new JudgePlaced(null, null);
+                return BoughtOut(bars, BuyRanges.OrderSessions) ?? new JudgePlaced(null, null);
             }
 
             (at, fill) = (got.Bar, got.Price);
+        }
+
+        if (BoughtOut(bars, at) is { } refused)
+        {
+            return refused;
         }
 
         if (!(fill - risk > 0) || SaleOf(hold, shape, fill, risk) is not { } sale)
@@ -181,6 +193,22 @@ public static class JudgeAccounts
             StandsAt = ended is null && StandsAt(bars, at, fill, fill - risk, sale) is { } stands ? Statistic.ToPrice(stands) : null,
             Dividends = TradeDividends.Owed(bars.Sessions[at], ended, bars.Dividends),
         }, null);
+    }
+
+    // A pick whose company was being bought out on a morning of its order, up to the session its order was decided on: the first such
+    // morning ends it before that open. A trade bought already is none of them.
+    // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
+    static JudgePlaced? BoughtOut(JudgeBars bars, int decided)
+    {
+        for (var session = 1; session <= decided && session < bars.Sessions.Count && bars.Deals.Count > 0; session++)
+        {
+            if (StockDeals.StandsOn(bars.Deals, bars.Sessions[session]))
+            {
+                return new JudgePlaced(null, PickerNotBought.Buyout) { DecidedOn = bars.Sessions[session] };
+            }
+        }
+
+        return null;
     }
 
     // The trailing price an open trade's next close is held to, as its walk holds it: its distance under the highest close since
@@ -316,8 +344,8 @@ public static class JudgeAccounts
         PaperAccount.Averaged(size, indices, sessions, fund);
 
     // A pick read against the same plan bought on every member that night: its own result in its risk less the mean of
-    // the members', each bought at its own next open with its risk its own typical move times the hold's stop; none where
-    // the pick's walk has not ended or no member's has.
+    // the members', each bought at its own next open with its risk its own typical move times the hold's stop, one whose company
+    // was being bought out that morning left out; none where the pick's walk has not ended or no member's has.
     public static double? AgainstEveryMember(double? pickResult, string hold, string shape, IEnumerable<(JudgeBars Bars, double? TypicalMove)> members)
     {
         if (pickResult is not { } own || JudgeMenu.HoldOf(hold) is not { } held)
@@ -325,7 +353,7 @@ public static class JudgeAccounts
             return null;
         }
 
-        var results = members.Select(member => RiskOf(hold, member.Bars.OnTheseShares(member.TypicalMove)) is { } risk
+        var results = members.Where(member => BoughtOut(member.Bars, 1) is null).Select(member => RiskOf(hold, member.Bars.OnTheseShares(member.TypicalMove)) is { } risk
             ? PlanPoints.MemberResult(member.Bars.Closes, member.Bars.Opens, 0, risk, fill => fill - risk, fill => SaleOf(hold, shape, fill, risk), held.Sessions)
             : null);
 

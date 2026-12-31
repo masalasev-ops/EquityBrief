@@ -186,7 +186,7 @@ public partial class FixtureExpectations
         Assert.Equal([OrderMorning.NotReadReason, OrderMorning.BadNewsReason, OrderMorning.NotSettledReason, OrderMorning.ResultsReason], morning.Reasons);
         Assert.Equal((OrderMorning.HeldState, OnDay("14 Jan 2027"), 2), (morning.State, morning.BadThrough!.Value, morning.ResultsIn!.Value));
 
-        // The picker's order of the same stock carries the same findings and is never held.
+        // The picker's order of the same stock carries the same findings and none of them holds it.
         Assert.Equal(OrderMorning.ShownState, OrderMorning.Of(order with { Family = null }, stock).State);
 
         // As its row keeps it and read back.

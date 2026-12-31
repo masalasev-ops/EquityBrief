@@ -80,7 +80,7 @@ public partial class ReadSurface
     // and on its stock's page its plan and its report's line, which the page draws for its own stock alone.
     static string[] PlacesOf(string html, string key, string ticker) =>
     [
-        .. Places(html, "<tr", "</tr>").Where(row => row.Contains("data-row-of=\"statement-open", StringComparison.Ordinal) && row.Contains($"href=\"#/chart/{ticker}\"", StringComparison.Ordinal)),
+        .. Places(html, "<tr", "</tr>").Where(row => row.Contains("data-row-of=\"statement-open", StringComparison.Ordinal) && Regex.IsMatch(row, $"href=\"#/chart/{ticker}[\"?]")),
         .. Places(html, "<div class=\"ot-line\"", "</div>").Where(line => line.Contains($"data-key=\"{key}\"", StringComparison.Ordinal)),
         .. Places(html, "<div class=\"cg-line\" data-nc-of=\"earnings\"", "</div></div>").Where(line => line.Contains($"data-keys=\"{key}\"", StringComparison.Ordinal)),
         .. Places(html, "<article class=\"sk-plan", "</article>").Where(plan => plan.Contains($"data-key=\"{key}\"", StringComparison.Ordinal)),
@@ -244,8 +244,13 @@ public partial class ReadSurface
 
             string[] Read(string html) => [.. SiteSweep.CostShares(html).Where(share => share.Key == key).Select(share => share.Words)];
 
-            // Everywhere a page names the trade it reads the same words, on each page the trade is on.
-            Assert.All(pages.Values.SelectMany(page => Read(page.Html)), one => Assert.Equal(words, one));
+            // Everywhere a page names the trade it reads the same words, on each page the trade is on; its card on its stock's page alone
+            // leaves "so far" to the heading its money stands under.
+            var card = Assert.Single(Places(stock, "<article class=\"sk-plan", "</article>"), one => one.Contains($"data-key=\"{System.Net.WebUtility.HtmlEncode(key)}\"", StringComparison.Ordinal));
+
+            Assert.Equal([open ? words[..^", so far".Length] : words], Read(card));
+            Assert.Equal(open, card.Contains("<dt>So far</dt>", StringComparison.Ordinal));
+            Assert.All(pages.Values.SelectMany(page => Read(page.Html.Replace(card, string.Empty, StringComparison.Ordinal))), one => Assert.Equal(words, one));
             Assert.NotEmpty(Read(pages[closed].Html));
             Assert.NotEmpty(Read(stock));
 
@@ -438,7 +443,7 @@ public partial class ReadSurface
         store.Execute("INSERT INTO member_reading (index_code, session_date, ticker, cost) VALUES ('GSPC', '2026-11-19', 'DDD', 0.5);");
         store.Execute("INSERT INTO calendar (ticker, event_date, kind, timing, detail, observed_at) VALUES ('DDD', '2026-12-02', 'earnings', 'after', '{}', '2026-11-27T21:00:00Z');");
 
-        var key = System.Net.WebUtility.HtmlEncode(EquityBrief.Core.Paper.OrderStatuses.Key(EquityBrief.Core.Paper.OrderChanges.VersionWho(1, "S&P 500"), "DDD", FixedFiveNight));
+        var key = System.Net.WebUtility.HtmlEncode(EquityBrief.Core.Paper.OrderStatuses.Key(EquityBrief.Core.Paper.OrderChanges.VersionWho(1, "S&P 500"), "DDD", RunningPromptNight));
         var accounts = SiteSweep.OnIndex(SinglePageApp.PaperAccountsRoute, Universes.Large);
         var trades = $"{SinglePageApp.PickerTradesRoute}?{Universes.Query}={Universes.Large.Word}&{JudgeTradesLink.AccountKey}=paper-1";
         var pages = await MoneyPagesAsync(store, Universes.Large, accounts, trades);
@@ -453,7 +458,7 @@ public partial class ReadSurface
 
         var drawn = Assert.Single(SiteSweep.CostShares(line));
 
-        Assert.Contains(drawn, SiteSweep.CostShares(pages[trades].Html));
+        Assert.Contains(InFull(drawn), SiteSweep.CostShares(pages[trades].Html).Select(InFull));
 
         var otherwise = line.Replace($"data-oc-result=\"{drawn.Result.ToString("0.00", CultureInfo.InvariantCulture)}\"", $"data-oc-result=\"{(drawn.Result - 1m).ToString("0.00", CultureInfo.InvariantCulture)}\"", StringComparison.Ordinal);
 
@@ -480,7 +485,7 @@ public partial class ReadSurface
 
         store.Execute("INSERT INTO member_reading (index_code, session_date, ticker, cost) VALUES ('GSPC', '2026-11-19', 'AAA', 0.5);");
 
-        var key = System.Net.WebUtility.HtmlEncode(EquityBrief.Core.Paper.OrderStatuses.Key(EquityBrief.Core.Paper.OrderChanges.Picker + " on the S&P 500", "AAA", FixedFiveNight));
+        var key = System.Net.WebUtility.HtmlEncode(EquityBrief.Core.Paper.OrderStatuses.Key(EquityBrief.Core.Paper.OrderChanges.Picker + " on the S&P 500", "AAA", RunningPromptNight));
         var nights = SiteSweep.OnIndex(SinglePageApp.PickerNightsRoute, Universes.Large);
         var trades = SiteSweep.OnIndex(SinglePageApp.PickerTradesRoute, Universes.Large);
         var pages = await MoneyPagesAsync(store, Universes.Large, nights, trades);
@@ -496,7 +501,7 @@ public partial class ReadSurface
 
         var drawn = Assert.Single(SiteSweep.CostShares(line));
 
-        Assert.Contains(drawn, SiteSweep.CostShares(pages[trades].Html));
+        Assert.Contains(InFull(drawn), SiteSweep.CostShares(pages[trades].Html).Select(InFull));
 
         foreach (var (html, said) in new[]
         {

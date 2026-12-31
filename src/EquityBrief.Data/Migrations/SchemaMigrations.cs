@@ -851,7 +851,34 @@ public static class SchemaMigrations
         new Migration(228, "create industry_story and industry_story_answer: every story since the last close read for the industries of the stocks an order could buy, and what the model answered of each", CreateIndustryNews),
         new Migration(229, "add to verdict_account the session each half's first trade was bought on and how the trades its record counts were held; no row moves", AddVerdictHeld),
         new Migration(230, "add to range_fill and account_fill the close that decided a sale the next open makes, the one that decided its half's and what that half sold at, and to range_fill what such a trade made beside the index's other stocks; no row moves", AddNextOpenSales),
+        new Migration(231, "create stock_deal: the day each stock's company was first read as being bought out and the day it no longer was", CreateStockDeal),
     ];
+
+    // The day from which a stock's company was read as being bought out, with the filing and the sentence that said so, and the day
+    // from which it was read as being so no longer. A row is written only where a read before a buy finds something else than the
+    // newest row holds, so what stands on a day is the newest row from it or before. It takes inserts alone.
+    // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
+    const string CreateStockDeal = @"
+        CREATE TABLE stock_deal (
+            ticker        TEXT    NOT NULL,
+            from_day      TEXT    NOT NULL,
+            stands        INTEGER NOT NULL CHECK (stands IN (0, 1)),
+            accession     TEXT,
+            published_at  TEXT,
+            title         TEXT,
+            link          TEXT,
+            sentence      TEXT,
+            read_at       TEXT    NOT NULL,
+            run_id        TEXT    NOT NULL,
+            PRIMARY KEY (ticker, from_day, run_id),
+            CHECK ((stands = 1) = (accession IS NOT NULL))
+        ) STRICT;
+
+        CREATE TRIGGER stock_deal_takes_inserts_alone_on_change BEFORE UPDATE ON stock_deal
+        BEGIN SELECT RAISE(ABORT, 'stock_deal takes inserts alone.'); END;
+        CREATE TRIGGER stock_deal_takes_inserts_alone_on_removal BEFORE DELETE ON stock_deal
+        BEGIN SELECT RAISE(ABORT, 'stock_deal takes inserts alone.'); END;
+    ";
 
     // The close that decided a sale, the close that decided its half's, and the price that half sold at, of a trade its strategy sells
     // at the next open; and what such a trade made beside the index's other stocks bought and sold at the same opens. Null on every row

@@ -146,6 +146,12 @@ public partial class ReadSurface
         Assert.Contains("give-up price <b class=\"loss\" data-fact=\"stop\">$56.00</b>", Line("BBB"), StringComparison.Ordinal);
         Assert.Contains("<span class=\"pb-standing near-stop\">near its give-up price</span>", Line("BBB"), StringComparison.Ordinal);
         Assert.Contains("no take-profit price", Line("BBB"), StringComparison.Ordinal);
+
+        // Bought at $50 with its give-up price since risen to $56: the price paid stands off the bar, so no mark is drawn for it and the
+        // words say why. No other trade here says so.
+        Assert.DoesNotContain("ot-buy", Line("BBB"), StringComparison.Ordinal);
+        Assert.Contains("<span class=\"ot-bought at-left\" style=\"left:0%\">bought 2 Dec at a price under its stop now</span>", Line("BBB"), StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(html, MarkRenderer.UnderItsStopNow));
         Assert.Contains("<span class=\"pb-standing near-target\">near its take-profit</span>", Line("DDD"), StringComparison.Ordinal);
         Assert.Contains("<span data-as-filed>CCC Industries</span> \u00b7 5 shares \u00b7 held 10 days", Line("CCC"), StringComparison.Ordinal);
         Assert.Contains("-$50<", Line("CCC"), StringComparison.Ordinal);

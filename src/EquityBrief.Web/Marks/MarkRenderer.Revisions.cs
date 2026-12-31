@@ -522,8 +522,8 @@ public sealed partial class MarkRenderer
         return html.ToString();
     }
 
-    static string StockTd(string ticker, string? company) =>
-        FormattableString.Invariant($"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(ticker)}\">{Escaped(ticker)}</a>{CompanyName.Drawn(company, "co")}</td>");
+    static string StockTd(string ticker, string? company, Core.Paper.OrderStatus? trade = null) =>
+        FormattableString.Invariant($"<td class=\"c-nm\"><a class=\"name-link\" href=\"{Escaped(ChartAt(ticker, trade))}\">{Escaped(ticker)}</a>{CompanyName.Drawn(company, "co")}</td>");
 
     static string MoneyTd(decimal? price, string? note = null, string? fact = null) =>
         price is { } at ? FormattableString.Invariant($"<td class=\"r num\"{(fact is null ? string.Empty : App.SinglePageApp.FactMark(fact))}>${Figures.Price(at)}{(note is null ? string.Empty : FormattableString.Invariant($"<span class=\"row-note\">{Escaped(note)}</span>"))}</td>") : FormattableString.Invariant($"<td class=\"r\"{(fact is null ? string.Empty : App.SinglePageApp.FactMark(fact))}><span class=\"degraded\">{Escaped(note ?? "none")}</span></td>");

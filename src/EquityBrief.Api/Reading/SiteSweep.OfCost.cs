@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
+using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
 
@@ -18,7 +19,22 @@ public static partial class SiteSweep
     // How far a mark's money and its cost, each stated to the cent, may stand from the figures its per cent was worked from.
     const decimal HalfACent = 0.005m;
 
-    public sealed record CostShare(string? Key, decimal Result, decimal Cost, decimal Buy, decimal? Sale, string Words);
+    public sealed record CostShare(string? Key, decimal Result, decimal Cost, decimal Buy, decimal? Sale, string Words)
+    {
+        const string Short = " of cost";
+
+        // What its words say at their whole length, so two pages are held to one meaning: a line whose heading names its money ends on
+        // "of cost" for "of cost, with trading costs", and one headed "So far" leaves those words off its per cent.
+        public string InFull
+        {
+            get
+            {
+                var said = Words.EndsWith(MarkRenderer.SoFarWords, StringComparison.Ordinal) ? Words[..^MarkRenderer.SoFarWords.Length] : Words;
+
+                return said.EndsWith(Short, StringComparison.Ordinal) ? said[..^Short.Length] + " " + MarkRenderer.OfCostWords : said;
+            }
+        }
+    }
 
     public static IEnumerable<CostShare> CostShares(string html)
     {
@@ -272,7 +288,7 @@ public static partial class SiteSweep
             ?? Differs("cost", here.Cost, there.Cost)
             ?? Differs("buy", here.Buy, there.Buy)
             ?? Differs("sale", here.Sale, there.Sale)
-            ?? (here.Words == there.Words ? null : $"its per cent reads \"{here.Words}\" here and \"{there.Words}\" there");
+            ?? (here.InFull == there.InFull ? null : $"its per cent reads \"{here.Words}\" here and \"{there.Words}\" there");
     }
 
     // The trade a key stands for in words: its stock and the night it was listed.

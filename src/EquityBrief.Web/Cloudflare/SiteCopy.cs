@@ -59,7 +59,8 @@ public static partial class SiteCopy
 
     // A hash route as the copy keys it: its path, and its query's keys sorted with the keys that only carry a place left
     // out, and the S&P 500's own index word, since a route naming no index reads the S&P 500, and any index on a stock's
-    // own pages, which read none from the link. A key named twice is read once, by its first value.
+    // own pages, which read none from the link, with the trade it opens on, since the page holds every account's under its tabs.
+    // A key named twice is read once, by its first value.
     public static string Canonical(string hash)
     {
         var cut = hash.IndexOf('?', StringComparison.Ordinal);
@@ -82,6 +83,7 @@ public static partial class SiteCopy
 
             if (PlaceKeys.Contains(key)
                 || (key == Universes.Query && (stock || value == Universes.Large.Word))
+                || (key == MarkRenderer.PlanKey && stock)
                 || !seen.Add(key))
             {
                 continue;
@@ -561,7 +563,7 @@ public static partial class SiteCopy
               const seen = new Set();
               const pairs = [];
               for (const [key, value] of new URLSearchParams(cut < 0 ? '' : hash.slice(cut + 1))) {
-                if (place.includes(key) || (key === '{{{Universes.Query}}}' && (stock || value === '{{{Universes.Large.Word}}}')) || seen.has(key)) { continue; }
+                if (place.includes(key) || (key === '{{{Universes.Query}}}' && (stock || value === '{{{Universes.Large.Word}}}')) || (key === '{{{MarkRenderer.PlanKey}}}' && stock) || seen.has(key)) { continue; }
                 seen.add(key);
                 pairs.push([key, value]);
               }

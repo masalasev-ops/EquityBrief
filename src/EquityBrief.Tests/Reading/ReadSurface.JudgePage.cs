@@ -252,7 +252,7 @@ public partial class ReadSurface
         Assert.Single(Blocks(page, "<p class=\"empty\" data-empty=\"record\" data-summary>" + System.Text.RegularExpressions.Regex.Escape(Words) + "</p>"));
         Assert.Contains(Words, Blocks(page, "<section class=\"card\" data-card=\"judge-chart\">.*?</section>").Single(), StringComparison.Ordinal);
         Assert.Contains("None of the picker's picks has closed yet; a firm verdict waits for 300.", Blocks(page, "<section class=\"card\" data-card=\"judge-score\">.*?</section>").Single(), StringComparison.Ordinal);
-        // Read in the scoreboard and the four accounts; the version's "fixed 5" keeps an account of its own below them.
+        // Read in the scoreboard and the four accounts.
         var record = string.Concat(Blocks(page, "<section class=\"card\" data-card=\"judge-(score|chart)\">.*?</section>"));
 
         Assert.DoesNotContain("picks closed<span>", record, StringComparison.Ordinal);
@@ -378,7 +378,7 @@ public partial class ReadSurface
 
         // BBB's card: the three facts it named in the order named, each with its value and its comparison where signed, then
         // the rest of the sheet folded under its count, the sheet's fields less the three.
-        // Read in tonight's region, the version's "fixed 5" drawing the same picks in its own account below.
+        // Read in tonight's region.
         var picked = Blocks(page, "<section class=\"card\" data-card=\"judge-picks\">.*?</section>").Single();
         var bbb = Blocks(picked, "<article class=\"home-idea judge-card\" data-ticker=\"BBB\">.*?</article>").Single();
         var rest = JudgeFacts.In(JudgeRound.Sheet).Count() - 3;

@@ -124,6 +124,7 @@ public static class StageWords
         ["names"] = "The list of symbols and company names",
         ["fill-check"] = "The session's check of orders and trades",
         ["order-news"] = "News read before a buy",
+        ["member-deals"] = "Which companies are being bought out",
         ["account-fill"] = "What the accounts bought after the news",
         ["quote"] = "A delayed price",
         ["read-api"] = "The app",

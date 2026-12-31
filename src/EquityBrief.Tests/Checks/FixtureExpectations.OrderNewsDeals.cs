@@ -3,9 +3,12 @@ using System.Text.RegularExpressions;
 using EquityBrief.Core.OrderNews;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Releases;
+using EquityBrief.Data;
 using EquityBrief.Tests.Harness;
 using EquityBrief.Web.App;
 using EquityBrief.Worker.OrderNews;
+
+using Microsoft.Data.Sqlite;
 
 using Xunit;
 
@@ -448,7 +451,7 @@ public partial class FixtureExpectations
         ("QUAB", "held", "bought-out,results", "News read from 17 Dec. Its company has agreed to be bought out, 2 Nov 2026, before it was picked. It stops buys for as long as the deal stands. Results expected about 8 Jan, in 3 trading days"),
         ("DIPA", "held", "bought-out", "News read from 7 Dec. Its company has agreed to be bought out, 6 Oct 2026, before it was picked. It stops buys for as long as the deal stands. An analyst cut its rating: \"Dipford loses a fan\", example.invalid, 23 Dec. It stops no buy"),
         ("DRIA", "held", "bought-out", "News read from 7 Dec. Its company has agreed to be bought out, 28 Dec 2026. It stops buys for as long as the deal stands. 1 story unclear"),
-        ("PARA", "shown", "bought-out", "News read from 17 Dec. Its company has agreed to be bought out, 6 Oct 2026, before it was picked. It stops buys for as long as the deal stands. It does not stop the AI stock picker"),
+        ("PARA", "held", "bought-out", "News read from 17 Dec. Its company has agreed to be bought out, 6 Oct 2026, before it was picked. It stops buys for as long as the deal stands"),
     ];
 
     // The morning whole over those filings: each order's own answer where a deal stands, and every other as it reads with none.
@@ -465,7 +468,9 @@ public partial class FixtureExpectations
         var run = await ReadTheMorning(NewsReader(store, clock, new StockNews(NewsStories(), clock), model, archive), OrderReadDay, output);
 
         Assert.Equal(MorningOverDeals, run.Orders.Select(read => (read.Order.Ticker, read.Morning.State, string.Join(',', read.Morning.Reasons), SaidOf(read))));
-        Assert.Equal(["clear 6", "held 15", "shown 2"], run.Orders.GroupBy(read => read.Morning.State).Select(state => $"{state.Key} {state.Count()}").Order(StringComparer.Ordinal));
+        // The partner's order is held as the strategies' are, where the picker's own, with a bad story and no deal, is shown and stands.
+        // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
+        Assert.Equal(["clear 6", "held 16", "shown 1"], run.Orders.GroupBy(read => read.Morning.State).Select(state => $"{state.Key} {state.Count()}").Order(StringComparer.Ordinal));
 
         // Each report under a deal's items is fetched back to three years before, the thirteen here beside the two filings any morning
         // reads, and one under other events only within the days read. No model is asked of a deal: what it is asked is those two and
@@ -486,8 +491,18 @@ public partial class FixtureExpectations
         Assert.Equal(
             "Merger Sub will merge with and into the company, with the company surviving the Merger as a wholly owned subsidiary of Parent.",
             Assert.Single(Query(store, "SELECT json_extract(detail, '$.boughtOut.sentence') FROM order_news WHERE ticker = 'HEVA';")));
-        Assert.Equal(["6|14"], Query(store, $"SELECT json_extract(detail, '$.boughtOut'), json_extract(detail, '$.reports') FROM run_log WHERE run_id = '{run.RunId}';"));
-        Assert.Contains("6 could buy, 15 would be held and 2 of the AI stock picker's shown; 1 not read, 6 in a company being bought out, 8 with bad company news", output.ToString(), StringComparison.Ordinal);
+        Assert.Equal(["6|14|6"], Query(store, $"SELECT json_extract(detail, '$.boughtOut'), json_extract(detail, '$.reports'), json_extract(detail, '$.deals') FROM run_log WHERE run_id = '{run.RunId}';"));
+
+        // From that morning each of the six stands as being bought out, by the filing that says so, and no stock with no deal has a row;
+        // the table takes inserts alone.
+        // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
+        Assert.Equal(
+            ["DIPA|2027-01-05|1|2026-10-06T20:30:00Z", "DRIA|2027-01-05|1|2026-12-28T21:30:00Z", "HEVA|2027-01-05|1|2026-10-06T20:30:00Z", "IMPB|2027-01-05|1|2026-08-03T20:30:00Z", "PARA|2027-01-05|1|2026-10-06T20:30:00Z", "QUAB|2027-01-05|1|2026-11-02T21:30:00Z"],
+            Query(store, "SELECT ticker, from_day, stands, published_at FROM stock_deal ORDER BY ticker;"));
+        Assert.Equal("Merger Sub will merge with and into the company, with the company surviving the Merger as a wholly owned subsidiary of Parent.", Assert.Single(Query(store, "SELECT sentence FROM stock_deal WHERE ticker = 'HEVA';")));
+        Assert.Contains("takes inserts alone", Assert.Throws<SqliteException>(() => store.Execute("UPDATE stock_deal SET stands = 0;")).Message, StringComparison.Ordinal);
+        Assert.Contains("takes inserts alone", Assert.Throws<SqliteException>(() => store.Execute("DELETE FROM stock_deal;")).Message, StringComparison.Ordinal);
+        Assert.Contains("6 could buy, 16 would be held and 1 of the AI stock picker's shown; 1 not read, 6 in a company being bought out, 8 with bad company news", output.ToString(), StringComparison.Ordinal);
     }
 
     // A report whose words cannot be fetched leaves its order not read while what it reports could still be a deal, and is passed over
@@ -547,7 +562,7 @@ public partial class FixtureExpectations
         await FillsOf(store, OrderReadDay);
         await AccountsOf(store, OrderReadDay);
 
-        Assert.Equal(15, held.Count);
+        Assert.Equal(16, held.Count);
         Assert.Equal(EachOrder(order => held.Contains(order.Ticker) ? "waiting" : order.Monthly ? "bought, 01-05 at 100.00" : "bought, 01-05 at 49.00"), (await AccountsOn(store, OrderReadDay)).Said);
 
         var (unanswered, _) = await Read(OrderSecondDay, 28, new FiledArchive(DealFilings()) { Names = DealNames(), Fails = () => new HttpRequestException("no answer") });
@@ -565,9 +580,22 @@ public partial class FixtureExpectations
 
         Assert.Equal(["page 0000900016-27-010500", "document heva20270105.htm"], archive.Asked.Where(asked => !asked.StartsWith("submissions ", StringComparison.Ordinal)));
         Assert.Equal(("clear", "News read from 17 Dec. Nothing bad found, read at 8:30 am"), (Of(run, "HEVA").Morning.State, SaidOf(Of(run, "HEVA"))));
+        // Parwood's order ended on the 5th, the morning its buyout stood, and is read no second time.
         Assert.Equal(
-            ["DIPA", "DRIA", "IMPB", "PARA", "QUAB"],
+            ["DIPA", "DRIA", "IMPB", "QUAB"],
             run.Orders.Where(read => read.Morning.Reasons.Contains(OrderMorning.BoughtOutReason)).Select(read => read.Order.Ticker).Order(StringComparer.Ordinal));
+
+        // Only what changed is written: Hevland stands no longer from the 6th, by no filing, and each of the others as it was.
+        // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
+        Assert.Equal(
+            ["DIPA|2027-01-05|1", "DRIA|2027-01-05|1", "HEVA|2027-01-05|1", "HEVA|2027-01-06|0", "IMPB|2027-01-05|1", "PARA|2027-01-05|1", "QUAB|2027-01-05|1"],
+            Query(store, "SELECT ticker, from_day, stands FROM stock_deal ORDER BY ticker, from_day;"));
+
+        var told = (await new PaperReads(store.DatabaseFile).StockDealsAsync())["HEVA"];
+
+        Assert.Equal(
+            [false, true, false, false],
+            new[] { OrderReadNight, OrderReadDay, OrderSecondDay, OrderSecondDay.AddDays(30) }.Select(day => StockDeals.StandsOn(told, day)));
 
         TradedAt(store, OrderSecondDay, 48.50m, 100.50m);
         await FillsOf(store, OrderSecondDay);
@@ -601,11 +629,12 @@ public partial class FixtureExpectations
                 "- DIPA, Short-term dip on the S&P 500: its company is being bought out",
                 "- DRIA, Strong earnings on the S&P 500: its company is being bought out",
                 "- HEVA, Sector heavyweights on the S&P 500: its company is being bought out",
+                "- PARA, Statistics only, no AI, kept on paper to compare, on the S&P 500: its company is being bought out",
                 "- IMPB, Fundamentals on the S&P 400: its company is being bought out",
                 "- QUAB, Quality at a fair price on the S&P 400: its company is being bought out and results expected about 8 Jan",
             ],
             text.Split('\n').Where(line => line.Contains("bought out", StringComparison.Ordinal)));
-        Assert.Contains("Held back by the news (15), so cancel any of these you have placed:", text, StringComparison.Ordinal);
+        Assert.Contains("Held back by the news (16), so cancel any of these you have placed:", text, StringComparison.Ordinal);
 
         await TheMessageNamesWhatOrdersDraws(store, OrderReadDay, text);
         await CheckedAt(store, OrderReadDay, new TimeOnly(10, 0), OnTheFifth);
@@ -621,7 +650,9 @@ public partial class FixtureExpectations
 
             Assert.Equal(said, OrdersNews(TabOf(orders[index], "rules"), SinglePageApp.HeldList));
             Assert.Equal(said, OrdersNews(TabOf(sent[index], "rules"), SinglePageApp.HeldList).Select(line => line.Replace(" · ", ". ", StringComparison.Ordinal)));
-            Assert.Equal(said.Where(line => !line.StartsWith("PULB", StringComparison.Ordinal)), LinesIn(reached[index], "held-back"));
+            Assert.Equal(
+                said.Where(line => !line.StartsWith("PULB", StringComparison.Ordinal)).Concat(index == 500 ? ["PARA: " + lines["PARA"]] : Array.Empty<string>()).Order(StringComparer.Ordinal),
+                LinesIn(reached[index], "held-back"));
 
             foreach (var drawn in new[] { OrdersOnHome(home[index]), OrdersOnPlans(plans[index]) })
             {
@@ -630,8 +661,9 @@ public partial class FixtureExpectations
             }
         }
 
-        // The partner's order says so and is held back by nothing, and the filing is one press from the line.
-        Assert.Equal(["PARA: " + lines["PARA"]], OrdersNews(TabOf(orders[500], "partner"), OrderChanges.NewOrders));
+        // The partner's order says so among those to cancel and none to place, and the filing is one press from the line.
+        Assert.Equal(["PARA: " + lines["PARA"]], OrdersNews(TabOf(orders[500], "partner"), SinglePageApp.HeldList));
+        Assert.Empty(OrdersNews(TabOf(orders[500], "partner"), OrderChanges.NewOrders));
         Assert.Matches(new Regex("<a class=\"news-title\" href=\"https://www\\.sec\\.gov/Archives/[^\"]*000090001626100600[^\"]*\"[^>]*>Its company has agreed to be bought out</a>, 6 Oct 2026, before it was picked"), orders[500]);
     }
 }

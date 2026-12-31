@@ -106,9 +106,9 @@ public sealed record IndexOrders(
     // see: The order changes and Reached today draw each account in a section of its own, the rules first
     public IReadOnlyList<PickerAccountOrders>? PickerAccounts { get; init; }
 
-    // From 24.54 the accounts the AI stock picker's page draws beside those, each earlier version of its running standing and
-    // the running version's fixed 5, worked by the same function and answered by the one read of each order's state, and never
-    // listed among the order changes, which place none of their orders.
+    // The accounts the AI stock picker's page draws beside those, each earlier version of its running standing, worked by the same
+    // function and answered by the one read of each order's state, and never listed among the order changes, which place none of
+    // their orders. The fixed 5 that was stopped is none of them.
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
     public IReadOnlyList<PickerAccountOrders> PageAccounts { get; init; } = [];
 
@@ -643,7 +643,7 @@ public static class OrderChanges
         }
 
         // Ended unfilled: each live rule's order at a price whose window passed or that was cancelled tonight, each stock kept for
-        // the next open that its fill step bought nothing of today, and each pick its range did not buy.
+        // the next open that its fill step bought nothing of today, and each pick its range or a buyout kept from being bought.
         foreach (var row in buying.Where(row => row.Fill is null && row.NotFilled && (row.WhyOn ?? PlannedTrades.LastDay(row.Listed, row.Order.Window)) == night))
         {
             // The order's buy price is kept beside its reason, which the "To remove" list says the window passed without reaching.
@@ -667,7 +667,7 @@ public static class OrderChanges
         {
             foreach (var pick in picker.Orders.Where(pick => pick.NotBought is not null && pick.NotBoughtOn == night))
             {
-                yield return new OrderChange(Ended, index.Index, picker.Who, pick.Ticker, $"{pick.Ticker}, {picker.Who}: {BuyRanges.NotBoughtWords(pick.NotBought!)}");
+                yield return new OrderChange(Ended, index.Index, picker.Who, pick.Ticker, $"{pick.Ticker}, {picker.Who}: {Judge.PickerNotBought.Words(pick.NotBought!)}");
             }
         }
 
@@ -1307,11 +1307,19 @@ public static class OrderChanges
 
     public static string PartnerWhoOn(string indexName) => $"{PartnerWho} on the {indexName}{PaperOnly}";
 
-    // From 24.54 the picker page's own accounts in the one read, each by the prompt version its picks were made under: an
-    // earlier version of the running standing, and the running version's fixed 5.
-    public static string EarlierWho(string prompt, string indexName) => $"{Picker} on the {indexName}, its version under prompt {prompt}{PaperOnly}";
+    // The picker's other accounts, each by the prompt version its picks were made under: an earlier version of the running standing,
+    // and the fixed 5 that was stopped.
+    public static string EarlierWho(string prompt, string indexName) => $"{Picker} on the {indexName}{EarlierUnder}{prompt}{PaperOnly}";
 
-    public static string FixedFiveWho(string prompt, string indexName) => $"{Picker} on the {indexName}, a fixed 5 under prompt {prompt}{PaperOnly}";
+    public static string FixedFiveWho(string prompt, string indexName) => $"{Picker} on the {indexName}{FixedFiveUnder}{prompt}{PaperOnly}";
+
+    // What names each in the words it is kept under.
+    public const string FixedFiveUnder = ", a fixed 5 under prompt ";
+
+    public const string EarlierUnder = ", its version under prompt ";
+
+    // Whether an account of the picker's picks no more: a version the running one took the place of, and the fixed 5, which was stopped.
+    public static bool PicksNoMore(string who) => who.Contains(FixedFiveUnder, StringComparison.Ordinal) || who.Contains(EarlierUnder, StringComparison.Ordinal);
 
     // The account a line belongs to, by who placed it: the rules', the picker's running versions', the trained partner's, or
     // a paper version's own under its name.

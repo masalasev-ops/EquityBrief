@@ -23,9 +23,9 @@ public partial class ReadSurface
 
     static string EarlierFamily => PickerWalked.EarlierKey(JudgePrompt.Earlier[^1]);
 
-    // The picker's store with an earlier version and its fixed 5, the trained partner's pick of DDD on 18 Nov, and a finished
-    // sums run on the S&P 500 holding a live row for the running version, the earlier version, the fixed 5 and the partner:
-    // the running version three weeks in, the earlier version thirty, past the wait.
+    // The picker's store with an earlier version, the trained partner's pick of DDD on 18 Nov, and a finished sums run on the
+    // S&P 500 holding a live row for the running version, the earlier version and the partner: the running version three weeks
+    // in, the earlier version thirty, past the wait, and the partner one.
     static TemporaryStore PickerSumsStore(bool run = true)
     {
         var store = PickerStatesStore();
@@ -41,7 +41,7 @@ public partial class ReadSurface
 
         store.Execute(
             "INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES " +
-            $"('{SumsRun}', 'verdict-sums', '{Started}', '{Started}', 'ok', 4, 0, 0, '0', NULL);");
+            $"('{SumsRun}', 'verdict-sums', '{Started}', '{Started}', 'ok', 3, 0, 0, '0', NULL);");
 
         const string Columns = "run_id, index_code, family, half, state, why, first_session, last_session, picks, counted, record_edge, taken, no_cash, skipped, no_trade, weeks, start_value, end_value, sharpe, fall, fall_high, fall_low, fall_back, fall_weeks, fund, fund_end_value, fund_sharpe, fund_fall, fund_fall_high, fund_fall_low, fund_fall_back, fund_fall_weeks, worked_at, beta, beta_picks, no_beta, after_beta, after_beta_picks, sector_picks, sector_lone, no_sector, sector_edge, every_edge, sector_why, picking_picks, picking_beat, picking_share";
 
@@ -52,7 +52,6 @@ public partial class ReadSurface
             $"INSERT INTO verdict_account ({Columns}) VALUES " +
             Row(PickerWalked.Running, 3, "NULL, NULL, NULL, NULL, NULL, NULL") + "1.5, 1, 1, 1.25, 1, 2, 1, 0, 1.5, 1.2, NULL, 2, 1, 0.5), " +
             Row(EarlierFamily, 30, "0.9, 0.04, '2026-11-20', '2026-11-25', NULL, NULL") + "0.8, 2, 0, 0.3, 2, 2, 0, 0, 0.4, 0.6, NULL, 2, 2, 1), " +
-            Row(PickerWalked.FixedFive, 2, "NULL, NULL, NULL, NULL, NULL, NULL") + "NULL, 0, 2, NULL, 0, 0, 0, 2, NULL, NULL, NULL, 0, 0, NULL), " +
             Row(PickerWalked.PartnerKey, 1, "NULL, NULL, NULL, NULL, NULL, NULL") + "1, 1, 0, -0.5, 1, 1, 0, 0, -0.25, -0.1, NULL, 1, 0, 0);");
 
         return store;
@@ -76,7 +75,6 @@ public partial class ReadSurface
 
         var record = PickerCard(await PickerTradesOver(store));
         var earlier = PickerCard(await PickerTradesOver(store, "version-2"));
-        var five = PickerCard(await PickerTradesOver(store, SinglePageApp.FixedFiveKey));
         var partner = PickerCard(await PickerTradesOver(store, SinglePageApp.PartnerKey));
         var across = PickerCard(await PickerTradesOver(store, "across"));
 
@@ -99,10 +97,7 @@ public partial class ReadSurface
         Assert.Contains("since its first night, 18 Nov 2026,", earlier, StringComparison.Ordinal);
         Assert.Contains("Over its 30 weeks: Sharpe ratio 0.90 against Treasury bills (SPY: 0.70); worst fall -4.0% (SPY: -3.0%).", earlier, StringComparison.Ordinal);
 
-        // The fixed 5, no pick of it holding a reading, and the trained partner a dollar a pick behind.
-        Assert.Contains("<h2>Version 3's fixed-5 variant, a test on paper: where its result came from</h2>", five, StringComparison.Ordinal);
-        Assert.Contains("<td>No pick holds a beta reading</td>", five, StringComparison.Ordinal);
-        Assert.Contains("2 picks hold no beta reading and are left out of the beta lines.", five, StringComparison.Ordinal);
+        // The trained partner, half a dollar a pick behind.
         Assert.Contains("data-family=\"" + PickerWalked.PartnerKey + "\"", partner, StringComparison.Ordinal);
         Assert.Contains("<td>$0.50 less per $1 risked than SPY made over the same days at that jumpiness, over 1 of its 2 trades. Its record is $1.20 more per $1 risked than the index's other stocks bought the same way, over all 2 of its trades.</td>", partner, StringComparison.Ordinal);
 
@@ -115,8 +110,23 @@ public partial class ReadSurface
         var stored = await Api(store).VerdictSumsAsync("GSPC");
 
         Assert.All(
-            new[] { record, earlier, five, partner, across },
+            new[] { record, earlier, partner, across },
             card => Assert.Empty(SiteSweep.PickerSumsFaults("<section class=\"judge-trades\" data-region=\"picker-statement\">" + card, stored)));
+    }
+
+    // An account none of whose picks holds a reading says so in the reading's place and counts both picks left out.
+    [Fact]
+    public async Task APickerAccountWithNoPickHoldingABetaReadingSaysSo()
+    {
+        using var store = PickerSumsStore();
+
+        store.Execute($"UPDATE verdict_account SET beta = NULL, beta_picks = 0, no_beta = 2, after_beta = NULL, after_beta_picks = 0 WHERE family = '{PickerWalked.Running}';");
+
+        var record = PickerCard(await PickerTradesOver(store));
+
+        Assert.Contains("<td>No pick holds a beta reading</td>", record, StringComparison.Ordinal);
+        Assert.Contains("2 picks hold no beta reading and are left out of the beta lines.", record, StringComparison.Ordinal);
+        Assert.Empty(SiteSweep.PickerSumsFaults("<section class=\"judge-trades\" data-region=\"picker-statement\">" + record, await Api(store).VerdictSumsAsync("GSPC")));
     }
 
     [Fact]

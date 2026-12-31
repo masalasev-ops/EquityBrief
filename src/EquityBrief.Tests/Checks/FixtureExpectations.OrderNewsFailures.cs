@@ -42,7 +42,7 @@ public partial class FixtureExpectations
             Assert.Contains(OrderMorning.NotReadReason, order.Morning.Reasons);
             Assert.Equal(order.Order.Stops ? OrderMorning.HeldState : OrderMorning.ShownState, order.Morning.State);
 
-            // The picker's orders buy whatever is read of them, so their line never says not bought.
+            // Unread news holds none of the picker's orders, so their line never says not bought.
             Assert.StartsWith(order.Order.Stops ? NotReadLine : "News not read. ", SaidOf(order), StringComparison.Ordinal);
             Assert.Equal(!order.Order.Stops, SaidOf(order).EndsWith("It does not stop the AI stock picker", StringComparison.Ordinal));
         }

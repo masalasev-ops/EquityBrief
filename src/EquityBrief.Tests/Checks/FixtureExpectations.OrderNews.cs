@@ -735,7 +735,7 @@ public partial class FixtureExpectations
 
     // ---- nothing else moves ---------------------------------------------------------
 
-    static readonly string[] OrderNewsTables = ["order_news_pin", "order_news_read", "order_story", "order_story_answer", "order_agreement", "order_news"];
+    static readonly string[] OrderNewsTables = ["order_news_pin", "order_news_read", "order_story", "order_story_answer", "order_agreement", "stock_deal", "order_news"];
 
     // Every table's rows but the read's own and the log's.
     static string EverythingElse(TemporaryStore store) => EveryRowBut(store, [.. OrderNewsTables, "run_log"]);
@@ -752,7 +752,7 @@ public partial class FixtureExpectations
         return [.. indices.SelectMany(index => OrderStatuses.Of(index, night, recorded: true)).Select(state => JsonSerializer.Serialize(state))];
     }
 
-    // A read by hand writes its own six tables and the log's row alone: every other table, every order's state, and every page that
+    // A read by hand writes its own seven tables and the log's row alone: every other table, every order's state, and every page that
     // draws an order read the same before it and after it.
     [Fact]
     public async Task AReadByHandMovesNoOrderNoPageAndNoTableButItsOwn()
@@ -803,7 +803,7 @@ public partial class FixtureExpectations
     [Fact]
     public void TheReadsTablesAreNamedByItsReaderItsMigrationsAndTheOneReaderOfTheAccounts()
     {
-        var named = new Regex(@"\b(?:order_(?:news|story|agreement)|industry_story)", RegexOptions.CultureInvariant);
+        var named = new Regex(@"\b(?:order_(?:news|story|agreement)|industry_story|stock_deal)", RegexOptions.CultureInvariant);
         var sources = Repository.SourceFiles()
             .Select(file => Path.GetRelativePath(Repository.Root, file).Replace(Path.DirectorySeparatorChar, '/'))
             .Where(file => !file.StartsWith("src/EquityBrief.Tests/", StringComparison.Ordinal))
@@ -811,7 +811,7 @@ public partial class FixtureExpectations
 
         Assert.True(sources.Length >= 100, $"Scanned {sources.Length} shipped source files, expected at least 100.");
         Assert.Equal(
-            ["src/EquityBrief.Data/Migrations/SchemaMigrations.cs", "src/EquityBrief.Data/PaperReads.Causes.cs", "src/EquityBrief.Data/PaperReads.Held.cs", "src/EquityBrief.Data/PaperReads.OrderNews.cs", "src/EquityBrief.Data/PaperReads.Replaced.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Bring.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Deals.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Fetch.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Industry.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Model.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Stock.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Trial.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Word.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.cs"],
+            ["src/EquityBrief.Data/Migrations/SchemaMigrations.cs", "src/EquityBrief.Data/PaperReads.Causes.cs", "src/EquityBrief.Data/PaperReads.Deals.cs", "src/EquityBrief.Data/PaperReads.Held.cs", "src/EquityBrief.Data/PaperReads.OrderNews.cs", "src/EquityBrief.Data/PaperReads.Replaced.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Bring.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Deals.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Fetch.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Industry.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Model.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Stock.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Trial.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Word.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.cs"],
             sources.Where(file => named.IsMatch(SourceStatements.WithoutComments(File.ReadAllText(Path.Combine(Repository.Root, file))))).Order(StringComparer.Ordinal));
     }
 }

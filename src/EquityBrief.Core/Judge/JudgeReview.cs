@@ -263,7 +263,7 @@ public static class JudgeReview
     {
         var text = new StringBuilder();
 
-        text.Append(CultureInfo.InvariantCulture, $"Index: the {indexName}. Closed picks: {figures.Closed}, of which {figures.Won} made money; together {PerDollar(figures.Mean)}, after costs.\n");
+        text.Append(CultureInfo.InvariantCulture, $"Index: the {indexName}. Closed picks: {figures.Closed}, of which {figures.Won} made money; together {PerDollar(figures.Mean)}, before trading costs, as every live figure here is.\n");
 
         if (figures.Failing is { } failing)
         {
@@ -276,7 +276,7 @@ public static class JudgeReview
         text.Append("\nWhether its reasons held, each fact it named:\n");
         text.Append(figures.Reasons.Count == 0 ? "none named\n" : string.Concat(figures.Reasons.Select(reason => FormattableString.Invariant(
             $"- {reason.Label}: named by {reason.Naming} picks, {reason.Closed} closed, {PerDollar(reason.Mean)}\n"))));
-        text.Append("\nIts own rules live against what the early years promised:\n");
+        text.Append("\nIts own rules live against what the early years promised, the early years after trading costs:\n");
         text.Append(figures.Rules.Count == 0 ? "none yet\n" : string.Concat(figures.Rules.Select(rule => FormattableString.Invariant(
             $"- version {rule.Made}, {rule.Words}: the early years {PerDollar(rule.Promised)} over {rule.PromisedTrades} trades; live {PerDollar(rule.Live)} over {rule.Closed} closed\n"))));
 

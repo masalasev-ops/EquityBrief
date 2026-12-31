@@ -335,13 +335,14 @@ public enum Store
     // The local model's account in words of each finished trade, one row a trade, which no rule reads.
     TradeStory,
     // The read before a buy: the versions its question is asked under, each fetch of a stock's news and filings, every story and
-    // filing fetched, the model's answers to each, each report read for whether its company is being bought out, every story read for
+    // filing fetched, the model's answers to each, each report read for whether its company is being bought out with the day that began and ended, every story read for
     // the stocks' industries with the model's answers to each, and each order's answer each time it was read, which no rule reads.
     OrderNewsPin,
     OrderNewsRead,
     OrderStory,
     OrderStoryAnswer,
     OrderAgreement,
+    StockDeal,
     IndustryStory,
     IndustryStoryAnswer,
     OrderNews,

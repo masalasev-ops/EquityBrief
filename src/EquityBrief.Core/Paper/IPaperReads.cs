@@ -61,12 +61,16 @@ public interface IPaperReads
 
     Task<IReadOnlyList<int>> PaperVersionsAsync(string index, DateOnly from, DateOnly night);
 
-    // From 24.54 every pick the running standing's versions ranked, for the picker page's earlier versions and its fixed 5.
+    // Every pick the running standing's versions ranked, for the picker page's earlier versions and the fixed 5 that was stopped.
     Task<IReadOnlyList<StoredPick>> PickerRankedPicksAsync(string index, DateOnly from, DateOnly night);
 
     Task<IReadOnlyDictionary<string, IReadOnlyList<PickerBar>>> PickerBarsAsync(IReadOnlyCollection<string> tickers, DateOnly from, DateOnly night);
 
     Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), double>> PickerCostsAsync(IReadOnlyCollection<string> tickers, DateOnly from);
+
+    // The days each stock's company began being bought out and stopped being so, in the order they were told.
+    // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
+    Task<IReadOnlyDictionary<string, IReadOnlyList<OrderNews.DealDay>>> StockDealsAsync();
 
     Task<IReadOnlyDictionary<string, double>> TypicalMovesAsync(DateOnly night);
 

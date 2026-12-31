@@ -3192,7 +3192,7 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key("15.26 The AI stock picker", "Its trades")] = new Scoped(
             Verdict.Pass,
-            "the trades page read off the rendered page over constructed nights holding more picks and nights than a page: every pick in one list alone, no list past a page and its pages read by the address, the past nights on their own page with its newest open alone and a night the address names open on its own page of them with its cards, and the fixed 5's and an earlier version's cards found on their own accounts; the record's statement row adding up with its open and closed trades' totals equal to it and each pick's named facts in its row; the trained partner's account read as a row of the statement, the picker against it not told apart short of the firm count of closed trades on each side, each night's picks beside the partner's with the stocks both chose outlined, its own trades stopped under the price paid by its own distance, and the chart's line in its own colour; and the reader of a list past a page shown to find a planted one",
+            "the trades page read off the rendered page over constructed nights holding more picks and nights than a page: every pick in one list alone, no list past a page and its pages read by the address, the past nights on their own page with its newest open alone and a night the address names open on its own page of them with its cards, and an earlier version's cards found on its own account; the page opening on whether the account is up or down worked by hand over an account that gained, one that lost, one level and one that bought nothing; what it started with, its finished and its open trades adding up to what it is worth now, the totals beneath the two lists the lines at the top, and the three indexes the total beside them, each planted wrong and named by the sweep; the bar from a stop to a take-profit drawing no buy mark where the stop stands over the price paid; each pick's named facts in its row; the trained partner's account read as a row of the statement, the picker against it not told apart short of the firm count of closed trades on each side, each night's picks beside the partner's with the stocks both chose outlined, its own trades stopped under the price paid by its own distance, and the chart's line in its own colour; and the reader of a list past a page shown to find a planted one",
             ByReadSurface),
         [CheckReach.Key("15.26 The AI stock picker", "What it learns")] = new Scoped(
             Verdict.Pass,
@@ -5306,7 +5306,7 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key("15.26 The AI stock picker", "A fixed 5")] = new Scoped(
             Verdict.Pass,
-            "the same store's S&P 500 page read back with the variant's region holding every pick its version ranked, the one outside the best quarter among them and absent from Tonight's cards, under its words",
+            "the same store's pages read back drawing nothing of the account while every pick its version ranked stays stored, the one past the best quarter among them; an address of its trades opening the picker's own; no state of its among the orders; and its end worked by hand, a trade sold at the open it closed on, a waiting pick cancelled there, one ended before it untouched and a later pick buying nothing",
             ByReadSurface),
         [CheckReach.Key("15.26 The AI stock picker", "A pick past the cash")] = new Scoped(
             Verdict.Pass,
@@ -5685,7 +5685,7 @@ internal static class Scope
             Verdict.Pass,
             "every cell of the row is asserted against the declaration, the blanks included",
             ByAccess),
-        // The read before a buy: its component, its five stores, section 17's two rows and section 18's one.
+        // The read before a buy: its component, its stores, section 17's two rows and section 18's one.
         [CheckReach.Key(CatalogueTable, "Order news reader")] = new Scoped(
             Verdict.Pass,
             "the class declares every store and feed the row names and no other, each reconciled against the row; and over a constructed store holding an order of each of the seven strategies on each index, the books' among them, every order is read and answered by hand, the days read starting on the tenth trading day before its pick, with no other row of the store moved, and one message names each order held back, each clear again and how many could not be read",
@@ -5716,7 +5716,11 @@ internal static class Scope
             ByMigration),
         [CheckReach.Key(StoresTable, "Order agreements")] = new Scoped(
             Verdict.Pass,
-            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store each filing a company's sale is told from is kept once with its words and fetched on no later morning",
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store each filing a company's sale is told from is kept once with its words and fetched on no later morning, a stock's with an order and every other member's",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Stock deals")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store a row is written the morning a company is first read as being bought out and the morning it no longer is and on none between, what stands on each day worked by hand",
             ByMigration),
         [CheckReach.Key(StoresTable, "Industry stories")] = new Scoped(
             Verdict.Pass,
@@ -5916,7 +5920,7 @@ internal static class Scope
         // The picker's chosen account drawing its card off the verdict sums, held by the sweep.
         [CheckReach.Key("15.26 The AI stock picker", "Where each account's result came from")] = new Scoped(
             Verdict.Pass,
-            "over a constructed store and a constructed sums run the card read back beneath the statement for the running version, an earlier version keyed by its prompt, the fixed 5 and the trained partner as their rows give them, the running version's weeks to go and the earlier version's Sharpe ratio and worst fall past the wait, version 1 across all 1,500 stocks saying the sums do not walk it, the page before any run saying none is worked out yet, and the sweep finding a planted figure differing from its row, a planted live line that does not add up and a planted card missing",
+            "over a constructed store and a constructed sums run the card read back beneath the statement for the running version, an earlier version keyed by its prompt and the trained partner as their rows give them, the running version's weeks to go and the earlier version's Sharpe ratio and worst fall past the wait, version 1 across all 1,500 stocks saying the sums do not walk it, the page before any run saying none is worked out yet, and the sweep finding a planted figure differing from its row, a planted live line that does not add up and a planted card missing",
             ByReadSurface),
         // The Improvement loop's table beside each passed change's four checks off the verdict sums, held by the sweep.
         [CheckReach.Key(LoopPage, "Beside the four checks")] = new Scoped(
@@ -5969,11 +5973,11 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key("15.22 Chart", "Its plans and trades now")] = new Scoped(
             Verdict.Pass,
-            "over constructed states each live plan and trade a card worked by hand and no other stock's; the page read back over a constructed night for a stock picked several times, once and never, the page's own plan on the last alone; and in a browser the trail, its steps and a card's press swapping the chart's lines",
+            "over constructed states each account's plans and trades worked by hand under a tab of its own in the order the page gives them, one tab open and the rest hidden, one account alone drawing none, and no other stock's; the tab an address names opened, and the first that holds or waits where it names none; a stock a comparison account alone holds saying no strategy and not the picker has it; the page read back over a constructed night for a stock picked several times, once and never, the page's own plan on the last alone; and in a browser the trail, its steps, a tab's press and a card's swapping the chart's lines",
             ByReadSurface),
         [CheckReach.Key("15.22 Chart", "Its flags")] = new Scoped(
             Verdict.Pass,
-            "over a constructed night a flag read back on the candle of each night the stock was picked, and in a browser its press drawing the plan's lines and another taking them away",
+            "over a constructed night a flag read back on the candle of each night the open tab's account picked the stock and none of another's, and in a browser its press drawing the plan's lines and another taking them away",
             ByReadSurface),
         [CheckReach.Key("15.22 Chart", "Every time it qualified")] = new Scoped(
             Verdict.Pass,

@@ -354,8 +354,8 @@ public static class OrderStatuses
             }
         }
 
-        // Each of the AI stock picker's accounts: a pick its account holds or waits on places no order; a pick its range did
-        // not buy; one its account had no cash for or held already; and the rest bought or sold.
+        // Each of the AI stock picker's accounts: a pick its account holds or waits on places no order; a pick its range or a buyout
+        // kept from being bought; one its account had no cash for or held already; and the rest bought or sold.
         foreach (var picker in (index.PickerAccounts ?? [new PickerAccountOrders(OrderChanges.Picker + " on the " + index.Name, index.Picker)]).Concat(index.PageAccounts))
         {
             foreach (var pick in picker.Orders.Where(pick => pick.Night <= day))
@@ -366,9 +366,9 @@ public static class OrderStatuses
                 {
                     states.Add(state with { Kind = OrderStatus.NotBought, Reason = ReasonOf(PaperAccount.HeldAlready), RawReason = PaperAccount.HeldAlready, On = pick.Night });
                 }
-                else if (pick.NotBought is { } side)
+                else if (pick.NotBought is { } reason)
                 {
-                    states.Add(state with { Kind = OrderStatus.NotBought, Reason = BuyRanges.NotBoughtWords(side), RawReason = side == BuyRanges.Above ? Judge.JudgeAccounts.OpenedAbove : Judge.JudgeAccounts.OpenedBelow, On = pick.NotBoughtOn ?? PlanOrderWords.LastDay(pick.Night, 1) });
+                    states.Add(state with { Kind = OrderStatus.NotBought, Reason = Judge.PickerNotBought.Words(reason), RawReason = Judge.PickerNotBought.Why(reason), On = pick.NotBoughtOn ?? PlanOrderWords.LastDay(pick.Night, 1) });
                 }
                 else if (pick.Trade is { } trade && trade.Bought <= day)
                 {

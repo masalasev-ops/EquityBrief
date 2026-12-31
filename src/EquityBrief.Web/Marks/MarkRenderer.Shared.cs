@@ -17,17 +17,17 @@ public sealed partial class MarkRenderer
 
     public const int SharedListPage = 10;
 
-    static string Whole(decimal money) => Money(money);
+    internal static string Whole(decimal money) => Money(money);
 
-    static string Cents(decimal money) => money.ToString("0.00", Invariant);
+    internal static string Cents(decimal money) => money.ToString("0.00", Invariant);
 
-    static string Many(int count, string one, string many) => count.ToString("#,0", Invariant) + " " + (count == 1 ? one : many);
+    internal static string Many(int count, string one, string many) => count.ToString("#,0", Invariant) + " " + (count == 1 ? one : many);
 
-    static string OfStart(decimal made, decimal started) =>
+    internal static string OfStart(decimal made, decimal started) =>
         started <= 0m ? string.Empty : SignedFigure(Core.Prices.Statistic.FromRatio(made / started) * 100, 1, SignedPercent(made / started));
 
     // The operator's own word on this page, where it says what the account has and names no step of a setup's rule.
-    static readonly string SharedHeld = ReaderText.AsWritten("held");
+    internal static readonly string SharedHeld = ReaderText.AsWritten("held");
 
     static string SignedPercent(decimal share) => Figures.Signed(share, (Math.Abs(share) * 100m).ToString("0.0", Invariant) + "%");
 

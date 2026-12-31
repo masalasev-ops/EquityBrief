@@ -32,21 +32,92 @@ public static partial class SiteSweep
             : null;
     }
 
-    // Each plan inside its window the record holds of the stock that its chart page does not draw with the record's state and
-    // words, and the page's line saying it has none where the record holds one; and each card it draws of a version of the picker
-    // kept on paper, which the picker's own pages alone draw.
-    // see: A stock's page draws the rules' trades and the AI stock picker's running version alone
-    public static IEnumerable<string> PlansDrawn(string ticker, string html, OrderStatusBook book)
+    // Each link of a page that opens a stock's page at one of its plans or trades, with the word it names it by, each once.
+    public static IReadOnlyList<(string Link, string Plan)> PlanLinks(string html) =>
+    [
+        .. PlanLinkMark().Matches(html)
+            .Select(match => WebUtility.HtmlDecode(match.Groups["href"].Value))
+            .Select(link => (Link: link, Plan: Regex.Match(link, "[?&]" + MarkRenderer.PlanKey + "=(?<plan>[^&]*)", RegexOptions.CultureInvariant)))
+            .Where(one => one.Plan.Success)
+            .Select(one => (one.Link, Uri.UnescapeDataString(one.Plan.Groups["plan"].Value)))
+            .Distinct(),
+    ];
+
+    // Whether a stock's page stands open on the tab a plan's card is under, one account alone drawing no tabs: none where the page
+    // draws no such card.
+    public static bool? OpenAt(string html, string plan)
     {
-        foreach (var kept in book.States.Where(state => state.Ticker == ticker && StockPlans.KeptBeside(state)))
+        var card = html.IndexOf("data-plan-card=\"" + WebUtility.HtmlEncode(plan) + "\"", StringComparison.Ordinal);
+        var tab = card < 0 ? -1 : html.LastIndexOf("<div class=\"sk-acct\"", card, StringComparison.Ordinal);
+
+        return tab < 0 ? null : !html[tab..html.IndexOf('>', tab)].EndsWith(" hidden", StringComparison.Ordinal);
+    }
+
+    // Every link to a stock's page at one of its plans or trades held to the page it opens: the stock's page as drawn, which holds every
+    // account's cards, and where that one's tab is not the one it opens on by itself, the page the address with its name opens, asked
+    // once. A pick that came to no trade is a row of the times it qualified and has no tab to open.
+    // see: A trade's link opens the page of the account that holds it, at that trade
+    static async Task<(IReadOnlyList<SiteSweepFinding> Found, int Made)> PlansOpenedAsync(IReadOnlyList<Drawn> pages, IReadOnlyDictionary<string, Drawn> drawn, bool every, Func<string, Task<(int Status, string Body)>> asked)
+    {
+        var found = new List<SiteSweepFinding>();
+        var answers = new Dictionary<string, string?>(StringComparer.Ordinal);
+        var made = 0;
+
+        foreach (var page in pages.Where(page => page.Status == 200))
         {
-            if (CardOf(html, WebUtility.HtmlEncode(OrderStatuses.Key(kept.Who, kept.Ticker, kept.Listed))) is not null)
+            foreach (var (link, plan) in PlanLinks(page.Html))
             {
-                yield return $"{ticker}: it draws a card of {kept.Who}'s plan placed {kept.Listed.ToString("d MMM", CultureInfo.InvariantCulture)}, a version kept on paper that the picker's own pages alone draw";
+                var stock = Web.Cloudflare.SiteCopy.Canonical(link);
+                var there = drawn.GetValueOrDefault(stock);
+
+                if (there is not { Status: 200 } && !every)
+                {
+                    continue;
+                }
+
+                if (!answers.TryGetValue(stock + "|" + plan, out var wrong))
+                {
+                    answers[stock + "|" + plan] = wrong = await WrongAsync(there, link, plan);
+                }
+
+                made++;
+
+                if (wrong is not null)
+                {
+                    found.Add(Finding(page, SiteSweepResult.Links, $"it links to {ChartTicker(link)}'s page at \"{plan}\", {wrong}"));
+                }
             }
         }
 
-        OrderStatus[] live = [.. StockPlans.OnAStocksPage(book).States.Where(state => state.Ticker == ticker && InWindow(state))];
+        return (found, made);
+
+        async Task<string?> WrongAsync(Drawn? there, string link, string plan)
+        {
+            if (there is not { Status: 200 })
+            {
+                return "which was not drawn";
+            }
+
+            if (OpenAt(there.Html, plan) is not { } open)
+            {
+                return there.Html.Contains("data-plan-of=\"" + WebUtility.HtmlEncode(plan) + "\"", StringComparison.Ordinal) ? null : "which draws no such order or trade";
+            }
+
+            return open || SinglePageApp.ServerRouteOf(link) is { } route && await asked(route) is { Status: 200, Body: var body } && OpenAt(body, plan) == true
+                ? null
+                : "which opens on another account's tab";
+        }
+    }
+
+    [GeneratedRegex("\\bhref=\"(?<href>#/(?:chart|name)/[^\"]*[?&;]plan=[^\"]*)\"", RegexOptions.CultureInvariant)]
+    private static partial Regex PlanLinkMark();
+
+    // Each plan inside its window the record holds of the stock that its chart page does not draw with the record's state and
+    // words, a comparison account's under its tab as any other's, and the page's line saying it has none where the record holds one.
+    // see: A stock's page gives each account that holds it or waits for it or has sold it a tab of its own
+    public static IEnumerable<string> PlansDrawn(string ticker, string html, OrderStatusBook book)
+    {
+        OrderStatus[] live = [.. StockPlans.WithATab(book).States.Where(state => state.Ticker == ticker && InWindow(state))];
 
         if (live.Length == 0)
         {
@@ -67,16 +138,10 @@ public static partial class SiteSweep
             var card = CardOf(html, key);
 
             // A line of the plan's shares names its order too, and draws nothing of the state it is in.
-            if (card is null && !Regex.IsMatch(html, "data-state=\"[^\"]*\" data-key=\"" + Regex.Escape(key) + "\"", RegexOptions.CultureInvariant))
+            if (card is null)
             {
                 yield return $"{ticker}: {state.Who}'s plan placed {placed} is not drawn; the record says \"{state.Words}\"";
 
-                continue;
-            }
-
-            // A buy several accounts hold alike is drawn once, each other account named on a line of its own beneath it.
-            if (card is null)
-            {
                 continue;
             }
 

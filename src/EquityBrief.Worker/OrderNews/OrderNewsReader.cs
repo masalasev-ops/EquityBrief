@@ -37,6 +37,9 @@ public sealed record OrderNewsRun(string RunId, DateOnly Day, string Slot, DateO
 
     // The accounts its orders were listed from, as the night left them.
     public IReadOnlyList<IndexOrders> Accounts { get; init; } = [];
+
+    // The stocks it told whether their companies are being bought out, which the read of every member after it leaves alone.
+    public IReadOnlySet<string> DealsTold { get; init; } = new HashSet<string>();
 }
 
 // The read before a buy. For every order that could buy on a day, off the orders' own states, it fetches its stock's news from the
@@ -47,13 +50,16 @@ public sealed record OrderNewsRun(string RunId, DateOnly Day, string Slot, DateO
 // orders that buy soonest first, so a read cut short has answered the most urgent. What cannot be read leaves its orders not read,
 // whatever else is known of them, and a stock whose read breaks leaves its own orders so and no other's.
 // It writes its own tables alone. From the first morning it is run at its own hour each morning's answer stops the buys it holds,
-// the picker's never, and the accounts and the pages read that answer and nothing else of it. At each check of the day it reads
+// the picker's only where its company is being bought out, and the accounts and the pages read that answer and nothing else of it.
+// From which day each company was being bought out, and from which no longer, it keeps in a table of its own, which every account of
+// the picker's and every one it is compared with is worked from. At each check of the day it reads
 // the stocks that reached their buy price again, which stops nothing more. A day's read run a second time adds to what the first
 // found and takes none of it back: an order the first read whole keeps its answer where the second could not read it.
 // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
 // see: A pinned local model answers one fixed question about each story before a buy, and code decides the order
 // see: Every story and filing read before a buy is kept for good
 // see: A company that has agreed to be bought out is bought by no order while the deal stands
+// see: A buyout stops the AI stock picker's buys and those of every account it is compared with
 // see: The morning read runs at 8:30 am New York time as a fourth start of the price check task
 public sealed partial class OrderNewsReader(
     INameNewsFeed news,
@@ -104,6 +110,8 @@ public sealed partial class OrderNewsReader(
             new StoreTouch(Store.OrderStory, Touch.Read | Touch.Insert),
             new StoreTouch(Store.OrderStoryAnswer, Touch.Read | Touch.Insert),
             new StoreTouch(Store.OrderAgreement, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.StockDeal, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.Membership, Touch.Read),
             new StoreTouch(Store.IndustryStory, Touch.Read | Touch.Insert),
             new StoreTouch(Store.IndustryStoryAnswer, Touch.Read | Touch.Insert),
             new StoreTouch(Store.OrderNews, Touch.Read | Touch.Insert),
@@ -113,7 +121,7 @@ public sealed partial class OrderNewsReader(
 
     readonly Func<TimeSpan, CancellationToken, Task> wait = wait ?? Task.Delay;
 
-    public static string RunIdFor(DateTimeOffset at) => Stage + "-" + at.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
+    public static string RunIdFor(DateTimeOffset at, string stage = Stage) => stage + "-" + at.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
 
     // What one run keeps as it goes: when it has to end, where it says what it does, whether the provider has returned a story for
     // any stock, what it wrote and asked, and the model as it was made ready.
@@ -135,6 +143,11 @@ public sealed partial class OrderNewsReader(
 
         // The reports kept for telling whether a company is being bought out.
         public int Reports { get; set; }
+
+        // The stocks this run told whether their companies are being bought out, and how many of them no longer stood as kept.
+        public HashSet<string> DealsTold { get; } = new(StringComparer.Ordinal);
+
+        public int DealsKept { get; set; }
 
         // The market's stories kept for the stocks' industries, and those industries, none where no industry's news is read.
         public int IndustryStories { get; set; }
@@ -294,6 +307,7 @@ public sealed partial class OrderNewsReader(
             Industries = working.Industries is { } industries ? (industries.Read.Count, working.IndustryStories, industries.Asked) : null,
             IndustriesCause = working.Industries?.Cause ?? working.Industries?.Why,
             Accounts = working.Accounts,
+            DealsTold = working.DealsTold,
         };
 
     bool Over(Working working) => working.Until is { } end && clock.UtcNow >= end;
@@ -413,6 +427,10 @@ public sealed partial class OrderNewsReader(
     const string InsertAgreement = @"
         INSERT INTO order_agreement (ticker, accession, form, items, published_at, title, link, text_gzip, text_sha256, characters, fetched_at, run_id)
         VALUES ($ticker, $accession, $form, $items, $published, $title, $link, $text, $sha256, $characters, $at, $run_id);";
+
+    const string InsertDeal = @"
+        INSERT INTO stock_deal (ticker, from_day, stands, accession, published_at, title, link, sentence, read_at, run_id)
+        VALUES ($ticker, $from, $stands, $accession, $published, $title, $link, $sentence, $at, $run_id);";
 
     const string InsertAnswer = @"
         INSERT INTO order_story_answer (ticker, story_id, pin, run_id, answer, kind, sentence, words, cause, second, second_cause, third, third_cause, sentences, whole, prompt_tokens, seconds, asked_at)
@@ -575,7 +593,7 @@ public sealed partial class OrderNewsReader(
     {
         OrderMorning.ClearState => "could buy",
         OrderMorning.HeldState => "would be held",
-        _ => "shown, never held",
+        _ => "shown, held by a buyout alone",
     };
 
     static string Said(OrderNewsRun run) =>
@@ -628,24 +646,28 @@ public sealed partial class OrderNewsReader(
             model = working.Model.Why,
             fileCheck = working.Model.FileCheck,
             hashSeconds = working.Model.HashSeconds,
+            deals = working.DealsKept == 0 ? (int?)null : working.DealsKept,
             stop = run.Stop,
         },
         cancellation);
 
-    async Task RecordAsync(Working working, string outcome, object detail, CancellationToken cancellation)
+    Task RecordAsync(Working working, string outcome, object detail, CancellationToken cancellation) => RecordAsync(
+        working, outcome, detail, Stage, model.Requests, news.Requests + archive.Documents + calendar.Requests + (market?.Requests ?? 0) + (beforeOpen?.Requests ?? 0), cancellation);
+
+    async Task RecordAsync(Working working, string outcome, object detail, string stage, int calls, int requests, CancellationToken cancellation)
     {
         await using var connection = await OpenAsync(cancellation);
         await using var insert = connection.CreateCommand();
 
         insert.CommandText = InsertRun;
         insert.Parameters.AddWithValue("$run_id", working.RunId);
-        insert.Parameters.AddWithValue("$stage", Stage);
+        insert.Parameters.AddWithValue("$stage", stage);
         insert.Parameters.AddWithValue("$started_at", Instant(working.Started));
         insert.Parameters.AddWithValue("$ended_at", Instant(clock.UtcNow));
         insert.Parameters.AddWithValue("$outcome", outcome);
         insert.Parameters.AddWithValue("$rows", working.Rows);
-        insert.Parameters.AddWithValue("$calls", model.Requests);
-        insert.Parameters.AddWithValue("$requests", news.Requests + archive.Documents + calendar.Requests + (market?.Requests ?? 0) + (beforeOpen?.Requests ?? 0));
+        insert.Parameters.AddWithValue("$calls", calls);
+        insert.Parameters.AddWithValue("$requests", requests);
         insert.Parameters.AddWithValue("$detail", JsonSerializer.Serialize(detail, Kept));
 
         await insert.ExecuteNonQueryAsync(cancellation);

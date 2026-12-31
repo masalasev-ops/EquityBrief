@@ -36,9 +36,9 @@ public partial class ReadSurface
             trades.Add(WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/judge-trades?closed={page}")));
         }
 
-        var row = Assert.Single(trades.SelectMany(page => Regex.Matches(page, "<tr data-row data-row-of=\"picker-closed\">(?:(?!</tr>).)*>AX<(?:(?!</tr>).)*</tr>", RegexOptions.Singleline).Select(match => match.Value)));
+        var row = Assert.Single(trades.SelectMany(page => LinesOf(page, "sold")), line => line.Contains(">AX<", StringComparison.Ordinal));
 
-        Assert.Contains("<td data-why-sold data-as-worded>Sold at the next open after closing under its trailing stop of $102.00</td>", row, StringComparison.Ordinal);
+        Assert.Contains("<b data-why-sold data-as-worded>Closed under its trailing stop of $102.00, sold at the next open</b>", row, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -63,19 +63,104 @@ public partial class ReadSurface
         // Its open trades' total is the row's open result and what they are worth; its closed trades' total is its closed result.
         var open = Regex.Match(page, "<section class=\"card\" data-list=\"open\">.*?</section>", RegexOptions.Singleline).Value;
         var closed = Regex.Match(page, "<section class=\"card\" data-list=\"closed\">.*?</section>", RegexOptions.Singleline).Value;
-        var openTotal = Regex.Match(open, "<tr class=\"st-sub st-total\" data-total>.*?</tr>", RegexOptions.Singleline).Value;
-        var closedTotal = Regex.Match(closed, "<tr class=\"st-sub st-total\" data-total>.*?</tr>", RegexOptions.Singleline).Value;
+        var openTotal = Regex.Match(open, "<div class=\"pk-foot first\" data-total>.*?</div>", RegexOptions.Singleline).Value;
+        var closedTotal = Regex.Match(closed, "<div class=\"pk-foot first sum\" data-total>.*?</div>", RegexOptions.Singleline).Value;
 
         Assert.Contains("Every open trade, 6", openTotal, StringComparison.Ordinal);
         Assert.Equal((StatedFigure(record, "in-open"), StatedFigure(record, "open-result")), (StatedFigure(openTotal, "in-open"), StatedFigure(openTotal, "open-result")));
-        Assert.Contains("Every closed trade, 18", closedTotal, StringComparison.Ordinal);
+        Assert.Contains("Every finished trade, 18", closedTotal, StringComparison.Ordinal);
         Assert.Equal(StatedFigure(record, "closed-result"), StatedFigure(closedTotal, "closed-result"));
 
-        // Each pick's row carries what it named, here its reason, in full and not behind a press.
-        Assert.Equal(6, Regex.Count(open, "<td class=\"ap-named\"><span data-as-filed>A reason\\.</span></td>"));
-        Assert.Contains("<th>The facts it named</th>", closed, StringComparison.Ordinal);
+        // Each pick's line carries what it named, here its reason, in full and not behind a press.
+        Assert.Equal(6, Regex.Count(open, "<p class=\"pk-more\">Picked \\d+ Nov: <span data-as-filed>A reason\\.</span> <a class=\"why\""));
+        Assert.Equal(10, Regex.Count(closed, "<p class=\"pk-more\">Picked: <span data-as-filed>A reason\\.</span></p>"));
 
         // What each trade risks is said as what it loses sold at its stop, on both lists.
-        Assert.All(new[] { open, closed }, list => Assert.Contains("<th>At risk if sold at its stop</th>", list, StringComparison.Ordinal));
+        Assert.All(LinesOf(page), line => Assert.Contains(" \u00b7 at risk if sold at its stop $", line, StringComparison.Ordinal));
+    }
+
+    // Worked by hand over the twelve nights: each of the 24 buys is a tenth of what the account is worth at $100.50, so 99 shares and
+    // $9,949.50 at first. The 18 sold go at $101, the 6 it holds close at $101, and each made 50 cents a share before its trading
+    // costs. What it is worth is what it began with, the finished line and the open line; and its cash and its stocks together.
+    // see: The AI stock picker's trades page opens on what its account made, and every figure beneath adds up to it
+    [Fact]
+    public async Task ThePickersTradesPageOpensOnWhatItMadeAndEveryFigureBeneathAddsUpToIt()
+    {
+        using var store = PickerTabsStore();
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades"));
+        var top = Regex.Match(page, "<section class=\"card\" data-region=\"picker-money\" data-of=\"record\">.*?</section>", RegexOptions.Singleline).Value;
+
+        decimal Read(string mark) => decimal.Parse(StatedFigure(top, "pk-" + mark), System.Globalization.CultureInfo.InvariantCulture);
+        decimal Lines(string of, string mark) => LinesOf(page, of).Sum(line => decimal.Parse(StatedFigure(line, "pk-" + mark), System.Globalization.CultureInfo.InvariantCulture));
+
+        // It is the first card of the page, before any list of trades and any other account's.
+        Assert.True(page.IndexOf("data-region=\"picker-money\"", StringComparison.Ordinal) < page.IndexOf("data-list=\"open\"", StringComparison.Ordinal));
+        Assert.True(page.IndexOf("data-list=\"open\"", StringComparison.Ordinal) < page.IndexOf("data-list=\"waiting\"", StringComparison.Ordinal));
+        Assert.True(page.IndexOf("data-list=\"waiting\"", StringComparison.Ordinal) < page.IndexOf("data-list=\"closed\"", StringComparison.Ordinal));
+        Assert.True(page.IndexOf("data-list=\"closed\"", StringComparison.Ordinal) < page.IndexOf("data-region=\"picker-statement\"", StringComparison.Ordinal));
+        Assert.DoesNotContain("class=\"ap-ver\"", page, StringComparison.Ordinal);
+
+        Assert.Equal(100_000m, Read("started"));
+        Assert.Equal(Read("now"), Read("started") + Read("closed") + Read("still"));
+        Assert.Equal(Read("now"), Read("cash") + Read("stocks"));
+
+        // 50 cents a share less the cost of trading, on 99 or 100 shares a trade: the 18 made under $900 and the 6 under $300.
+        Assert.InRange(Read("closed"), 500m, 900m);
+        Assert.InRange(Read("still"), 150m, 300m);
+        Assert.Matches("<h2 class=\"pk-verdict\" data-summary>It is <span class=\"gain\">up \\$[0-9,]+</span> since 2 Nov</h2>", top);
+        Assert.Contains("The trades it has sold made money; the ones it still holds are ahead.", top, StringComparison.Ordinal);
+        Assert.Contains("18 sold</span>, 18 of them for a gain", top, StringComparison.Ordinal);
+
+        // The lines drawn beneath it: all six it holds, and the first ten of the 18 it has sold with their total beneath them.
+        Assert.Equal(Read("still"), Lines("open", "result"));
+        Assert.Equal(Read("stocks"), Lines("open", "worth"));
+        Assert.Equal(10, LinesOf(page, "sold").Length);
+        Assert.Equal(Read("closed"), Lines("sold", "result") + LinesOf(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades?closed=2")), "sold").Sum(line => decimal.Parse(StatedFigure(line, "pk-result"), System.Globalization.CultureInfo.InvariantCulture)));
+
+        // LX, bought at $100.50 on 18 Nov with its stop at $98 and its take-profit at $104, stands on the one bar at the close of $101.
+        var held = Assert.Single(LinesOf(page, "open"), line => line.Contains(">LX<", StringComparison.Ordinal));
+
+        Assert.Contains("bought at $100.50", held, StringComparison.Ordinal);
+        Assert.Contains("last close $101.00", held, StringComparison.Ordinal);
+        Assert.Contains("day 3 of 5", held, StringComparison.Ordinal);
+        Assert.Contains("stop fixed", held, StringComparison.Ordinal);
+    }
+
+    // What came of an account in a sentence, each side read by its rounded dollars: a side under 50 cents came out level.
+    [Fact]
+    public void WhereAnAccountsGainCameFromIsSaidByItsFinishedAndItsOpenTrades()
+    {
+        // Ten shares at $100 each, so a trade made what it is worth over $1,000.
+        static Core.Paper.StatementTrade Traded(decimal made, bool open) =>
+            new(new Core.Cards.PaperTrade("AAA", new DateOnly(2026, 11, 3), 100m, 98m, open ? null : new DateOnly(2026, 11, 9), open ? null : 100m + (made / 10m), null, 1), 10, 1_000m, 1_000m + made, open, true);
+
+        static Core.Paper.PaperStatement Stated(decimal[] sold, decimal[] held)
+        {
+            var now = 100_000m + sold.Sum() + held.Sum();
+            var statement = new Core.Paper.PaperStatement(100_000m, now, now - held.Sum(made => 1_000m + made), [.. sold.Select(made => Traded(made, false)), .. held.Select(made => Traded(made, true))]);
+
+            Assert.True(statement.AddsUp);
+
+            return statement;
+        }
+
+        static string Said(decimal[] sold, decimal[] held) => Web.App.SinglePageApp.WhereItCameFrom(Stated(sold, held));
+
+        static string Headed(decimal[] sold, decimal[] held) => Web.App.SinglePageApp.WhatItMade(Stated(sold, held), "2 Nov");
+
+        // The page's one answer above it: ahead, behind, back where it began by its rounded dollars, or nothing bought.
+        Assert.Equal("It is <span class=\"gain\">up $1,230</span> since 2 Nov", Headed([1_500m], [-270.4m]));
+        Assert.Equal("It is <span class=\"loss\">down $41</span> since 2 Nov", Headed([], [-40.5m]));
+        Assert.Equal("It is where it started on 2 Nov", Headed([20m], [-20.4m]));
+        Assert.Equal("It has bought nothing yet", Headed([], []));
+
+        Assert.Equal("It has sold nothing yet; the trade it holds is ahead.", Said([], [30m]));
+        Assert.Equal("It has sold nothing yet; the trades it holds are behind.", Said([], [30m, -40m]));
+        Assert.Equal("The trade it has sold lost money; the one it still holds is level.", Said([-12m], [0.4m]));
+        Assert.Equal("The trades it has sold came out level; the ones it still holds are ahead.", Said([20m, -20m], [5m, 6m]));
+        Assert.Equal("The trades it has sold made money; it holds nothing now.", Said([20m, -5m], []));
     }
 }

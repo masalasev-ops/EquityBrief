@@ -1,3 +1,5 @@
+using EquityBrief.Core.OrderNews;
+
 namespace EquityBrief.Core.Judge;
 
 // One closed pick as its account walked it: the pick, its result per $1 risked, random picks' result under the same plan that
@@ -9,14 +11,17 @@ public sealed record PickerClosedPick<T>(T Pick, double Result, double? Random, 
 // trip read off the member readings' cost; the same plan bought on every member of its index that night; and each closed pick
 // read against random picks and the fund, in the order it closed. A pick its account could not fund keeps its result, since
 // the trade is walked whatever the cash. A pick whose run stored it after the open following its night buys from the first open
-// after, as the members it is read against do; one given no first open buys at the open after its night.
+// after, as the members it is read against do; one given no first open buys at the open after its night. A stock whose company is
+// being bought out on a morning is bought by none of them.
+// see: A buyout stops the AI stock picker's buys and those of every account it is compared with
 // see: Each picker version's picks are bought and walked in an account of its own, and the record counts the newest version's
 // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
 public sealed class PickerWalk(
     IReadOnlyDictionary<string, IReadOnlyList<(DateOnly Session, double Open, double Close, double Low)>> bars,
     Func<string, DateOnly, decimal, decimal?> roundTrip,
     IReadOnlyDictionary<string, IReadOnlyList<double>>? splits = null,
-    IReadOnlyDictionary<string, IReadOnlyList<(DateOnly On, decimal AShare)>>? dividends = null)
+    IReadOnlyDictionary<string, IReadOnlyList<(DateOnly On, decimal AShare)>>? dividends = null,
+    IReadOnlyDictionary<string, IReadOnlyList<DealDay>>? deals = null)
 {
     readonly Dictionary<(string, DateOnly, string, string, int, DateOnly?), JudgePlaced> placed = [];
 
@@ -52,6 +57,7 @@ public sealed class PickerWalk(
         {
             Splits = splits is not null && splits.TryGetValue(ticker, out var after) && at < after.Count ? after[at] : 1,
             Dividends = dividends is not null && dividends.TryGetValue(ticker, out var paid) ? paid : [],
+            Deals = StockDeals.Of(deals, ticker),
         };
 
         return PickerMorning.BuyingFrom(held, from);

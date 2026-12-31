@@ -25,11 +25,20 @@ public partial class ReadSurface
     static string CardOf(string page, string key) =>
         Blocks(page, "<article class=\"sk-plan.*?</article>").Single(card => card.Contains($"data-key=\"{key}\"", StringComparison.Ordinal));
 
+    // A trade's own row on the page its link opens: a table's row on Accounts, and a line of the AI stock picker's.
     static string RowOfTrade(string page, string key) =>
-        Blocks(page, "<tr[^>]*>.*?</tr>").Single(row => row[..row.IndexOf('>', StringComparison.Ordinal)].Contains($"data-key=\"{key}\"", StringComparison.Ordinal));
+        Blocks(page, "<tr[^>]*>.*?</tr>").Concat(LinesOf(page)).Single(row => row[..row.IndexOf('>', StringComparison.Ordinal)].Contains($"data-key=\"{key}\"", StringComparison.Ordinal));
+
+    // Every line of the AI stock picker's trades page, each up to the next line or the total beneath the last.
+    static string[] LinesOf(string page, string of = "") =>
+        [.. Blocks(page, "<div class=\"pk-line\"(?:(?!<div class=\"pk-(?:line|foot)).)*").Where(line => of.Length == 0 || line.Contains($"data-pk-line=\"{of}\"", StringComparison.Ordinal))];
+
+    // A sale's reason as the picker's line opens on it: what happened first, and when it sold after.
+    static string WhyFirst(string why) =>
+        why.StartsWith("At the next open after closing under ", StringComparison.Ordinal) ? "Closed under " + why["At the next open after closing under ".Length..] + ", sold at the next open" : why;
 
     static string Rows(string card) =>
-        string.Join(" | ", Regex.Matches(card, "<dt>(.*?)</dt><dd[^>]*>(.*?)</dd>", RegexOptions.Singleline)
+        string.Join(" | ",Regex.Matches(card, "<dt>(.*?)</dt><dd[^>]*>(.*?)</dd>", RegexOptions.Singleline)
             .Select(row => Regex.Replace(row.Groups[1].Value + ": " + Regex.Replace(row.Groups[2].Value, "<span class=\"sk-made\"[^>]*>", " / "), "<[^>]+>", string.Empty)));
 
     // The S&P 400's constructed week with two sales more. T1, listed on Monday 28 Sep at 40 with its stop at 36 and a limit of 3
@@ -163,9 +172,10 @@ public partial class ReadSurface
     }
 
     // Every trade and every order on the pages of five constructed stores: the rules' and the books' on the S&P 400; the orders
-    // still waiting, fourteen of one rule's over two pages; the AI stock picker's earlier version and fixed five; a
-    // version of its on paper only, whose account the trades page offers where a link opens it; and the picker's eighteen closed trades and twelve picks of its last night, each over two pages.
-    // Each card's link opens a page drawn for the trade's own index which holds the trade's own row.
+    // still waiting, fourteen of one rule's over two pages; the AI stock picker's earlier version; a version of its on paper only,
+    // whose account the trades page offers where a link opens it; and the picker's eighteen closed trades and twelve picks of its
+    // last night, each over two pages. Each card's link opens a page drawn for the trade's own index which holds the trade's own row.
+    // see: A trade's link opens the page of the account that holds it, at that trade
     [Theory]
     [InlineData("sales", 4)]
     [InlineData("plans", 14)]
@@ -198,9 +208,10 @@ public partial class ReadSurface
                 var stock = await Page("#/chart/" + state.Ticker);
                 var index = Universes.ByCode(state.Index)!;
 
-                // On its own card, or on the card of the same buy another account holds; a version of the picker's kept on paper on
-                // none, its page there.
-                if (StockPlans.KeptBeside(state))
+                // On its own card, under its account's own tab; a version of the picker's that picks no more has none.
+                var tabbed = !OrderChanges.PicksNoMore(state.Who);
+
+                if (!tabbed)
                 {
                     Assert.DoesNotContain($"<a href=\"{href}\" data-its-row>", stock, StringComparison.Ordinal);
                     Assert.DoesNotContain("data-key=\"" + key + "\"", stock, StringComparison.Ordinal);
@@ -236,9 +247,11 @@ public partial class ReadSurface
                 // A sale's reason is one on its stock's page and in its row.
                 if (state.Kind == OrderStatus.Sold)
                 {
-                    Assert.Contains($"<td data-why-sold data-as-worded>{TradeWords.Why(state)}<span class=\"row-note\" data-held>held ", row, StringComparison.Ordinal);
+                    var why = TradeWords.Why(state)!;
 
-                    if (!StockPlans.KeptBeside(state))
+                    Assert.Contains(state.Family is null ? $"<b data-why-sold data-as-worded>{WhyFirst(why)}</b>" : $"<td data-why-sold data-as-worded>{why}<span class=\"row-note\" data-held>held ", row, StringComparison.Ordinal);
+
+                    if (tabbed)
                     {
                         Assert.Contains($"<dt>Sold</dt><dd data-words>{TradeWords.Sold(state)}</dd>", stock, StringComparison.Ordinal);
                     }
@@ -261,13 +274,14 @@ public partial class ReadSurface
         }
     }
 
-    // BBB, bought on 20 Nov by the running version, by its fixed 5 and by the version on paper, all three holding it on the night of
-    // 25 Nov: its page draws one card of the picker's, named as running, and the picker's trades page still draws all three trades,
-    // each under its account's one name.
-    // see: A stock's page draws the rules' trades and the AI stock picker's running version alone
+    // BBB, bought on 20 Nov by the running version and by the version on paper, both holding it on the night of 25 Nov: its page gives
+    // each a tab, the running version's open and the other marked as kept to compare, and the picker's trades page draws both trades,
+    // each under its account's one name. The fixed 5, stopped, holds it nowhere.
+    // see: A stock's page gives each account that holds it or waits for it or has sold it a tab of its own
     // see: Each of the picker's accounts says what it is there for, the running version since when and each other what it tests on paper
+    // see: The AI stock picker's fixed-5 account is stopped, its trades sold at the next open and its orders cancelled
     [Fact]
-    public async Task AStockThreeOfThePickersVersionsHoldHasOneCardOnItsPageAndAllThreeTradesOnThePickers()
+    public async Task AStockTwoOfThePickersVersionsHoldHasATabForEachOnItsPageAndBothTradesOnThePickers()
     {
         using var store = PaperOnlyStore();
 
@@ -285,22 +299,29 @@ public partial class ReadSurface
         OrderStatus[] held = [.. book.States.Where(state => state.Ticker == "BBB")];
 
         Assert.Equal(
-            [OrderChanges.Picker + " on the S&P 500", OrderChanges.FixedFiveWho(JudgePrompt.Version, "S&P 500"), OrderChanges.VersionWho(1, "S&P 500")],
+            [OrderChanges.Picker + " on the S&P 500", OrderChanges.VersionWho(1, "S&P 500")],
             held.Select(state => state.Who).Order(StringComparer.Ordinal));
         Assert.All(held, state => Assert.Equal(OrderStatus.Bought, state.Kind));
 
         var stock = await Page("#/chart/BBB");
-        var cards = Blocks(stock, "<article class=\"sk-plan.*?</article>");
+        var tabs = Regex.Matches(stock, "<button type=\"button\" class=\"rule-link\" data-acct-tab=\"[^\"]+\" aria-pressed=\"(true|false)\"><span>([^<]+)<small>([^<]+)</small></span></button>", RegexOptions.CultureInvariant);
 
-        Assert.Contains(Running, Assert.Single(cards), StringComparison.Ordinal);
+        Assert.Equal(
+            [("true", "The AI stock picker", "still held"), ("false", "Version 1", MarkRenderer.KeptToCompare + ", still held")],
+            tabs.Select(tab => (tab.Groups[1].Value, tab.Groups[2].Value, tab.Groups[3].Value)));
+
+        // Each card stands in its own account's part, the one not chosen hidden, and the picks beneath are the running version's alone.
+        Assert.All(held, state => Assert.NotEmpty(CardOf(stock, OrderStatuses.Key(state.Who, "BBB", state.Listed))));
+        Assert.Equal(2, Blocks(stock, "<article class=\"sk-plan.*?</article>").Count);
+        Assert.Single(Regex.Matches(stock, "<div class=\"sk-acct\" data-acct=\"[^\"]+\" hidden>"));
+        Assert.Contains("data-qualified=\"1\"", stock, StringComparison.Ordinal);
         Assert.DoesNotContain("paper only", stock, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(" on paper", stock, StringComparison.Ordinal);
+        Assert.DoesNotContain("fixed-5", stock, StringComparison.Ordinal);
         Assert.Empty(SiteSweep.PlansDrawn("BBB", await client.GetStringAsync(SinglePageApp.ServerRouteOf("#/chart/BBB")!), book));
 
         foreach (var (who, name) in new[]
         {
             (OrderChanges.Picker + " on the S&P 500", Running),
-            (OrderChanges.FixedFiveWho(JudgePrompt.Version, "S&P 500"), "Version 3's fixed-5 variant, a test on paper"),
             (OrderChanges.VersionWho(1, "S&P 500"), "Version 1, kept on paper to compare"),
         })
         {
@@ -366,9 +387,9 @@ public partial class ReadSurface
 
             const string Read = """
                 (async () => {
-                  for (let tries = 0; tries < 300 && !document.querySelector('tr.sel'); tries++) { await new Promise((done) => setTimeout(done, 50)); }
+                  for (let tries = 0; tries < 300 && !document.querySelector(':is(tr, .pk-line).sel'); tries++) { await new Promise((done) => setTimeout(done, 50)); }
                   await new Promise((done) => setTimeout(done, 200));
-                  const marked = [...document.querySelectorAll('tr.sel')];
+                  const marked = [...document.querySelectorAll(':is(tr, .pk-line).sel')];
                   const box = marked[0].getBoundingClientRect();
                   return JSON.stringify({ keys: marked.map((row) => row.getAttribute('data-key')), whole: box.top >= 0 && box.bottom <= innerHeight && box.height > 0 });
                 })()
@@ -420,7 +441,7 @@ public partial class ReadSurface
             picks[0] with { Hold = "4 weeks", RunId = "picker-1-paper-3", Version = "cc33", Standing = "paper" },
             picks[0] with { Hold = "3 months", RunId = "picker-1-replayed", Replayed = true },
         ];
-        Assert.Equal([10, 5, 20, 10, 10], new[] { running, OrderChanges.VersionWho(2, "S&P 500"), OrderChanges.VersionWho(3, "S&P 500"), OrderChanges.FixedFiveWho("aa11", "S&P 500"), OrderChanges.PartnerWhoOn("S&P 500") }.Select(who => StockPlans.LimitOf(Picked(who), planned, picks)));
+        Assert.Equal([10, 5, 20, 10], new[] { running, OrderChanges.VersionWho(2, "S&P 500"), OrderChanges.VersionWho(3, "S&P 500"), OrderChanges.PartnerWhoOn("S&P 500") }.Select(who => StockPlans.LimitOf(Picked(who), planned, picks)));
         Assert.Null(StockPlans.LimitOf(Picked(OrderChanges.VersionWho(4, "S&P 500")), planned, picks));
         Assert.Null(StockPlans.LimitOf(Picked(OrderChanges.EarlierWho("dd44", "S&P 500")), planned, picks));
         Assert.Equal(5, StockPlans.LimitOf(Picked(OrderChanges.EarlierWho("dd44", "S&P 500")), planned, [.. picks, picks[0] with { Hold = "1 week", RunId = "picker-0", Version = "dd44" }]));

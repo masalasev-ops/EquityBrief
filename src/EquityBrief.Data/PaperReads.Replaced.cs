@@ -169,6 +169,13 @@ public sealed partial class PaperReads
             yield break;
         }
 
+        // Every row of the AI stock picker's fixed-5 account, which is stopped, by the name it carries.
+        // see: The AI stock picker's fixed-5 account is stopped, its trades sold at the next open and its orders cancelled
+        if (columns.Contains("who"))
+        {
+            yield return $"instr(who, '{OrderChanges.FixedFiveUnder}') = 0";
+        }
+
         // The S&P 500's own tables name no index.
         var indexed = columns.Contains("index_code");
         string[] starts =

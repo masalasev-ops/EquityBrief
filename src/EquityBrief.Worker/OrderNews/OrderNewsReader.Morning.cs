@@ -17,22 +17,27 @@ public sealed partial class OrderNewsReader
     public const string BrokeOff = "The read broke off before it finished, and its log on the machine says why. Orders says which orders are held.";
 
     // The morning's read, begun by its schedule or by hand: 0 where every order was reached, 1 where the read was cut short or broke.
+    // The read of the other members' company reports follows it, and answers for nothing of it.
     public async Task<int> MorningAsync(DateOnly day, TextWriter output, TextWriter error, CancellationToken cancellation = default)
     {
+        var (left, told) = (1, (IReadOnlySet<string>)new HashSet<string>());
+
         try
         {
             var run = await ReadAsync(
                 day, Morning, OrderNewsDays.At(day, OrderNewsDays.ReadsUntil, clock.SessionZone), output, cancellation, told: (read, stop) => TellAsync(read, output, stop));
 
-            return run.Stop is null ? 0 : 1;
+            (left, told) = (run.Stop is null ? 0 : 1, run.DealsTold);
         }
         catch (Exception broke) when (broke is not OperationCanceledException)
         {
             await error.WriteLineAsync($"{Stage}: the morning's read broke off: {broke.Message}");
             await output.WriteLineAsync($"{Stage}: broken off{PhoneMessages.After(phone is null ? null : await BrokenOffAsync(phone, day, cancellation))}");
-
-            return 1;
         }
+
+        await MembersAfterAsync(day, told, output, error, cancellation);
+
+        return left;
     }
 
     // The phone told that a day's read broke off or could not begin.

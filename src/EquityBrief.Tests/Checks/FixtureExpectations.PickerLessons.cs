@@ -57,7 +57,8 @@ public partial class FixtureExpectations
 
         var prompt = PickerLessons.For("S&P 600", picks);
 
-        Assert.StartsWith("Index: the S&P 600. Closed picks read: 2, of which 1 made money; together +$0.25 per $1 risked, after costs.\n", prompt, StringComparison.Ordinal);
+        Assert.StartsWith("Index: the S&P 600. Closed picks read: 2, of which 1 made money; together +$0.25 per $1 risked, before trading costs.\n", prompt, StringComparison.Ordinal);
+        Assert.Contains("\nEach closed pick, what history expected of it after trading costs and what it came to before them:\n- named ", prompt, StringComparison.Ordinal);
         Assert.Contains("- named Momentum (RSI) in tenth 9; Return over 1 month; plan a 1-week hold; history expected +$0.20; it came to -$1.00\n", prompt, StringComparison.Ordinal);
         Assert.Contains("- named Momentum (RSI) in tenth 3; plan a 1-week hold; history expected no figure; it came to +$1.50\n", prompt, StringComparison.Ordinal);
         Assert.DoesNotMatch(@"20[0-9]{2}-|[A-Z]{3,5}\b(?<!RSI)", prompt.Replace("S&P", string.Empty, StringComparison.Ordinal));

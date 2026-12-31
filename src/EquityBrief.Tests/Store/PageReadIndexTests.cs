@@ -193,6 +193,7 @@ public class PageReadIndexTests
         {
             ("label-news-1", "news-labels"), ("analysts-refresh-1", "analysts-refresh"), ("research-1-KEYS", "research call: The two cases"),
             ("backup-1", "store-backup"), ("site-sweep-1", "site-sweep"), ("read-api-1", "read-api"), ("order-news-1", "order-news"),
+            ("member-deals-1", "member-deals"),
         })
         {
             Logged(run, stage);
@@ -229,6 +230,10 @@ public class PageReadIndexTests
         store.Execute("INSERT INTO order_change(run_id, session_date, list, place, index_code, who, ticker, words, checked, written_at, row) " +
             "VALUES ('order-changes-20261205', '2026-12-05', 'new', -1, '', '', '', 'None tonight', 0, '2026-12-06T02:00:00Z', NULL);");
 
+        Assert.NotEqual(filled, filled = await api.AccountsWrittenAsync());
+
+        store.Execute("INSERT INTO stock_deal (ticker, from_day, stands, accession, published_at, title, link, sentence, read_at, run_id) " +
+            "VALUES ('AAA', '2026-12-07', 1, '0000000001-26-000001', '2026-12-04T21:30:00Z', 'An agreement signed', 'https://www.sec.gov/a', 'It is to be acquired.', '2026-12-05T15:00:00Z', 'member-deals-1');");
         Assert.NotEqual(filled, await api.AccountsWrittenAsync());
 
         // A trade the page records, its exit and its forgetting, and a promotion pressed.

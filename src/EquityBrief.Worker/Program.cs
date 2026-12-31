@@ -2823,7 +2823,8 @@ static int NoVerb()
         "'--pin' a version of its question, and '--paper-trades' the trial of the question over every paper trade, a step a run: '--fetch --word' fetches their news and filings, '--draw' prints " +
         "those of the hundred trades drawn for marking, '--text <number> --ticker <TICKER>' one story whole, '--word' puts them to the local model and '--tally --marks <file>' " +
         "counts its reading against the marks, and '--answers-from <folder>' prints what the newest reading of the paper trades in the copy of the store that folder holds would add to this one, " +
-        "asking nothing, with '--word' adding it, and '--hold <TICKER> --index <code> --strategy <family> --why <reason>' prints the order of that strategy's kept from buying today " +
+        "asking nothing, with '--word' adding it, '--members' counts the stocks of the three indexes whose company reports are read for a buyout, asking nothing, with '--word' reading them all, " +
+        "which each trading morning does by itself once it has been run, and '--hold <TICKER> --index <code> --strategy <family> --why <reason>' prints the order of that strategy's kept from buying today " +
         "on the operator's word once the morning's read has answered it and before the day's night has run, with '--word' adding it beside that answer, " +
         "'notebook-fill' writes to the notebook every idea the monthly runs, the searches over the long history and the tests of the buy and sell points tested and the operator's two waiting for their shapes, nothing twice, " +
         "'idea-test --line <line>' or '--file <path>' tests each grammar line given over the long history, every line of the run judged together from 2019, and writes each to the notebook, '--source' naming who wrote it, or with '--picks <file>' writes each pick it walked to the file, a line the notebook holds among them, and nothing to the store, " +

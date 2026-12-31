@@ -101,7 +101,7 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public void OnAPhoneTheTitleHoldsOneLineAndTheDateLineIsTheNightsDateBetweenItsArrows()
+    public void OnAPhoneTheTitleIsDrawnWholeAndTheDateLineIsTheNightsDateBetweenItsArrows()
     {
         var picker = Cards.NightPicker(new DateOnly(2026, 10, 12), [new DateOnly(2026, 10, 9), new DateOnly(2026, 10, 12)], SinglePageApp.NightRoute, "#/");
 
@@ -114,7 +114,9 @@ public partial class ReadSurface
 
         // The date is drawn once, with no second form of it for a phone.
         Assert.DoesNotContain("np-short", css + picker, StringComparison.Ordinal);
-        Assert.Contains(" .page-head .m-screen{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}", block, StringComparison.Ordinal);
+        // No rule holds a page's title to one line or cuts it, on a phone or a wide screen.
+        Assert.Contains(" .page-head .m-screen{max-width:100%;line-height:1.25}", block, StringComparison.Ordinal);
+        Assert.Empty(Regex.Matches(css, @"\.m-screen[^{]*\{[^}]*(nowrap|overflow:hidden|text-overflow)"));
         Assert.Contains(" .page-head .asof-words{display:none}", block, StringComparison.Ordinal);
 
         // No rule holds a masthead's date line to one line or cuts it: the night picker's line is one line by its one

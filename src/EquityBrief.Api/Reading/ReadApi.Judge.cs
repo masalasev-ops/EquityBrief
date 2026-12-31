@@ -471,6 +471,10 @@ public sealed partial class ReadApi
             bars.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<double>)AsTraded.SplitsAfter([.. pair.Value.Select(row => (row.Close, row.RawClose))]), StringComparer.Ordinal));
     }
 
+    // Which stocks' companies are being bought out, day by day, as the reads before a buy told them.
+    // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
+    public Task<IReadOnlyDictionary<string, IReadOnlyList<Core.OrderNews.DealDay>>> StockDealsAsync() => Paper.StockDealsAsync();
+
     // Those members' dividends after the day their sessions start on, on the shares their bars are drawn on.
     // see: Paper trades count their dividends as the funds do
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<(DateOnly On, decimal AShare)>>> JudgeDividendsAsync(

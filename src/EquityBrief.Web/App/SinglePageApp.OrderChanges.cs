@@ -103,6 +103,11 @@ public sealed partial class SinglePageApp
     public static string HeldLede(DateOnly morning) =>
         $"Each was stopped on the morning of {OrderChanges.Day(morning)} by the read of its news, its industry's, its filings and its results date, so it buys nothing that day. Cancel it at your broker before the open if you have placed it. It is read again every trading morning until its last day.";
 
+    // The same on the AI stock picker's tab and Statistics only's, whose orders a buyout alone stops, and for good.
+    // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
+    public static string BuyoutLede(DateOnly morning) =>
+        $"The company of each was being bought out on the morning of {OrderChanges.Day(morning)}, so the account buys nothing of it and the order ends. Cancel it at your broker before the open if you have placed it.";
+
     public static string AgainLede(DateOnly morning) =>
         $"Each was {ByTheNews} the trading day before, and nothing stops it on {OrderChanges.Day(morning)}. Place it again before the open.";
 
@@ -306,7 +311,7 @@ public sealed partial class SinglePageApp
         if (held.Length > 0)
         {
             html.Append(Section(HeldList));
-            html.Append(Group("Cancel", HeldHeading, HeldList, HeldLede(morning!.News.Day)));
+            html.Append(Group("Cancel", HeldHeading, HeldList, key == OrderTabs[0].Key ? HeldLede(morning!.News.Day) : BuyoutLede(morning!.News.Day)));
             html.Append("<div class=\"tbl-wrap\"><table class=\"oc-tbl oc-held-back\"><thead><tr><th>Stock</th><th>Rule</th><th>Order</th><th>Good until</th></tr></thead><tbody>");
 
             foreach (var one in held)

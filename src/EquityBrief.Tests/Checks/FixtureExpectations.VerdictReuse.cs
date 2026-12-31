@@ -166,8 +166,8 @@ public partial class FixtureExpectations
         var full = await SumsRunAsync(store, 0);
         string[] pickers = [.. WorkedBy(store, full).Where(line => !line.StartsWith("breakout ", StringComparison.Ordinal) && !line.StartsWith("pullback ", StringComparison.Ordinal))];
 
-        // The running version's account, its fixed 5 and the trained partner's, the partner's judged last.
-        Assert.Equal(["picker live worked", "picker fixed 5 live worked", "picker partner live worked"], pickers);
+        // The running version's account and the trained partner's, the partner's judged last; the stopped fixed 5's is not summed.
+        Assert.Equal(["picker live worked", "picker partner live worked"], pickers);
 
         // On the same session every account is kept, and a typical move, a beta or a high its lines read, each restated in its own
         // row, works them again and nothing else that does not read it.
