@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-31 - docs/BUILD_PLAN.md - a page of every test running is planned right after 28.5, and the stages still to come are built in turn on one word
+Authorised by: Everything running lists each test as what its rule does and what the test does instead; Every stage of phase 28 still to come is built in turn on the operator's one word, each still stopping where it stops; A month's winner that was missed has one reason of six and the months run from January 2019
+Was, how phase 28 is built: "**One stage at a time,** the next only on the operator's word once this one has merged, and nothing built beside a long run but 28.2, which the operator's word of 2026-12-29 has built beside 28.1's (see: Phase 28 is built one stage at a time and the next begins only on the operator's word). 28.2b waits for the operator's choices. 28.3 waits for their answer to 28.1. 28.5 and the page of 28.6 wait for their mockups' approval, and 28.6's bar for 28.4."
+Was, the stages: 28.6 right after 28.5, with nothing between them.
+Was, what 28.6 builds: "The ten stocks that rose most in each month in each index, and one reason for each: never picked, never reached its price, no cash, or sold too early." It named no first month and neither of the two sentences the page now owes.
+Why: the operator's two orders of 2026-12-31, "Add this to phase 28's plan as a part of its own, right after stage 5." and "Continue building all the stages to completion please.", and their answers of the same day on 28.6.
+
 ### 2026-12-31 - docs/ARCHITECTURE.html, docs/BUILD_PLAN.md, docs/RUNBOOK.md and docs/HOW_IT_WORKS.html - an older version of a strategy stands on one page of its own once it is picked there, and the code that drew its rows elsewhere is taken out, at 28.5
 Authorised by: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total; Accounts totals the running revisions' accounts on one row that adds up
 Was, 15.21's paragraph on settings no longer run: opening "A setting its strategy no longer runs is on no screen." and saying "The list of what changed going into each revision stays and holds no trade or result of an older one".

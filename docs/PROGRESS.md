@@ -20717,3 +20717,26 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    - to the next change to the files the sums are held to: a revision's own words on what it changed are still worked with it and
               drawn nowhere, since taking them out alone would have the sums work every line again.
+
+### 28.5b ruling - A page of every test running is planned right after 28.5, and every stage still to come is built in turn on one word   2026-12-31
+
+Not a checkpoint entry. It lands nothing and changes no code.
+Ordered:    by the operator on 2026-12-31: "Add this to phase 28's plan as a part of its own, right after stage 5." and "Continue
+            building all the stages to completion please. We are good with subscription so you can proceed." Kept word for word in
+            `prompts/2026-12-31-28.5b-everything-running-order.md` and `prompts/2026-12-31-28.0-build-every-stage-order.md`.
+Ruled:      - one page lists every test running beside the rules, one rule and one index at a time, each test said as what the rule
+              does and what the test does instead, with a check on its totals and one on its words (see: Everything running lists
+              each test as what its rule does and what the test does instead).
+            - no stage of the phase waits any longer for a word of its own to begin, and each still stops where its plan stops it
+              (see: Every stage of phase 28 still to come is built in turn on the operator's one word, each still stopping where it
+              stops).
+            - 28.6 gives a winner that was missed one reason of six, two more than its plan had, from January 2019 (see: A month's
+              winner that was missed has one reason of six and the months run from January 2019).
+Found:      the 11 waiting tests the order names are 5 that don't buy at a bad open and 6 whose plan is sized to the stock, all
+            followed since late November. The 15 ideas under "Waiting for a slot" on the Improvement loop are another list, the
+            weekly search's own.
+Verified:   with the correction beneath this, `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the one tree carrying both
+            entries.
+Carried:    to 28.5b: the operator's answer on `prompts/2026-12-31-28.5b-tests-keep-or-stop.md`. The two mockups they named, its own and
+            the top of Plans' for 28.7b, were put in `prompts/` the same day. 28.6 and 28.7a are worked on meanwhile, up to where
+            each stops itself.
