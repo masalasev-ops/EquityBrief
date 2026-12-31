@@ -7,6 +7,16 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-30 - docs/ARCHITECTURE.html, docs/BUILD_PLAN.md and docs/HOW_IT_WORKS.html - a shared account's cash goes to the biggest riser first and its test is judged by the middle of its runs, at 28.1b
+Authorised by: A shared account's short cash goes to the stock that rose most over six months first; A test of an account is judged by the middle of at least 100 runs and never by one
+Was, the catalogue's row of the shared account test: "Short cash goes to the strategies in turn, and in a second walk to the stock that rose most, both beside orders drawn by chance, and the years to 2018 choose between the two", citing the decision this takes the place of; and of the four checks, nothing on how a setting is chosen.
+Was, the paragraph of the shared account: "Where the cash can't buy every order the strategies take turns, each with its best pick first, and an order that finds no cash is not tried again."
+Was, its card's row: "how far behind the fund one ended in the test over past prices". Was, its page's row: "under the sentence that its past result is not proof", and "the orders waiting with what it would buy of each today".
+Was, BUILD_PLAN's short cash of 28.1a: "taking turns with each strategy's best pick first, or the stock that rose most over 6 months first, both shown from 2019 with the one the years to 2018 chose marked, beside 200 random orders"; 28.1b's page "under the sentence that its past result is not proof"; and 28.3 with no word on what goes live.
+Was, HOW_IT_WORKS: "the strategies take turns, each with its best pick first", and the S&P 500 having none "since one there fell behind its fund in a test over past prices".
+Now: each says the biggest 6-month riser buys first, that the account's test is judged by the middle of 200 runs with the lowest and the highest beside it, and that none of the four checks goes live.
+Why: the operator's order of the evening of 2026-12-30.
+
 ### 2026-12-30 - docs/ARCHITECTURE.html - a stock the provider answers not found for has no prices, at 28.3's correction
 Authorised by: A name the provider answers not found for is a name with no prices, and it never stops a night
 Was, the failure table's row of a name the provider serves no year for: opening at "nothing is stored, and the name is asked for again".

@@ -37,11 +37,13 @@ public sealed partial class MarkRenderer
         $"<a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(ticker)}\">{Escaped(ticker)}</a>"
         + (CompanyName.Drawn(shared.Companies.GetValueOrDefault(ticker)) is { Length: > 0 } company ? $"<{cell}>{company}</{cell}>" : string.Empty);
 
-    // What the test over past prices found, which stands first on the page with why it is no proof.
+    // What the runs of the test over past prices came to, the middle one beside the lowest and the highest, which stand first on the page
+    // with why they are no proof.
     // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    // see: A test of an account is judged by the middle of at least 100 runs and never by one
     public static string SharedPastNotice(string index) =>
         "<div class=\"notice\" data-shared-past><p>" + (SharedPaper.PastOn(index) is { } past
-            ? FormattableString.Invariant($"In a test over past prices, from {SharedPaper.PastFrom:MMMM yyyy} to {SharedPaper.PastThrough:d MMMM yyyy}, an account like this one turned {Whole(SharedPaper.PastStart)} into <b>{Whole(past.Became)}</b>, and the fund, {Escaped(PaperBooks.Fund(index))}, turned it into <b>{Whole(past.Fund)}</b>. The strategies' picks were chosen using these same years, so this past result is not proof.")
+            ? FormattableString.Invariant($"In a test over past prices, from {SharedPaper.PastFrom:MMMM yyyy} to {SharedPaper.PastThrough:d MMMM yyyy}, an account like this one was run {past.Runs.Count:#,0} times, each time with the cash handed out in a different random order. The middle run turned {Whole(SharedPaper.PastStart)} into <b>{Whole(past.Runs.Middle)}</b>. The lowest came to {Whole(past.Runs.Low)} and the highest to {Whole(past.Runs.High)}. The fund, {Escaped(PaperBooks.Fund(index))}, turned it into <b>{Whole(past.Fund)}</b>. The strategies' picks were chosen using these same years, so this past result is not proof. Those runs did not test giving the cash to the stock that rose most over 6 months first, as this account does.")
             : "A strategy's settings have changed since an account like this one was tested over past prices, so that result is not shown.")
         + " The paper account is the real test.</p></div>";
 
@@ -300,15 +302,21 @@ public sealed partial class MarkRenderer
             : order.Shares == 0 ? "Nothing: its size is under one share"
             : $"{Many((int)order.Shares, "share", "shares")}, {Whole(order.Cost)}";
 
+        static string Rose(SharedWaiting order) => order.Rise is { } rise ? RiseOf(rise) : "not known";
+
         var rows = string.Concat(PageOfShared(shared.Waiting, page, SharedListPage).Select(order =>
-            $"<tr data-shared-row=\"waiting\" data-shared-cost=\"{Cents(order.Cost)}\">" + Cell("Stock", SharedStock(shared, order.Ticker)) + Cell("Strategy", FamilyMark(order.Family)) + Cell("Buys at", BuysAt(order)) + Cell("What it would buy today", WouldBuy(order))
+            $"<tr data-shared-row=\"waiting\" data-shared-cost=\"{Cents(order.Cost)}\">" + Cell("Stock", SharedStock(shared, order.Ticker)) + Cell("Strategy", FamilyMark(order.Family)) + Cell("6-month rise", Rose(order)) + Cell("Buys at", BuysAt(order)) + Cell("What it would buy today", WouldBuy(order))
             + Cell("Last day", order.LastDay is { } last ? WeekDay(last) : "-") + "</tr>"));
 
-        return $"<p class=\"card-summary\" data-summary>{SharedNeeds(shared)}</p><div class=\"tbl-wrap\"><table class=\"list-table ap-tbl stack\"><thead><tr><th>Stock</th><th>Strategy</th><th>Buys at</th><th>What it would buy today</th><th>Last day</th></tr></thead><tbody>" + rows + "</tbody></table></div>"
+        return $"<p class=\"card-summary\" data-summary>{SharedNeeds(shared)}</p><div class=\"tbl-wrap\"><table class=\"list-table ap-tbl stack\"><thead><tr><th>Stock</th><th>Strategy</th><th>6-month rise</th><th>Buys at</th><th>What it would buy today</th><th>Last day</th></tr></thead><tbody>" + rows + "</tbody></table></div>"
             + SharedPager(shared.Waiting.Count, page, SharedListPage, href);
     }
 
-    // What the waiting orders would cost beside the cash, and who buys first where the cash cannot buy them all.
+    // A stock's rise over six months, a fall with its minus.
+    static string RiseOf(double rise) => SignedFigure(rise * 100, 1, EquityBrief.Core.SignedFigure.Of(rise, "0.0%"));
+
+    // What the waiting orders would cost beside the cash, and which buys first where the cash cannot buy them all.
+    // see: A shared account's short cash goes to the stock that rose most over six months first
     static string SharedNeeds(SharedPaper shared)
     {
         var buys = shared.Waiting.Where(order => order.Shares > 0).ToArray();
@@ -327,7 +335,7 @@ public sealed partial class MarkRenderer
 
         return need <= cash
             ? said + (buys.Length == 1 ? ", so it can buy it." : ", so it can buy them all.")
-            : said + "." + (buys.Length == 1 ? string.Empty : " Where two reach their price on one day, the strategies take turns." + (shared.NextInTurn is { } next ? $" Next in turn is {Escaped(FamilyName(next))}." : string.Empty));
+            : said + "." + (buys.Length == 1 ? string.Empty : " Where two reach their price on one day, the stock that rose most over 6 months buys first." + (shared.FirstInLine is { Rise: { } rise } first ? $" First in line is {Escaped(first.Ticker)}, {RiseOf(rise)}." : string.Empty));
     }
 
     public static string SharedPassedHeading(SharedPaper shared) =>
@@ -401,7 +409,7 @@ public sealed partial class MarkRenderer
         {
             ("What it buys.", $"Every order the six strategies place on the {indexName} from the night it opened. It buys at the same prices and sells by the same stops, take-profits and time limits."),
             ("How much.", "Each strategy's own size, worked from what this account is worth on the day: up to 10% a trade for Bounce in an uptrend, Breakout and Strong earnings, and an equal share of its places for the other three."),
-            ("When cash runs short.", "The strategies take turns, each with its best pick first. An order with no cash on its day is passed over and not tried again."),
+            ("When cash runs short.", "The stock that rose most over the last 6 months buys first, whichever strategy picked it. An order with no cash on its day is passed over and not tried again."),
             ("The same stock twice.", "Never. While it holds a stock, another strategy's order for it is passed over."),
             ("The order of a day.", "Sales and buys at the open first, then the orders that reach their price, then sales at the close. Money from a sale at the close can buy from the next day."),
             ("The morning's news.", "An order the morning's news stops is not bought here, as it is not in the strategy's own account."),
@@ -439,11 +447,11 @@ public sealed partial class MarkRenderer
             + $"</tr></tbody></table></div><p class=\"pk-note\">It buys from the same orders as the six accounts above, with one lot of cash. It is an account of its own and is in none of their totals. <a href=\"{Escaped(href)}\">Open the shared account</a></p>";
     }
 
-    // Why an index runs none, by what the test over past prices found.
+    // Why an index runs none, by what the runs of the test over past prices came to.
     public static string SharedNone(string index, string indexName) =>
         CardSummary("The shared account runs on the S&P 400 and the S&P 600 only."
-            + (SharedPaper.PastOn(index) is { } past && past.Fund > past.Became
-                ? FormattableString.Invariant($" In a test over past prices, from {SharedPaper.PastFrom:MMMM yyyy}, one on the {indexName} ended {Whole(past.Fund - past.Became)} behind the fund, {PaperBooks.Fund(index)}.")
+            + (SharedPaper.PastOn(index) is { } past && past.Fund > past.Runs.Middle
+                ? FormattableString.Invariant($" In a test over past prices, from {SharedPaper.PastFrom:MMMM yyyy}, one on the {indexName} was run {past.Runs.Count:#,0} times. The middle run turned {Whole(SharedPaper.PastStart)} into {Whole(past.Runs.Middle)}, the lowest into {Whole(past.Runs.Low)} and the highest into {Whole(past.Runs.High)}. The fund, {PaperBooks.Fund(index)}, turned it into {Whole(past.Fund)}.")
                 : string.Empty));
 
     // Before the night it opens.

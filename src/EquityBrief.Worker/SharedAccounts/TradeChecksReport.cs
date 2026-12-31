@@ -10,7 +10,8 @@ using EquityBrief.Core.Verdicts;
 namespace EquityBrief.Worker.SharedAccounts;
 
 // The four checks' results on one index as the operator reads them: what each came to in a line, then a table a check over the years it
-// is judged on and the years its setting was chosen on, each figure as the walk gave it.
+// is judged on and the years its setting was chosen on, each judged by the middle of its runs and each figure as a walk gave it.
+// see: A test of an account is judged by the middle of at least 100 runs and never by one
 // see: Four trade checks are tested on the shared accounts at three settings each at most, and none goes live without the operator's yes
 public static class TradeChecksReport
 {
@@ -68,12 +69,13 @@ public static class TradeChecksReport
 
         Line("## How it was worked");
         Line();
-        Line("- **The account** is the shared account of the test before this one, with the same orders, sizes, costs and way of handing out cash. Only the check is added.");
-        Line("- **A setting is chosen on the earlier years alone,** by which ended with the most, today's rule among them. It is judged on the later years.");
+        Line("- **The account** is the shared account of the test before this one, with the same orders, sizes and costs. Only the check is added.");
+        Line($"- **Each setting is run {SharedDraws.Draws} times,** the cash handed out in a random order each time. Today's rule and every setting are run on the same {SharedDraws.Draws} orders, and each is judged by its middle run.");
+        Line("- **A setting is chosen on the earlier years alone,** by whose middle run ended with the most, today's rule among them. It is judged on the later years.");
+        Line("- **One run in detail** hands out the cash as the paper account does. It shows how a check works and judges nothing.");
         Line("- **Losses avoided and gains missed** are the trades today's rule made that the check refused, with what each lost or made there.");
         Line("- **Everything else that changed** is what the freed cash bought instead, and the sizes that moved with it.");
-        Line(FormattableString.Invariant($"- **Chance of luck** is how often luck alone would do as well against today's rule, over every year together, with all {result.Settings} settings on this index counted. A result {ChanceWords.Needs(LoopGate.Bar)} before it counts."));
-        Line($"- **Random orders** hand the cash out by chance {SharedDraws.Draws} times, today's rule and the check on the same draw each time.");
+        Line(FormattableString.Invariant($"- **Chance of luck** is how often luck alone would do as well against today's rule, over every year together, with all {result.Settings} settings on this index counted. It is read off the one run in detail. A result {ChanceWords.Needs(LoopGate.Bar)} before it counts."));
         Line("- **No news is stored for past years,** so the news check before the open is not in these results.");
 
         if (result.Faults.Count == 0)
@@ -96,25 +98,24 @@ public static class TradeChecksReport
 
         if (table.NothingToChooseOn)
         {
-            var most = judged.Columns.Skip(1).MaxBy(column => column.Figures.End)!;
+            var most = judged.Columns.Skip(1).MaxBy(column => column.Runs.Middle)!;
 
-            return $"There are no trades to {before} to choose a setting on, so none is chosen. From {table.Check.JudgedFrom} the best of them, {Lower(most.Words)}, ended {Ahead(most.Against)} today's rule. {ChanceSaid(most)}";
+            return $"There are no trades to {before} to choose a setting on, so none is chosen. The best of them was {Lower(most.Words)}. {Judged(most, judged)}";
         }
 
         if (table.Chosen is not { } chosen)
         {
-            return $"Today's rule made the most on the years to {before}, so no setting is chosen.";
+            return $"Today's rule had the best middle run on the years to {before}, so no setting is chosen.";
         }
 
         var column = judged.Columns[chosen];
 
-        return $"On the years to {before} the best setting was {Lower(column.Words)}. From {table.Check.JudgedFrom} it ended with {Money(column.Figures.End)}, {Ahead(column.Against)} today's rule. The fund ended with {Money(judged.FundEnd)}. {ChanceSaid(column)}";
+        return $"On the years to {before} the best setting was {Lower(column.Words)}. {Judged(column, judged)}";
     }
 
-    // How far a gain is the check's own: which order found cash on which day moves an account as much, so the same check is read over
-    // every random order beside the one way the account hands its cash out.
-    static string ChanceSaid(TradeColumn column) =>
-        FormattableString.Invariant($"With the cash handed out in random order {SharedDraws.Draws} times, it beat today's rule {column.DrawsAbove} times. Chance of luck: {Lower(SharedReport.Chance(column.Luck))}.");
+    // What a setting's runs came to from the first year it is judged on, beside the same runs under today's rule and the fund.
+    static string Judged(TradeColumn column, TradeSpan span) =>
+        FormattableString.Invariant($"From {span.From.Year} its middle run ended with {Money(column.Runs.Middle)}, {Ahead(column.MiddleAgainst)} the middle run of today's rule. Its lowest was {Money(column.Runs.Low)} and its highest {Money(column.Runs.High)}. It beat today's rule in {column.RunsAbove} of the same {column.Runs.Count} runs. The fund ended with {Money(span.FundEnd)}. Chance of luck: {Lower(SharedReport.Chance(column.Luck))}.");
 
     // Why a check could not read some of today's trades, which it lets through.
     static string Unread(TradeCheck check) =>
@@ -144,8 +145,14 @@ public static class TradeChecksReport
             void Row(string words, Func<TradeColumn, string> of, string fund = "", string? today = null) =>
                 Line($"| {words} | {string.Join(" | ", span.Columns.Select((column, at) => at == 0 && today is not null ? today : of(column)))} | {fund} |");
 
-            Row("What $100,000 became", column => $"**{Money(column.Figures.End)}**", $"**{Money(span.FundEnd)}**");
-            Row("Against today's rule", column => Plus(column.Against), today: string.Empty);
+            Row(FormattableString.Invariant($"What $100,000 became, the middle of {SharedDraws.Draws} runs"), column => $"**{Money(column.Runs.Middle)}**", $"**{Money(span.FundEnd)}**");
+            Row("The lowest run", column => Money(column.Runs.Low));
+            Row("The highest run", column => Money(column.Runs.High));
+            Row("Its middle run against today's rule's", column => Plus(column.MiddleAgainst), today: string.Empty);
+            Row(FormattableString.Invariant($"Runs in which it beat today's rule, of the same {SharedDraws.Draws}"), column => column.RunsAbove.ToString(CultureInfo.InvariantCulture), today: string.Empty);
+            Row("**One run in detail**", _ => string.Empty);
+            Row("What $100,000 became in it", column => Money(column.Figures.End));
+            Row("Against today's rule in it", column => Plus(column.Against), today: string.Empty);
             Row("Gain a year", column => SharedReport.Percent(column.Figures.GainAYear), SharedReport.Percent(span.FundGainAYear));
             Row("Worst fall", column => SharedReport.Fall(column.Figures.Fall), SharedReport.Fall(span.FundFall));
             Row("In stocks on an average day", column => SharedReport.Percent(column.Figures.InStocks), "100.0%");
@@ -165,8 +172,6 @@ public static class TradeChecksReport
             }
 
             Row("Everything else that changed", column => Plus(column.Else), today: string.Empty);
-            Row(FormattableString.Invariant($"Random orders where it beat today's rule, of {SharedDraws.Draws}"), column => column.DrawsAbove.ToString(CultureInfo.InvariantCulture), today: string.Empty);
-            Row("The middle random order", column => Money(column.MiddleDraw));
 
             if (span.Judged)
             {

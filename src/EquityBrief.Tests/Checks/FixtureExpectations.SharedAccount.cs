@@ -14,7 +14,7 @@ namespace EquityBrief.Tests.Checks;
 // way, an order that reaches its price after the open, a part sold, and the figures and the chance of luck read off a walk. Then a
 // constructed index walked from the store to its page, each strategy alone coming out at its own past account.
 // see: An index's shared account is tested on every order its six strategies would have placed before one opens on paper
-// see: Both ways of handing out short cash are shown from 2019, and where the years to 2018 can't tell them apart the strategies take turns
+// see: A test of an account is judged by the middle of at least 100 runs and never by one
 public partial class FixtureExpectations
 {
     // The whole account may stand in one stock, so one order can take all the cash.
@@ -146,6 +146,35 @@ public partial class FixtureExpectations
         Assert.True(Enumerable.Range(1, 20).Select(seed => string.Join(' ', Drawn(seed))).Distinct(StringComparer.Ordinal).Count() > 3);
     }
 
+    // Six holdings bought on Monday, two of them with a second part bought on Wednesday that stands among them in the list. Under every
+    // seed Monday's six are offered in the order they are without the parts, so two rules walked under one seed are one run; and a
+    // holding of which a later part alone was bought moves none of them either.
+    [Fact]
+    public void AHoldingsLaterPartsLeaveTheOrderChanceGivesEveryOtherOrder()
+    {
+        var chosen = SharedDayOf(1).AddDays(-3);
+        SharedOrder[] first = [.. "ABCDEF".Select(name => ByPlaces(name.ToString(), 0, 1, 12) with { ChosenOn = name is 'B' or 'E' ? chosen : null })];
+
+        SharedOrder Later(string ticker)
+        {
+            var order = ByPlaces(ticker, 0, 3, 12);
+
+            return order with { ChosenOn = chosen, Trade = order.Trade with { Listed = SharedDayOf(2) } };
+        }
+
+        SharedOrder[] parts = [first[0], first[1], Later("B"), Later("Z"), first[2], first[3], first[4], Later("E"), first[5]];
+
+        string[] Offered(SharedOrder[] orders, int seed, int day) =>
+            [.. SharedAccount.Walk(SharedWhole, orders, SharedWeek, (_, _) => null, SharedCash.Chance, seed).Orders.Where(one => one.Order.Trade.Bought == SharedDayOf(day)).Select(one => one.Order.Trade.Ticker)];
+        string[] Monday(SharedOrder[] orders, int seed) => Offered(orders, seed, 1);
+
+        Assert.All(Enumerable.Range(1, 20), seed => Assert.Equal(Monday(first, seed), Monday(parts, seed)));
+
+        // Wednesday's two second parts are offered in the order their first parts were.
+        Assert.All(Enumerable.Range(1, 20), seed => Assert.Equal(Monday(parts, seed).Where(name => name is "B" or "E"), Offered(parts, seed, 3).Where(name => name is "B" or "E")));
+        Assert.True(Enumerable.Range(1, 20).Select(seed => string.Concat(Monday(first, seed))).Distinct(StringComparer.Ordinal).Count() > 10);
+    }
+
     // 200 shares at $50 on a $5 risk: half sold on Wednesday at $60 and the rest on Friday at $70, a sale of $65 a share over all of
     // them, which makes $3,000.
     [Fact]
@@ -220,15 +249,14 @@ public partial class FixtureExpectations
         Assert.Equal(1_970m, Made(SharedResults.MoreCost));
     }
 
-    // The figures the operator's order gives the test: 200 random orders, too close over 5 pairs in 100, 0.3% more cost, a rise over
-    // six months of 21 sessions each, and the strategies in the order of their turns.
+    // The figures the operator's orders give the test: 200 runs where no fewer than 100 will do, 0.3% more cost, a rise over six months
+    // of 21 sessions each, and the strategies in the order they are listed in.
     [Fact]
     public void TheTestsFiguresAreTheOnesTheOrderGives()
     {
-        Assert.Equal(200, SharedDraws.Draws);
-        Assert.Equal(0.05, SharedDraws.TooCloseOver);
+        Assert.Equal((200, 100), (SharedDraws.Draws, SharedRuns.Least));
         Assert.Equal(0.003m, SharedResults.MoreCost);
-        Assert.Equal(6 * 21, VerdictWalks.RiseSessions);
+        Assert.Equal(6 * 21, SharedAccount.RiseSessions);
         Assert.Equal((100_000m, 1m, 0.1m), (SharedResults.Account.Size, SharedResults.Account.RiskPercent, SharedResults.Account.PositionCap));
         Assert.Equal(
             ["Bounce in an uptrend", "Breakout", "Strong earnings", "Sector heavyweights", "Quality at a fair price", "Fundamentals"],
@@ -236,24 +264,31 @@ public partial class FixtureExpectations
         Assert.Equal(["Quality at a fair price", "Fundamentals"], SharedPicks.Turns.Except(SharedResults.PricesChosenLate).Select(Core.Paper.StrategyNames.Of));
     }
 
-    // Four draws ending at 1, 2, 3 and 4 make six pairs: three a dollar apart, two two dollars and one three.
+    // A hundred runs ending at $1 to $100, given from the highest down: $51 is the upper of the two in the middle. A run fewer is
+    // refused, and of 101 the fifty-first stands with fifty on each side.
     [Fact]
-    public void TwoWaysAreTooCloseWhereMoreThanFiveInAHundredPairsOfDrawsDifferByAsMuch()
+    public void AnAccountsTestIsJudgedByTheMiddleTheLowestAndTheHighestOfAtLeastAHundredRuns()
     {
-        decimal[] ends = [1m, 2m, 3m, 4m];
+        static decimal[] Down(int runs) => [.. Enumerable.Range(0, runs).Select(at => (decimal)(runs - at))];
 
-        Assert.Equal(1.0, SharedDraws.PairsAsFarApart(ends, 1m));
-        Assert.Equal(0.5, SharedDraws.PairsAsFarApart(ends, 2m));
-        Assert.Equal(1 / 6.0, SharedDraws.PairsAsFarApart(ends, 3m), 12);
-        Assert.Equal((SharedCash.Turns, true), SharedDraws.Chosen(10m, 13m, ends));
-        Assert.Equal((SharedCash.Rise, false), SharedDraws.Chosen(10m, 14m, ends));
-        Assert.Equal((SharedCash.Turns, false), SharedDraws.Chosen(14m, 10m, ends));
+        Assert.Equal(new SharedRuns(100, 51m, 1m, 100m), SharedRuns.Of(Down(100)));
+        Assert.Equal(new SharedRuns(101, 51m, 1m, 101m), SharedRuns.Of(Down(101)));
+        Assert.Throws<ArgumentException>(() => SharedRuns.Of(Down(99)));
+    }
 
-        // Exactly five pairs in a hundred is not more than five.
-        decimal[] twenty = [.. Enumerable.Repeat(0m, 39), 5m];
+    // A stock at $100 until the last of its closes: $150 there is up half over six months of 126 sessions, whatever stood before them.
+    // One close fewer than six months ask for, or one at nought to begin with, is no rise to read.
+    [Fact]
+    public void AStocksRiseIsItsLastCloseAgainstTheOneSixMonthsBefore()
+    {
+        static decimal[] Closes(int count, decimal first = 100m) => [first, .. Enumerable.Repeat(100m, count - 2), 150m];
 
-        Assert.Equal(0.05, SharedDraws.PairsAsFarApart(twenty, 5m), 12);
-        Assert.Equal((SharedCash.Rise, false), SharedDraws.Chosen(10m, 15m, twenty));
+        Assert.Equal(0.5, SharedAccount.RiseOf(Closes(127)));
+        Assert.Equal(2.0, SharedAccount.RiseOf(Closes(127, 50m)));
+        Assert.Equal(0.5, SharedAccount.RiseOf(Closes(128, 50m)));
+        Assert.Null(SharedAccount.RiseOf(Closes(126)));
+        Assert.Null(SharedAccount.RiseOf(Closes(127, 0m)));
+        Assert.Null(SharedAccount.RiseOf([]));
     }
 
     // Eight blocks of 63 sessions, one trade in each: a way that led by the same in every block and one that trailed by the same. Of

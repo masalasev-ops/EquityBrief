@@ -68,16 +68,15 @@ public static class SharedReport
         Line("## The answer");
         Line();
 
-        if (late.Ways.FirstOrDefault(way => way.Way == result.Chosen) is { } chosen)
+        if (late.To != default)
         {
-            var behind = late.FundEnd - chosen.Figures.End;
+            var behind = late.FundEnd - late.Runs.Middle;
 
-            Line($"- From {Month(late.From)} the shared account became **{Money(chosen.Figures.End)}**. The fund, {result.Fund}, became **{Money(late.FundEnd)}**. The account ended {Money(Math.Abs(behind))} {(behind > 0m ? "behind" : "ahead")}.");
+            Line($"- From {Month(late.From)} the middle of {late.Runs.Count} runs became **{Money(late.Runs.Middle)}**, the lowest {Money(late.Runs.Low)} and the highest {Money(late.Runs.High)}. The fund, {result.Fund}, became **{Money(late.FundEnd)}**. The middle run ended {Money(Math.Abs(behind))} {(behind > 0m ? "behind" : "ahead")}, and {late.Draws.Count(end => end > late.FundEnd)} of the {late.Runs.Count} ended ahead.");
         }
 
-        Line(result.TooClose
-            ? $"- **Short cash goes to the strategies in turn.** The two ways are too close to tell apart on the years to 2018: {Percent(result.PairsAsFarApart)} of the pairs of random orders differ by as much."
-            : $"- **{Named(result.Chosen)}** did better on the years to 2018, so it is the way chosen. Only {Percent(result.PairsAsFarApart)} of the pairs of random orders differ by as much.");
+        Line($"- **Each run hands out short cash in a random order of its own.** One run is one order of who found cash on which day, so no single run judges the account.");
+        Line($"- **{Named(result.Chosen)}** is how the paper account hands out short cash, on the operator's word. One run of it stands below, marked, and is not judged by.");
         Line();
 
         foreach (var half in new[] { late, early })
@@ -87,7 +86,7 @@ public static class SharedReport
 
         Line("## The chance it is luck");
         Line();
-        Line($"How often luck alone would do as well against the index's other stocks, over every year together. A result {ChanceWords.Needs(LoopGate.Bar)} before it counts. The two ways are read as two tries.");
+        Line($"How often luck alone would do as well against the index's other stocks, over every year together. A result {ChanceWords.Needs(LoopGate.Bar)} before it counts. The two ways are read as two tries. It is read off the one run of each.");
         Line();
         Line("| | Chance of luck |");
         Line("|---|---|");
@@ -126,7 +125,7 @@ public static class SharedReport
         Line("- **Each day:** sales and buys at the open, then orders that reach their price, then sales at the close. A sale at the close pays for buys from the next day.");
         Line("- **One stock is never held twice.** A second order for a stock already held is passed over.");
         Line("- **An order that finds no cash** on its day is not tried again.");
-        Line("- **Which of two orders reached its price first** in a day can't be told from daily prices. The way chosen decides, and the random orders show how much that matters.");
+        Line("- **Which of two orders reached its price first** in a day can't be told from daily prices. The way the cash is handed out decides, and the runs show how much that matters.");
         Line("- **No news is stored for past years,** so the news check before the open is not in these results.");
         Line("- **A trade still open** on the last day counts at that day's close.");
 
@@ -154,16 +153,27 @@ public static class SharedReport
 
         if (!late)
         {
-            Line("These years choose the way. Some strategies have no trades until later in them, so they rest mostly on the first ones below.");
+            Line("Some strategies have no trades until later in these years, so they rest mostly on the first ones below.");
             Line();
         }
 
-        Line($"| | {string.Join(" | ", half.Ways.Select(way => Named(way.Way) + (way.Way == result.Chosen ? " (chosen)" : string.Empty)))} | The fund, {result.Fund} |");
+        Line($"| {half.Runs.Count} runs, the cash handed out in a random order each time | What {Money(SharedResults.Account.Size)} became |");
+        Line("|---|---|");
+        Line($"| The middle run | **{Money(half.Runs.Middle)}** |");
+        Line($"| The lowest | {Money(half.Runs.Low)} |");
+        Line($"| The highest | {Money(half.Runs.High)} |");
+        Line($"| The fund, {result.Fund} | **{Money(half.FundEnd)}** |");
+        Line($"| Runs that ended ahead of the fund | {half.Draws.Count(end => end > half.FundEnd)} |");
+        Line($"| The middle run with 0.3% more cost a trade | {Money(half.AtMoreCost.Middle)}, the lowest {Money(half.AtMoreCost.Low)} and the highest {Money(half.AtMoreCost.High)} |");
+        Line();
+        Line("**One run of each way of handing out short cash,** to show how an account gets there and not to judge it:");
+        Line();
+        Line($"| | {string.Join(" | ", half.Ways.Select(way => Named(way.Way) + (way.Way == result.Chosen ? " (the paper account's)" : string.Empty)))} | The fund, {result.Fund} |");
         Line("|---|" + string.Concat(half.Ways.Select(_ => "---|")) + "---|");
 
         void Row(string words, Func<SharedWay, string> of, string fund = "") => Line($"| {words} | {string.Join(" | ", half.Ways.Select(of))} | {fund} |");
 
-        Row("What $100,000 became", way => $"**{Money(way.Figures.End)}**", $"**{Money(half.FundEnd)}**");
+        Row("What $100,000 became", way => Money(way.Figures.End), Money(half.FundEnd));
         Row("Gain a year", way => Percent(way.Figures.GainAYear), Percent(half.FundGainAYear));
         Row("Worst fall", way => Fall(way.Figures.Fall), Fall(half.FundFall));
         Row("In stocks on an average day", way => Percent(way.Figures.InStocks), "100.0%");
@@ -172,18 +182,11 @@ public static class SharedReport
         Row("Most in one industry", way => way.Figures.Industry is { } industry ? $"{Percent(way.Figures.InIndustry)}, {industry}, {Month(way.Figures.IndustryOn!.Value)}" : "none");
         Row("Less what its 5 best trades made", way => Money(way.Figures.WithoutFive));
         Row("Less what its 10 best trades made", way => Money(way.Figures.WithoutTen));
-        Row("With 0.3% more cost a trade", way => Money(way.AtMoreCost));
         Row("Passed over, stock already held", way => way.Figures.HeldAlready.ToString("#,0", CultureInfo.InvariantCulture));
         Row("Passed over, no cash", way => way.Figures.NoCash.ToString("#,0", CultureInfo.InvariantCulture));
         Row("Passed over, other", way => way.Figures.NotBought.ToString("#,0", CultureInfo.InvariantCulture));
 
-        if (half.Draws.Count > 0)
-        {
-            Row($"Random orders it beat, of {half.Draws.Count}", way => way.AboveDraws.ToString(CultureInfo.InvariantCulture));
-            Line();
-            Line($"**{half.Draws.Count} random orders** of handing out the cash ended between {Money(half.Draws[0])} and {Money(half.Draws[^1])}, the middle one at {Money(half.Draws[half.Draws.Count / 2])}.");
-        }
-
+        Row($"Runs it ended ahead of, of {half.Draws.Count}", way => way.AboveDraws.ToString(CultureInfo.InvariantCulture));
         Line();
         Line("**Each strategy alone,** with the whole account to itself:");
         Line();
@@ -200,7 +203,7 @@ public static class SharedReport
         if (late && half.WithoutFour is { } rest)
         {
             Line();
-            Line($"**Without Bounce, Breakout, Strong earnings and Sector heavyweights,** whose buying or selling prices were also chosen on the years from 2019, the account became {Money(rest.End)} over {rest.Trades:N0} trades. {TheOtherTwo}");
+            Line($"**Without Bounce, Breakout, Strong earnings and Sector heavyweights,** whose buying or selling prices were also chosen on the years from 2019, the middle of {rest.Count} runs became {Money(rest.Middle)}, the lowest {Money(rest.Low)} and the highest {Money(rest.High)}. {TheOtherTwo}");
         }
 
         Line();
@@ -228,7 +231,7 @@ public static class SharedReport
 
         void Line(params object?[] cells) => list.Append(string.Join(',', cells.Select(Cell))).Append('\n');
 
-        Line("Years", "Who the cash goes to", "Chosen", "Strategy", "Stock", "Industry", "Picked on", "Bought", "Sold", "Price paid", "Price sold", "Shares", "Made in dollars", "Account worth at the buy", "Why it was passed over");
+        Line("Years", "Who the cash goes to", "The paper account's way", "Strategy", "Stock", "Industry", "Picked on", "Bought", "Sold", "Price paid", "Price sold", "Shares", "Made in dollars", "Account worth at the buy", "Why it was passed over");
 
         foreach (var row in result.Rows)
         {

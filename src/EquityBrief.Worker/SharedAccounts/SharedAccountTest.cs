@@ -7,11 +7,11 @@ using EquityBrief.Worker.Loop;
 namespace EquityBrief.Worker.SharedAccounts;
 
 // The shared account's test on one index, by hand on the operator's word: every order the index's running strategies would have
-// placed over the long history, gathered into one file, and one account taking them all, walked both ways of handing out short cash
-// and in orders drawn by chance, beside each strategy alone and the index's fund. It writes four files in a folder of its own under
-// the data root, the picks, the results, a page of tables and the trades, no store row, and moves no rule, plan or account.
+// placed over the long history, gathered into one file, and one account taking them all, judged by the middle of its runs with the cash
+// handed out by chance, beside one run of each way of handing it out, each strategy alone and the index's fund. It writes four files
+// in a folder of its own under the data root, the picks, the results, a page of tables and the trades, no store row, and moves no rule, plan or account.
 // see: An index's shared account is tested on every order its six strategies would have placed before one opens on paper
-// see: Both ways of handing out short cash are shown from 2019, and where the years to 2018 can't tell them apart the strategies take turns
+// see: A test of an account is judged by the middle of at least 100 runs and never by one
 public sealed class SharedAccountTest(IClock clock, string databaseFile, string dataRoot, TextWriter output) : IComponent
 {
     public const string Verb = "shared-account";

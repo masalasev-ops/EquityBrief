@@ -8,16 +8,18 @@ using EquityBrief.Worker.Verdicts;
 
 namespace EquityBrief.Worker.SharedAccounts;
 
-// One way of handing out short cash over one half: what the account came to, what it would have ended with at more cost a trade, and
-// how many of the draws by chance it ended above.
-public sealed record SharedWay(string Way, SharedFigures Figures, decimal AtMoreCost, int AboveDraws);
+// One run under one way of handing out short cash over one half: what the account came to and how many of the draws by chance it ended
+// above. It says how the account got there and judges nothing.
+public sealed record SharedWay(string Way, SharedFigures Figures, int AboveDraws);
 
 // One strategy alone over one half, its own best pick first under the shared account's rules of the day, beside its own past
 // account; or why it was not walked.
 public sealed record SharedAlone(string Family, DateOnly? From, decimal? End, int? Trades, decimal? Known, string? Why);
 
-// One half of an index's shared account: its first and last session, the index's fund over them, each way, the draws' ends from the
-// lowest up, each strategy alone, and the way chosen walked without the four strategies whose prices were also chosen from 2019.
+// One half of an index's shared account: its first and last session, the index's fund over them, the ends of its runs from the lowest
+// up, the same runs at more cost a trade, one run of each way, each strategy alone, and the same runs without the four strategies whose
+// prices were also chosen from 2019, none where no other strategy has an order.
+// see: A test of an account is judged by the middle of at least 100 runs and never by one
 public sealed record SharedHalfResult(
     string Half,
     DateOnly From,
@@ -27,8 +29,12 @@ public sealed record SharedHalfResult(
     VerdictFall? FundFall,
     IReadOnlyList<SharedWay> Ways,
     IReadOnlyList<decimal> Draws,
+    SharedRuns AtMoreCost,
     IReadOnlyList<SharedAlone> Alone,
-    SharedFigures? WithoutFour);
+    SharedRuns? WithoutFour)
+{
+    public SharedRuns Runs => SharedRuns.Of(Draws);
+}
 
 // The chance that luck alone would have done as well for one way, none where the years hold too few blocks to read it.
 public sealed record SharedChance(string Way, double? Chance, int Blocks);
@@ -36,15 +42,13 @@ public sealed record SharedChance(string Way, double? Chance, int Blocks);
 // One order the shared account was offered, as the list of its trades draws it.
 public sealed record SharedRow(string Half, string Way, bool Chosen, string Strategy, string Ticker, string? Industry, DateOnly Listed, DateOnly Bought, DateOnly? Sold, decimal Buy, decimal? Sale, long Shares, decimal? Made, decimal Worth, string? PassedOver);
 
-// An index's shared account worked from its file of picks: the way chosen on the years to 2018 and whether the two ways were too
-// close to tell apart, the chance of luck of each way over every year, the halves, the orders offered, and what each check found.
+// An index's shared account worked from its file of picks: the way its paper account hands out short cash, the chance of luck of each
+// way over every year, the halves, the orders offered, and what each check found.
 public sealed record SharedResult(
     string Index,
     string Fund,
     DateOnly Through,
     string Chosen,
-    bool TooClose,
-    double PairsAsFarApart,
     IReadOnlyList<SharedChance> Luck,
     IReadOnlyList<SharedHalfResult> Halves,
     IReadOnlyList<SharedRow> Rows,
@@ -52,7 +56,7 @@ public sealed record SharedResult(
 
 // The shared account of one index walked from its file of picks, reading nothing else.
 // see: An index's shared account is tested on every order its six strategies would have placed before one opens on paper
-// see: Both ways of handing out short cash are shown from 2019, and where the years to 2018 can't tell them apart the strategies take turns
+// see: A test of an account is judged by the middle of at least 100 runs and never by one
 public static class SharedResults
 {
     // More cost a trade than the past results already carry, as a share of its buy, half at the buy and half at the sale.
@@ -167,6 +171,9 @@ public static class SharedResults
         var (early, late) = (new Laid(picks, VerdictHalf.Long).Read(), new Laid(picks, VerdictHalf.Recent).Read());
         var walks = new Dictionary<(string Half, SharedCash Way), SharedWalk>();
         var draws = new Dictionary<string, IReadOnlyList<decimal>>(StringComparer.Ordinal);
+        const SharedCash Chosen = SharedPaper.CashTo;
+
+        static IReadOnlyList<decimal> Runs(Laid laid, IReadOnlyList<SharedOrder> orders) => [.. SharedDraws.Ends(seed => laid.Walk(SharedCash.Chance, orders, seed: seed).Value ?? Account.Size).Order()];
 
         foreach (var (half, laid) in new[] { (VerdictHalf.Long, early), (VerdictHalf.Recent, late) })
         {
@@ -175,14 +182,10 @@ public static class SharedResults
                 walks[(half, way)] = laid.Walk(way);
             }
 
-            draws[half] = [.. SharedDraws.Ends(seed => laid.Walk(SharedCash.Chance, seed: seed).Value ?? Account.Size).Order()];
+            draws[half] = Runs(laid, laid.Orders);
             progress(FormattableString.Invariant($"{SharedAccountTest.Verb}: {picks.Index}, {half}: {laid.Orders.Count} orders walked both ways and in {draws[half].Count} orders drawn by chance"));
         }
 
-        decimal End(string half, SharedCash way) => walks[(half, way)].Value ?? Account.Size;
-
-        var (turns, rise) = (End(VerdictHalf.Long, SharedCash.Turns), End(VerdictHalf.Long, SharedCash.Rise));
-        var (chosen, tooClose) = SharedDraws.Chosen(turns, rise, draws[VerdictHalf.Long]);
         var halves = new List<SharedHalfResult>();
         var rows = new List<SharedRow>();
 
@@ -201,8 +204,8 @@ public static class SharedResults
                     faults.Add(FormattableString.Invariant($"{Words(way)}, {half}: its trades made ${made.Sum(one => one.Made):N2} and its account ${figures.End - figures.Start:N2}"));
                 }
 
-                ways.Add(new SharedWay(way.ToString(), figures, laid.Walk(way, laid.Dearer).Value ?? Account.Size, draws[half].Count(end => end < figures.End)));
-                rows.AddRange(RowsOf(half, way, way == chosen, laid, walk, made));
+                ways.Add(new SharedWay(way.ToString(), figures, draws[half].Count(end => end < figures.End)));
+                rows.AddRange(RowsOf(half, way, way == Chosen, laid, walk, made));
             }
 
             var alone = Alone(picks, half, laid, faults);
@@ -218,17 +221,16 @@ public static class SharedResults
                 VerdictArithmetic.WorstFall(fund),
                 ways,
                 draws[half],
+                SharedRuns.Of(Runs(laid, laid.Dearer)),
                 alone,
-                rest.Length == 0 ? null : SharedFigures.Of(laid.Walk(chosen, rest), Account.Size, laid.Close)));
+                rest.Length == 0 ? null : SharedRuns.Of(Runs(laid, rest))));
         }
 
         return new SharedResult(
             picks.Index,
             picks.Fund,
             picks.Through,
-            chosen.ToString(),
-            tooClose,
-            SharedDraws.PairsAsFarApart(draws[VerdictHalf.Long], Math.Abs(turns - rise)),
+            Chosen.ToString(),
             Luck(picks, walks, early, late),
             halves,
             rows,

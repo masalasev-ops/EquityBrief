@@ -20558,3 +20558,44 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    - to the merge: the night of 30 December run again whole from the corrected build, and read on its pages.
             - to the night of 4 January: AXM's first price, and Flex's price as the provider adjusts it for the spin-off.
+
+### 28.1b - correction: a shared account's short cash goes to the stock that rose most over six months first, and its past result is the middle of 200 runs   2026-12-30
+
+Queue:      done, 28.0, 28.1a, 28.1b, 28.2a, 28.2b, 28.2c, 28.3 and its correction for a stock that has not traded; in progress, this;
+            next, nothing until the operator says so.
+Ordered:    by the operator at 7:49 pm on 28.3's report: the S&P 400's shared account opens on 4 January; a test of an account is
+            judged by the middle of at least 100 runs, with the low and the high beside it, both when a setting is chosen and when it is
+            reported, two rules compared on the same runs, and the shared account's pages show the past result so; in both shared
+            accounts the cash goes to the biggest riser over six months first and not in turns, said on their pages, before they open.
+            None of the four trade checks goes live. The test of the four is not run again.
+Built:      - on paper, the orders of one morning are offered the cash by the stock's rise over the 126 sessions to the night before,
+              the highest first; a stock with fewer sessions stands last. A buy at the open still comes before one that reaches its
+              price later in the day.
+            - the page says so, names the first in line, and draws each waiting order's six-month rise in a column of its own.
+            - the past result on both pages is the middle, the lowest and the highest of the 200 runs from 2019 the test of the shared
+              account kept, beside the index's fund, and says that those runs hand the cash out by chance and did not test this order.
+            - the tests of the shared account and of the four trade checks choose by the middle of the runs and report it with the low
+              and the high. Two rules walk the same runs: under one seed every order the two share draws the same place.
+Found:      in 28.3's test of a reshuffle in parts the later parts drew places of their own, so its runs and today's rule's did not hand
+            the cash out alike under one seed. Its other three checks did. What was read of it stands, and the operator puts none live.
+Kept:       - one run is still what each strategy's own past account, the page asking whether each is worth running and the chance of
+              luck are read off. No order of this evening names them, and nothing is chosen on them here.
+            - what 28.1a's and 28.3's result files say, as they were read.
+Past:       from 2019, in 200 runs, the S&P 400's came to $281,707 in the middle, $170,252 to $437,388, beside its fund's $242,880, and
+            168 of them beat it; the S&P 600's $325,412, $207,671 to $534,031, beside $218,464, and 199 beat it. The S&P 500's, which
+            has no account, $196,014, $133,874 to $279,418, beside $331,215, and none beat it.
+Moved:      the sums' own fingerprint, `ed736dd0bc25d807` to `4633108ade661c34`, since files they read changed. No migration, and no
+            pinned file of a live rule changed.
+Guide:      its sentence on who gets the shared account's cash, corrected with this.
+Tests:      6,792, four more than 28.3's correction: a stock's rise at the edge of its 126 sessions; the paper account's cash to the
+            biggest riser over a made-up index worked by hand; a holding's later parts moving no other order's place in a run; and a
+            setting chosen by the middle of its runs where its one run would have chosen another.
+Mutated:    36, in a copy of the tree, by the rule stated before the run: each place the change decides something undone alone. 28 turned a
+            test red at the first run, and the other 8 did once tests were written for them.
+Claims:     1,952, as before.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,792 of 6,792 tests ran with none failed, migrations 0 to
+            230 with none pending, schema version 230, against `data-ci` and never `data`; the phase report 73 tables, 1,952
+            claims, 1,952 passing, none out of scope and none unexamined, 1,970 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    to the night of 4 January: both shared accounts open, and their first orders are read against this order on their pages.

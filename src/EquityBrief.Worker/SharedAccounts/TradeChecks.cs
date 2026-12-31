@@ -24,20 +24,23 @@ public sealed record TradeSum(int Trades, decimal Dollars)
     public static TradeSum Of(IEnumerable<decimal> made) => made.ToArray() is var each ? new TradeSum(each.Length, each.Sum()) : new TradeSum(0, 0m);
 }
 
-// One column of a check's table over one span: its account, what it ended with against today's rule, the trades today's rule made that
-// the check refused, those that lost and those that gained, or for a reshuffle in parts its losing and its winning holdings made better
-// and made worse; what everything else came to; how many draws by chance ended above today's rule under the same draw; and how often
-// luck alone would move the account by as much.
+// One column of a check's table over one span: what its runs came to, how far their middle stands from the middle of today's rule's, and
+// how many of them ended above today's rule in the same run, which is what it is judged by. Then one run, its cash handed out as the
+// paper account does, which says how: its account, what it ended with against today's rule, the trades today's rule made that the check
+// refused, those that lost and those that gained, or for a reshuffle in parts its losing and its winning holdings made better and made
+// worse; what everything else came to; and how often luck alone would move that account by as much.
+// see: A test of an account is judged by the middle of at least 100 runs and never by one
 public sealed record TradeColumn(
     string Words,
+    SharedRuns Runs,
+    decimal MiddleAgainst,
+    int RunsAbove,
     SharedFigures Figures,
     decimal Against,
     TradeSum? LossesAvoided,
     TradeSum? GainsMissed,
     IReadOnlyList<TradeSum>? Moved,
-    decimal Else,
-    int DrawsAbove,
-    decimal MiddleDraw)
+    decimal Else)
 {
     public double? Luck { get; init; }
 
@@ -54,9 +57,10 @@ public sealed record TradeTable(TradeCheck Check, int? Chosen, bool NothingToCho
 public sealed record TradeResult(string Index, string Fund, DateOnly Through, string Way, int Settings, IReadOnlyList<TradeTable> Tables, IReadOnlyList<string> Faults);
 
 // The four checks of a trade walked over an index's shared account from its file of picks, reading nothing else. Each setting is chosen
-// on the years before the ones it is judged on, its cash handed out the way the shared account's own test chose.
+// on the years before the ones it is judged on, by the middle of its runs against the middle of the same runs under today's rule.
 // see: Four trade checks are tested on the shared accounts at three settings each at most, and none goes live without the operator's yes
 // see: Each of the four trade checks is read at the price paid and lets through a trade it cannot read
+// see: A test of an account is judged by the middle of at least 100 runs and never by one
 public static class TradeChecks
 {
     const decimal Cent = 0.01m;
@@ -206,7 +210,7 @@ public static class TradeChecks
 
             var choosing = spans.FirstOrDefault(span => !span.Judged);
             var touched = walks[(false, 0)].Walk.Bought.Any() && (check.InParts.Count == 0 || walks[(false, 0)].Walk.Bought.Any(one => check.InParts.Contains(SharedPicks.Turns[one.Order.Strategy], StringComparer.Ordinal)));
-            var best = choosing is null || !touched ? 0 : Enumerable.Range(0, settings.Length).MaxBy(at => (choosing.Columns[at].Figures.End, -at));
+            var best = choosing is null || !touched ? 0 : Enumerable.Range(0, settings.Length).MaxBy(at => (choosing.Columns[at].Runs.Middle, -at));
             var bought = walks[(true, 0)].Walk.Bought.ToArray();
 
             bool Reads(SharedOrder order) =>
@@ -244,12 +248,12 @@ public static class TradeChecks
     {
         var figures = SharedFigures.Of(walked.Walk, SharedResults.Account.Size, walked.Laid.Close);
         var against = figures.End - (own.Walk.Value ?? SharedResults.Account.Size);
-        var ordered = draws.Order().ToArray();
-        var (above, middle) = (draws.Zip(ownDraws).Count(one => one.First > one.Second), ordered[ordered.Length / 2]);
+        var runs = SharedRuns.Of(draws);
+        var (apart, above) = (runs.Middle - SharedRuns.Of(ownDraws).Middle, draws.Zip(ownDraws).Count(one => one.First > one.Second));
 
         if (ReferenceEquals(own, walked))
         {
-            return new TradeColumn(words, figures, 0m, null, null, null, 0m, above, middle);
+            return new TradeColumn(words, runs, apart, above, figures, 0m, null, null, null, 0m);
         }
 
         var made = SharedFigures.MadeBy(own.Walk, own.Laid.Close);
@@ -270,13 +274,13 @@ public static class TradeChecks
                 TradeSum.Of(both.Where(one => one.Made >= 0m && one.Moved < 0m).Select(one => one.Moved)),
             ];
 
-            return new TradeColumn(words, figures, against, null, null, moved, against - moved.Sum(one => one.Dollars), above, middle);
+            return new TradeColumn(words, runs, apart, above, figures, against, null, null, moved, against - moved.Sum(one => one.Dollars));
         }
 
         var refused = new HashSet<SharedOrder>(walked.Walk.Orders.Where(one => SharedChecks.Refused(one.Skipped)).Select(one => one.Order), ReferenceEqualityComparer.Instance);
         var stopped = made.Where(one => refused.Contains(one.Taken.Order)).Select(one => one.Made).ToArray();
         var (avoided, missed) = (TradeSum.Of(stopped.Where(one => one < 0m)), TradeSum.Of(stopped.Where(one => one >= 0m)));
 
-        return new TradeColumn(words, figures, against, avoided, missed, null, against + avoided.Dollars + missed.Dollars, above, middle);
+        return new TradeColumn(words, runs, apart, above, figures, against, avoided, missed, null, against + avoided.Dollars + missed.Dollars);
     }
 }
