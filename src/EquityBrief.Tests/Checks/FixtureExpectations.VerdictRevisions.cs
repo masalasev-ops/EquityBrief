@@ -258,10 +258,10 @@ public partial class FixtureExpectations
     }
 
     // Three revisions of a constructed rule, each listing trades, some closed and one its account had no cash for: each
-    // earlier revision's trade count and result are the ones the rule page's earlier revisions table reads, and the running
+    // earlier revision's trade count and result are those of its own account's walk, worked by hand beneath, and the running
     // revision's count is the trades the page draws its account bought.
     [Fact]
-    public void EachRevisionsTradesAndResultAreTheOnesTheRulePagesEarlierRevisionsTableReads()
+    public void EachRevisionsTradesAndResultAreThoseOfItsOwnAccount()
     {
         const string rule = "the live breakout rule";
         var night = new DateOnly(2026, 11, 20);
@@ -297,7 +297,7 @@ public partial class FixtureExpectations
         var view = new PaperAccountView(source.Key, BreakoutRule.Name, PaperAccountView.Live, "Live", rule, "within luck", null, "risks", [], walk, source.Trades.Count, 0, null, source.VersionFrom);
         var counts = VerdictRevisions.Counts(source, view, settings, sessions, night, Close);
         var page = PaperScreen.Page([source], [view], night, sessions, Close, new Dictionary<string, PaperStockRow>(), _ => null, string.Empty, "SPY", _ => null, settings: settings);
-        var earlier = page.EarlierTraded[source.Key];
+        var walks = PaperBooks.EarlierWalks(source, settings, sessions, night, Close);
 
         Assert.Equal(3, source.Revisions.Count);
 
@@ -312,12 +312,12 @@ public partial class FixtureExpectations
                 continue;
             }
 
-            PaperBoughtView[] drawn = [.. earlier.Where(trade => trade.Version == revision.Name)];
-            double[] risks = [.. drawn.Where(trade => trade.Closed?.Risks is not null).Select(trade => trade.Closed!.Risks!.Value)];
+            PaperTrade[] bought = [.. walks.Single(walk => walk.Version == revision.Name).Walk.Trades.Where(taken => taken.Skipped is null).Select(taken => taken.Trade)];
+            double[] risks = [.. trades.Where(one => bought.Any(trade => trade.Ticker == one.Item1.Ticker)).Select(one => one.Item2).OfType<double>()];
 
-            Assert.Equal(drawn.Length, count);
+            Assert.Equal(bought.Length, count);
             Assert.Equal(risks.Length > 0 ? risks.Average() : null, result);
-            Assert.Equal(drawn.Count(trade => trade.Closed is not null), closed.Closed);
+            Assert.Equal(bought.Count(trade => trade.Ended is not null), closed.Closed);
         }
 
         // Revision 1 listed AAA, BBB and CCC; AAA sold at 110 and BBB at 97 on a buy of 100 and a stop of 95, 2 and -0.6

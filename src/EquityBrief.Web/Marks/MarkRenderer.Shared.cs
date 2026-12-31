@@ -244,18 +244,18 @@ public sealed partial class MarkRenderer
         var days = PaperAccount.HeldDays(own.Bought, ended);
 
         return $"<div class=\"pk-line\" role=\"row\" data-shared-row=\"sold\" data-shared-family=\"{Escaped(sold.Family)}\" data-ticker=\"{Escaped(own.Ticker)}\"><span class=\"pk-stock\" role=\"cell\">{SharedStock(shared, own.Ticker, (sold.Family, own.ListedOn))}</span>"
-            + $"<span class=\"pk-why\" role=\"cell\"><b>{Escaped(SharedWhy(sold))}</b><small>Bought {ShortDay(own.Bought)} at {DollarsOf(own.Buy)}, sold {ShortDay(ended)} at {DollarsOf(PartSales.RestOf(own) ?? trade.Price)}{(days is { } held ? $", {SharedHeld} " + Many(held, "trading day", "trading days") : string.Empty)}</small></span>"
+            + $"<span class=\"pk-why\" role=\"cell\"><b>{Escaped(WhySold(trade.Trade, sold.Why))}</b><small>Bought {ShortDay(own.Bought)} at {DollarsOf(own.Buy)}, sold {ShortDay(ended)} at {DollarsOf(PartSales.RestOf(own) ?? trade.Price)}{(days is { } held ? $", {SharedHeld} " + Many(held, "trading day", "trading days") : string.Empty)}</small></span>"
             + SharedNumber("Cost", trade.Cost, "cost") + SharedNumber("Got back", trade.Worth + trade.Dividends, "worth") + SharedResult(trade)
             + $"<p class=\"pk-more\">{FamilyMark(sold.Family)} {SharesOf(trade)}{(trade.Dividends > 0m ? $", with {Whole(trade.Dividends)} in dividends" : string.Empty)}</p></div>";
     }
 
     // Why a trade sold, with the price its close was read against, and when it sold.
     // see: A sale on a close says when it sold and names the stop it closed under
-    static string SharedWhy(SharedTrade sold)
+    static string WhySold(PaperTrade stored, string? reason)
     {
-        var trade = sold.Stated.Trade.AsSold();
-        var why = sold.Why ?? string.Empty;
-        var atTheClose = PaperAccount.SellsAtTheClose(sold.Stated.Trade);
+        var trade = stored.AsSold();
+        var why = reason ?? string.Empty;
+        var atTheClose = PaperAccount.SellsAtTheClose(stored);
         var then = atTheClose ? ", sold at that close" : ", sold at the next open";
         const string Trailing = "its trailing stop";
         const string OnAClose = "on a close ";

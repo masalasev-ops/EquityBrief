@@ -29,9 +29,9 @@ public partial class ReadSurface
         var walk = new PaperWalk([(new DateOnly(2026, 11, 5), 10_000m), (last, 10_020m)], taken, 3, 1, 0, null, null, null, null, null, []) { Cash = 9_520m };
         decimal? Close(string ticker, DateOnly day) => 20m;
         var head = new PaperAccountView("graded", "drift", PaperAccountView.Variant, "V7", "the S&P 400 drift rule, graded", "not tested yet", null, "risks", [], null, 3, 1, null, new DateOnly(2026, 11, 2));
-        var page = new PaperPageView([head], [], [], [], new PaperNotBought([]), [], null)
+        var page = new PaperPageView([head], [], [], new PaperNotBought([]), [], null)
         {
-            Statement = [new PaperStatementRow("drift", "graded", "revision 1", false, EquityBrief.Core.Paper.PaperStatement.Of(walk, 10_000m, Close))],
+            Statement = [new PaperStatementRow("drift", "graded", "revision 1", EquityBrief.Core.Paper.PaperStatement.Of(walk, 10_000m, Close))],
         };
         var open = WebUtility.HtmlDecode(MarkRenderer.StatementOpen(page));
         var closed = WebUtility.HtmlDecode(MarkRenderer.StatementClosed(page, new PaperLink("500")));

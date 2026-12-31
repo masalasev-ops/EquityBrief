@@ -80,9 +80,9 @@ public partial class ReadSurface
         Assert.Contains("data-result=\"2\"", Assert.Single(Blocks(table, "<tr data-ticker=\"WON\".*?</tr>")), StringComparison.Ordinal);
     }
 
-    // Every group's count and the line of an earlier version's holding, over a drift account
-    // whose running revision bought one of its two trades and whose earlier revision bought one of its two: two of the system's four
-    // stand, one of each revision, at the mean return of the two it bought.
+    // Every group's count over a drift account whose running revision bought one of its two trades: one of the system's two stands, at
+    // its own return. OLD and OLDCASH, an older version's, are in none.
+    // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
     [Fact]
     public void EveryGroupsCountHoldsOnlyWhatTheAccountsBought()
     {
@@ -100,11 +100,9 @@ public partial class ReadSurface
         var all = TradeGroups.Of([account], UntakenNight, Close, [], "GSPC");
         var groups = TradeGroups.Of(sources, UntakenNight, Close, [], "GSPC");
 
-        Assert.Equal((4, 2, 2), (all.System.Open, all.ThisVersion.Open, all.EarlierVersions.Open));
-        Assert.Equal((2, 1, 1), (groups.System.Open, groups.ThisVersion.Open, groups.EarlierVersions.Open));
-        Assert.Equal(0.15, groups.System.MeanReturn!.Value, 10);
-        Assert.Single(TradeGroups.EarlierHoldings(sources, "OLD", UntakenNight));
-        Assert.Empty(TradeGroups.EarlierHoldings(sources, "OLDCASH", UntakenNight));
+        Assert.Equal((2, 2), (all.System.Open, all.ThisVersion.Open));
+        Assert.Equal((1, 1), (groups.System.Open, groups.ThisVersion.Open));
+        Assert.Equal(0.1, groups.System.MeanReturn!.Value, 10);
     }
 
     // MTN as the S&P 400's pullback, revision 2, listed it on 13 Nov at a close of $152.61 with a stored stop of $149.06, its
@@ -274,9 +272,9 @@ public partial class ReadSurface
         var head = new PaperAccountView("list-pullback", "pullback", PaperAccountView.Live, "Live", "words", "not tested", null, "risks", [], null, 7, 1, null, new DateOnly(2026, 11, 16));
         PaperTrade[] held = [.. trades.Where(trade => trade.Ended is null)];
         var walk = new PaperWalk([(UntakenNight, 0m)], [.. held.Select(trade => new PaperTaken(trade, 10, null))], held.Length, 0, 0, null, null, null, null, null, []) { Cash = 0m };
-        var page = new PaperPageView([head], [], [], [], new PaperNotBought([]), [], null)
+        var page = new PaperPageView([head], [], [], new PaperNotBought([]), [], null)
         {
-            Statement = [new PaperStatementRow("pullback", "list-pullback", "revision 1", false, EquityBrief.Core.Paper.PaperStatement.Of(walk, 10_000m, (_, _) => null))],
+            Statement = [new PaperStatementRow("pullback", "list-pullback", "revision 1", EquityBrief.Core.Paper.PaperStatement.Of(walk, 10_000m, (_, _) => null))],
             Statuses = book,
             Traded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal)
             {

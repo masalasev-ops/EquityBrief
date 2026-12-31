@@ -48,7 +48,7 @@ public partial class ReadSurface
             Test("the Fundamentals rule, held at 6", PaperAccountView.Variant, 1, 4),
         ];
         var views = PaperBooks.Views(toned, tests, [], null, [], new DateOnly(2026, 11, 2), (_, _) => null, _ => null);
-        var page = new PaperPageView(views, [], [], [], new PaperNotBought([]), [], null);
+        var page = new PaperPageView(views, [], [], new PaperNotBought([]), [], null);
         var html = WebUtility.HtmlDecode(new MarkRenderer().PaperScorecard(page, new PaperLink("MID"), "improving"));
 
         string Row(string key)

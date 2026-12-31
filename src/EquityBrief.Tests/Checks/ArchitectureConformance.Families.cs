@@ -494,9 +494,10 @@ public partial class ArchitectureConformance
         // filings a company's own sale is told from, and 1946 with the catalogue and matrix rows of the closing of what replaced
         // settings still held, and 1948 with the two stores of an industry's news, and 1950 with the catalogue and matrix rows of the
         // test of one account taking an index's six strategies' orders, and 1952 with that account's card on Accounts and its page,
-        // and 1953 with the store of the days each stock's company began being bought out and stopped being so.
+        // and 1953 with the store of the days each stock's company began being bought out and stopped being so, and 1954 with the page
+        // of older versions.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1953),
+            (789, 853, 6, 4, 855, 876, 1954),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

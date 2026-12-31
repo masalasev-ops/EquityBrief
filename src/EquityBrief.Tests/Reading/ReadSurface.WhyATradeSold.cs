@@ -127,7 +127,7 @@ public partial class ReadSurface
         {
             Revisions = [new RevisionView(1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 13), null), new RevisionView(2, new DateOnly(2026, 11, 16), null, "It trails")],
         };
-        var page = new PaperPageView([head], [], [], [], new PaperNotBought([]), [], null)
+        var page = new PaperPageView([head], [], [], new PaperNotBought([]), [], null)
         {
             Traded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal) { ["list-breakout"] = [Trade("breakout", "NOW", trailed)] },
         };

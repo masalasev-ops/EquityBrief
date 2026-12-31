@@ -7,6 +7,18 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-31 - docs/ARCHITECTURE.html, docs/BUILD_PLAN.md, docs/RUNBOOK.md and docs/HOW_IT_WORKS.html - an older version of a strategy stands on one page of its own once it is picked there, and the code that drew its rows elsewhere is taken out, at 28.5
+Authorised by: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total; Accounts totals the running revisions' accounts on one row that adds up
+Was, 15.21's paragraph on settings no longer run: opening "A setting its strategy no longer runs is on no screen." and saying "The list of what changed going into each revision stays and holds no trade or result of an older one".
+Was, 15.21's row "A rule's card on Accounts": "beneath it a row its earlier revisions' accounts together naming the revisions it covers"; "the total row The running revisions together over the running revisions' rows alone; beneath it the replaced revisions' accounts together on a line of their own; each of the two adding up as every row does (see: Accounts totals the running revisions' accounts and the replaced revisions' accounts on two rows, each adding up)".
+Was, 15.21's row "How a rule reached its revision": ending at "and before any sums run each figure the run stores saying it is not worked out yet", every revision's line standing on the page.
+Was, the paragraph of the variants' card: "From 25.10 the earlier revisions table stands in the history card at the top of a rule's page and the variants' card holds the variants alone".
+Was, 15.26's row "A fixed 5": "drawn on no page and in no count or total of one".
+Was, BUILD_PLAN 28.5: "Mockup: owed.", and its table of what phase 28 changes without the decision on Accounts' two total rows.
+Was, RUNBOOK, of the sweep after each night: "each index's thirteen screens as first opened, the nine all three share", which had not been counted again since pages were added; with this one they are eighteen and ten.
+Was, HOW_IT_WORKS: "the list of what changed and when, on the strategy's page"; of a revision the operator's word replaced "It then stands on no page and in no total"; of a rule's page "gives one line for each revision, the running one first and then the earlier ones newest first: when it ran, what changed going into it, why, with the decision, record entry or monthly approval the reason came from, and what the next revision changed. An earlier revision's line holds no trade and no result."; and of the trades an earlier revision bought "stand on no page" and "counted on no page".
+Why: the operator's order of 2026-12-29 for one page that brings up any older version, and their word of 2026-12-31 on its mockup: the older rows leave each strategy's page, every reason is written for a reader who never saw the project and names no decision, and the page's index is always the one in the top menu.
+
 ### 2026-12-31 - docs/ARCHITECTURE.html, docs/BUILD_PLAN.md and docs/HOW_IT_WORKS.html - a finished trade's stored cost is read over its own rule's risk, at 28.4
 Authorised by: A finished trade is charged its stored round trip over its own rule's risk and no share already bought changes
 Was, the catalogue's row of Paper reads: ending at a sale stored by a night before dividends were counted, put with its own as it is read.

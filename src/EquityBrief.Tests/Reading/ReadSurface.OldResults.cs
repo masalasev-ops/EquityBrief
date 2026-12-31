@@ -362,7 +362,7 @@ public partial class ReadSurface
         Assert.Contains("No variant has a result on past years for now. " + AfterTheMonthlyRun, Said("paper-variants"), StringComparison.Ordinal);
 
         // What the strategy and its variant did on paper stands, with how it reached its revision and why, and its account since it began.
-        Assert.Contains("Since 2 Jan 2026 Its first settings " + FirstWhy, Said("paper-history"), StringComparison.Ordinal);
+        Assert.Contains("Since 2 Jan 2026 Its first settings -", Said("paper-history"), StringComparison.Ordinal);
         Assert.Contains("3 +$1.00 per $1 risked $0.13 more per $1 risked", Said("paper-history"), StringComparison.Ordinal);
         Assert.Contains("Since it started running on 28 Sep 2026: 10 weeks of results.", Said("paper-sums-account"), StringComparison.Ordinal);
         Assert.EndsWith("4 3 +$0.25 per $1 risked -4.4% on the account too few trades (2 of 300) no new results yet", Said("paper-variants"), StringComparison.Ordinal);

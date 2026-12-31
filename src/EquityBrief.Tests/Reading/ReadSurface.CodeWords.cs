@@ -121,13 +121,13 @@ public partial class ReadSurface
     [System.Text.RegularExpressions.GeneratedRegex(@"(?<![\d.,$-])(?:1\d|2\d)\.\d{1,2}[a-z]?(?![\d.%])")]
     private static partial System.Text.RegularExpressions.Regex AStagesNumber();
 
-    // A rule page's line naming where a revision came from, as the register stores it, comes out of the step every page is sent
-    // through with no stage in it.
+    // A line quoting an entry or a decision by its name, as the register stores it, comes out of the step every page is sent through
+    // with no stage in it.
     [Fact]
-    public void ARulePagesQuotedStagesAreSentAsWhatEachChanged()
+    public void AQuotedStageIsSentAsWhatItChanged()
     {
-        const string Stored = "<p class=\"why\"><span class=\"why-from\">From: the entry &quot;23.10 - the second restart: each rule taking profit in the shape its test chose&quot;</span></p>"
-            + "<p class=\"why\"><span class=\"why-from\">From: the decision &quot;the nine are registered again at 21.4 with the eight unchanged revisions keeping their records&quot;</span></p>";
+        const string Stored = "<p class=\"why\"><span>From: the entry &quot;23.10 - the second restart: each rule taking profit in the shape its test chose&quot;</span></p>"
+            + "<p class=\"why\"><span>From: the decision &quot;the nine are registered again at 21.4 with the eight unchanged revisions keeping their records&quot;</span></p>";
 
         var sent = PageWords.Sent(Stored);
 

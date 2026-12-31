@@ -622,7 +622,7 @@ app.MapGet("/screens/name/{ticker}", async (string ticker, ReadApi read, MarkRen
     var on = name.AsOf ?? clock.SessionDateAt(clock.UtcNow);
 
     // The link to the file, outside the region, so the file does not carry it.
-    return Results.Content(await EarlierHoldingNoteAsync(read, ticker, await read.IndexOfAsync(ticker, on), name.AsOf) + await OwnIndexAsync(read, ticker, on) + ReportExporter.Link(ticker) + name.Region, "text/html; charset=utf-8");
+    return Results.Content(await OwnIndexAsync(read, ticker, on) + ReportExporter.Link(ticker) + name.Region, "text/html; charset=utf-8");
 });
 
 // What a stock's page tells the bar's index menu: the stock's own index on the page's night, none where no index holds it, and
@@ -846,8 +846,8 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
         {
             var accounts = await PaperAccountsAsync(read, heldIndex, plansOn, resultSettings);
 
-            closedOf[code] = PaperScreen.ClosedStatementTrades(accounts, resultSettings, plansOn);
-            openOf[code] = PaperScreen.OpenStatementTrades(accounts, resultSettings, plansOn);
+            closedOf[code] = PaperScreen.ClosedStatementTrades(accounts, resultSettings);
+            openOf[code] = PaperScreen.OpenStatementTrades(accounts, resultSettings);
         }
 
         foreach (var (code, heldIndex, _) in plansBooks.Where(one => !copying && Traded(one.Code, false)))
@@ -915,7 +915,7 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
         : null;
 
     return Results.Content(
-        await EarlierHoldingNoteAsync(read, ticker, indexCode, night) + await OwnIndexAsync(read, ticker, night ?? today) + page.ChartRegion(
+        await OwnIndexAsync(read, ticker, night ?? today) + page.ChartRegion(
             marks,
             view,
             drawn,
@@ -3360,7 +3360,7 @@ app.MapGet(CountsProof.Route, async (HttpRequest request, ReadApi read, Endpoint
 
             // Home's line counts the closed trades of the accounts' statements under the account's settings, as Home works them.
             var settings = EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot) ?? EquityBrief.Core.Cards.AccountSettings.Example;
-            var (closedTrades, madeMoney, _, _) = PaperScreen.ClosedTrades(await PaperAccountsAsync(read, universe, newest, settings), settings, newest);
+            var (closedTrades, madeMoney, _, _) = PaperScreen.ClosedTrades(await PaperAccountsAsync(read, universe, newest, settings), settings);
             var verdicts = CountsProof.Check(
                 accounts.Groups!,
                 await Drawn("/screens/home/{night?}", query),
@@ -3768,7 +3768,9 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
     if (paper is { } ordered && night is { } orderedOn)
     {
         drawn = RevisionScreen.WithOrders(drawn, ordered.Sources, ordered.Planned, orderedOn, ordered.Sessions ?? [], ordered.Close, ticker => ordered.Stocks?.GetValueOrDefault(ticker)?.Company, ordered.Statuses);
-        drawn = drawn with { Plans = RevisionScreen.Plans(ordered.Sources, await read.RegisteredCandidatesAsync(), reading.Code, walkedOn.RiskPercent) };
+        var registered = await read.RegisteredCandidatesAsync();
+
+        drawn = drawn with { Plans = RevisionScreen.Plans(ordered.Sources, registered, reading.Code, walkedOn.RiskPercent), Changed = RevisionScreen.Changed(ordered.Sources, registered, reading.Code) };
 
         // From the operator's correction of 2026-11-25 the rows Home's line counts, the one list Home's line reads.
         // see: Home counts the last five trading days' buys and sales and orders left unbought in one line, and Paper trading lists them in a tab
@@ -4029,26 +4031,6 @@ async Task<ImprovingCardView> ImprovingCardAsync(ReadApi read, string index, Dat
     return BookOrders.WithNews(card, await read.OrderStatusesAsync(index, night, StatusSettings()), await read.NewsAfterAsync(night));
 }
 
-// The line a stock's chart and name pages draw where an earlier version of a live rule still holds it, read off the paper
-// rows first so a stock nothing holds costs one read. The read-only copy names no version.
-// see: Every count of trades names its group and one function works the four groups
-async Task<string> EarlierHoldingNoteAsync(ReadApi read, string ticker, string? indexCode, DateOnly? night)
-{
-    if (copying || indexCode is null || night is not { } on || Universes.ByCode(indexCode) is not { } reading)
-    {
-        return string.Empty;
-    }
-
-    if (!(await read.PaperRowsAsync(indexCode)).Any(row => row.Ticker == ticker && row.Ended is null))
-    {
-        return string.Empty;
-    }
-
-    var accounts = await PaperAccountsAsync(read, reading, on, null);
-
-    return string.Concat(TradeGroups.EarlierHoldings(accounts.Sources, ticker, on).Select(MarkRenderer.EarlierHoldingLine));
-}
-
 // Home on an index as of the newest night, from 22.16: the figures Tonight's own reads produced, the line, the cards and
 // the Fundamentals card, with the strip's stored closes for each index's move and the VIX against its median of the 252
 // sessions before, tonight's buys in Tonight's order with the Fundamentals family's after the drift's and before the dip's,
@@ -4248,7 +4230,7 @@ async Task<IResult> HomeAsync(
 
     if (heads.Length > 0 && paper.Groups is not null)
     {
-        var (closedTrades, won, lost, together) = PaperScreen.ClosedTrades(paper, settings, dated);
+        var (closedTrades, won, lost, together) = PaperScreen.ClosedTrades(paper, settings);
         var progress = await PaperProgressAsync(read, reading, dated);
         var standings = await read.StandingsAsync(reading, dated, settings, yours: !copying);
 
@@ -4440,7 +4422,7 @@ async Task<IResult> ReplayPageAsync(HttpRequest request, ReadApi read, MarkRende
     // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
     var held = picker
         ? copying ? null : SinglePageApp.PickerStatedTrades(await JudgeViewAsync(read, store, reading, withRules: false))(state!) is { Open: false } sold ? sold : null
-        : PaperScreen.HeldTrade(PaperScreen.ClosedStatementTrades(await PaperAccountsAsync(read, reading, newest, settings), settings, newest), state!);
+        : PaperScreen.HeldTrade(PaperScreen.ClosedStatementTrades(await PaperAccountsAsync(read, reading, newest, settings), settings), state!);
 
     return Results.Content(
         page.ReplayRegion(
@@ -4491,12 +4473,12 @@ async Task<NightChangesView?> ChangedAsync(ReadApi read, StoreLocation store, Un
 
     var judged = pickers ? await JudgeViewAsync(read, store, reading, withRules: false, drawnNight: past ? night : null) : null;
     var accounts = pickers ? null : await PaperAccountsAsync(read, reading, night, settings);
-    EquityBrief.Core.Cards.PaperWalk[] walks = judged is not null ? judged.Record?.Walk is { } running ? [running] : [] : [.. NightChangesScreen.RulesWalks(accounts!, settings, night)];
+    EquityBrief.Core.Cards.PaperWalk[] walks = judged is not null ? judged.Record?.Walk is { } running ? [running] : [] : NightChangesScreen.RulesWalks(accounts!);
 
     // see: A trade's cost and result are the account's own on every page, its prices drawn to the cent beside them
     var closed = accounts is null || !changes.Any(change => change.Kind == EquityBrief.Core.Paper.NightChanges.Sold && change.State.Family is not null)
         ? []
-        : PaperScreen.ClosedStatementTrades(accounts, settings, night);
+        : PaperScreen.ClosedStatementTrades(accounts, settings);
 
     // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
     var pickerStated = judged is not null && changes.Any(change => change.Kind == EquityBrief.Core.Paper.NightChanges.Sold && change.State.Family is null)
@@ -4809,7 +4791,7 @@ async Task<PaperAccounts> WorkPaperAccountsAsync(ReadApi read, UniverseChoice re
 
     // Only a page of an earlier night draws an order bought on its night and sold since.
     return boughtToday.Any(order => order.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.Sold })
-        ? PaperScreen.WithStated(accounts, settings is null ? await PaperAccountsAsync(read, reading, night, StatusSettings()) : accounts, settings ?? StatusSettings(), night)
+        ? PaperScreen.WithStated(accounts, settings is null ? await PaperAccountsAsync(read, reading, night, StatusSettings()) : accounts, settings ?? StatusSettings())
         : accounts;
 }
 
@@ -5413,6 +5395,20 @@ app.MapGet(SinglePageApp.SharedScreen, async (HttpRequest request, ReadApi read,
     return Results.Content(
         page.SharedRegion(marks, night is { } on ? await read.SharedAsync(within, on, settings) : null, night, within, settings.Size, new(Page(SinglePageApp.SharedCashKey), Page(SinglePageApp.SharedHeldKey), Page(SinglePageApp.SharedWaitingKey), Page(SinglePageApp.SharedSoldKey)), selector),
         "text/html; charset=utf-8");
+});
+
+// One older version of a strategy, or an account the operator stopped, drawn once a strategy, an index and a version are picked.
+// see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
+app.MapGet(SinglePageApp.OlderScreen, async (HttpRequest request, ReadApi read) =>
+{
+    var within = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
+    var night = await read.NewestNightAsync();
+    var strategy = request.Query[SinglePageApp.OlderOfKey].FirstOrDefault();
+    var number = int.TryParse(request.Query[SinglePageApp.OlderVersionKey].FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out var asked) ? asked : (int?)null;
+    var view = await read.OlderVersionsAsync(within, strategy, number, night, StatusSettings());
+    var selector = night is { } counted ? Cards.Universe(within, await read.MembersByIndexAsync(counted), SinglePageApp.OlderIndexRoute(view.Strategy)) : string.Empty;
+
+    return Results.Content(SinglePageApp.OlderVersionsRegion(view, within, selector, copying), "text/html; charset=utf-8");
 });
 
 // Whether each strategy is worth running, which opens on why the paper trades of the settings running now lost money.
@@ -6810,7 +6806,8 @@ if (copyServer is not null && sweeping)
             figures: read.StoredFiguresAsync,
             nightsPages: SiteSweep.NightsPages(main),
             indexOf: async (ticker, on) => await read.IndexOfAsync(ticker, on is { } asked ? await read.NewestNightAsync(asked) ?? asked : swept),
-            rules: RunningRule.Of(await read.RegisteredCandidatesAsync(), swept));
+            rules: RunningRule.Of(await read.RegisteredCandidatesAsync(), swept),
+            older: SiteSweep.OlderRule.Of(await read.RegisteredCandidatesAsync(), clock.UtcNow));
 
         // Each main screen past the limit as first drawn, Run and the Homes aside and each night's page opened by its date, drawn
         // again once nothing else runs and held to the limit by that drawing, as every other page is by its second answer.

@@ -452,11 +452,12 @@ public partial class ReadSurface
         Assert.Null(DayOf(await reader.GetStringAsync(SinglePageApp.PickerChangedScreen + "?universe=400")));
     }
 
-    // The rules' day adds each earlier revision's own account to the running one's: revision 1 holds TGT from its own walk, which
-    // the running revision's holds no share of, and an account kept beside a rule to compare is none of them.
+    // The rules' day is the running revisions' accounts alone: revision 1 holds TGT from its own walk, which is in none of it, and an
+    // account kept beside a rule to compare is none of them.
     // see: What changed on a night is read from what two nights stored, and the day's result from the accounts' own walks
+    // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
     [Fact]
-    public void TheRulesDayCountsEachEarlierRevisionsOwnAccountToo()
+    public void TheRulesDayCountsTheRunningRevisionsAccountsAlone()
     {
         var days = Enumerable.Range(2, 20).Select(day => new DateOnly(2026, 11, day)).ToArray();
         var earlier = new PaperTrade("TGT", days[3], 100m, 90m, null, null, null, 1, Listed: days[2]);
@@ -468,7 +469,7 @@ public partial class ReadSurface
 
         var paper = new PaperAccounts([source, source with { Key = "kept", Earlier = [(earlier with { Ticker = "KPT" }, null, "Revision 1")] }], [View("list-improving", PaperAccountView.Live), View("kept", PaperAccountView.Variant)], (_, _) => 100m, days);
 
-        Assert.Equal([["RUN"], ["TGT"]], NightChangesScreen.RulesWalks(paper, AccountSettings.Example, days[^1]).Select(one => one.Trades.Select(taken => taken.Trade.Ticker).ToArray()));
+        Assert.Equal([["RUN"]], NightChangesScreen.RulesWalks(paper).Select(one => one.Trades.Select(taken => taken.Trade.Ticker).ToArray()));
     }
 
     // The nights the pages offer are those holding their own orders and an earlier night's under the account's own settings, a night

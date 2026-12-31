@@ -231,7 +231,7 @@ public partial class ReadSurface
         var order = Waiting(4, 100m, 104m);
         var note = Assert.IsType<string>(MarkRenderer.WaitingTargetNote(order));
         var none = new TradeCountView(0, 0, 0, 0, 0, 0, null);
-        var groups = new TradeGroupsView(null, null, none, none, none, 0) { StillWaitingOrders = [order] };
+        var groups = new TradeGroupsView(null, null, none, none, 0) { StillWaitingOrders = [order] };
         var entries = SinglePageApp.PlanEntries([], [], [], groups, new Dictionary<string, DecisionCardView>());
         var plan = WebUtility.HtmlDecode(new MarkRenderer().EveryPlan(entries, CarouselNight, "400", order.Ticker));
 

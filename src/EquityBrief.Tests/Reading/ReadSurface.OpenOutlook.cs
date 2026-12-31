@@ -95,7 +95,7 @@ public partial class ReadSurface
         PaperBoughtView Drawn(string family, PaperTaken held, decimal stop, string near) =>
             new("list-" + family, family, held.Trade.Ticker, held.Trade.Ticker + " Industries", held.Trade.ListedOn, held.Trade.Bought, held.Trade.Buy, stop, held.Trade.Target, held.Trade.Trail is not null, held.Trade.Cap, null, new PaperPosition(now[held.Trade.Ticker], now[held.Trade.Ticker], stop, null, 0.1, 10, "on track") { Near = near }, null, [], null);
 
-        return new PaperPageView([], [], [], [], new PaperNotBought([]), [], null)
+        return new PaperPageView([], [], [], new PaperNotBought([]), [], null)
         {
             Statement = [Row("pullback", taken), Row("drift", drifted), Row("heavyweight", booked)],
             Traded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal)

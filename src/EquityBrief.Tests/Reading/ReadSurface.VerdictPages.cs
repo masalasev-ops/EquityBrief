@@ -80,7 +80,7 @@ public partial class ReadSurface
 
     // The four cards over the stored rows: the long half being rebuilt in each card that draws it, the half from 2019 as its
     // rows give it beside SPY, the live line ten weeks in with sixteen to go, the years with one of two complete years
-    // better, the sides summing to the years, and each revision with its reason and where it came from.
+    // better, the sides summing to the years, and the rule's first settings, which changed nothing and so give no reason.
     [Fact]
     public async Task ARulesPageDrawsItsFourCardsFromTheNewestSumsRunsRows()
     {
@@ -117,8 +117,9 @@ public partial class ReadSurface
         Assert.Contains("2023 to now: 1 pick was the only stock of its sector that night and is left out of the same-sector line.", words, StringComparison.Ordinal);
         Assert.Contains(MarkRenderer.SourcesFoot, words, StringComparison.Ordinal);
         Assert.Contains("Worked out on 5 Dec 2026 from the store as it stood that day.", words, StringComparison.Ordinal);
-        Assert.Contains(FirstWhy, words, StringComparison.Ordinal);
-        Assert.Contains("From: the entry \"18.3 - the breakout\"", words, StringComparison.Ordinal);
+        Assert.Contains("<tr data-revision=\"1\" data-running=\"yes\" data-why=\"none\"><td>Revision 1</td><td>Since 2 Jan 2026</td><td>Its first settings</td><td>-</td></tr>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain(FirstWhy, words, StringComparison.Ordinal);
+        Assert.DoesNotContain("18.3", words, StringComparison.Ordinal);
         Assert.DoesNotContain(MarkRenderer.NotWorkedOut, words, StringComparison.Ordinal);
         Assert.DoesNotContain(RevisionReasons.NoReason, words, StringComparison.Ordinal);
         Assert.Empty(SiteSweep.SumsFaults(page, await StoredSums(store)));
@@ -145,20 +146,21 @@ public partial class ReadSurface
         Assert.Empty(SiteSweep.SumsFaults(page, await StoredSums(store)));
     }
 
-    // A rule of two revisions, its first closed one trade at two risks: the history card says of each revision when it ran, what
-    // changed going into it and why, and what the next one changed, and of the first nothing it bought or made and no link to a page
-    // of it. Beneath, the running one's own trades, result and comparison, and whether its change altered a trade. An address naming
-    // the first draws the rule's page as it stands.
-    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    // A rule at its second revision: the history card says when that one started, what the rule did before it and does now and why, in
+    // the words written for a reader and none of the register's, and draws no row of the first, naming it only by the way to the page
+    // the versions before it stand on. Beneath, the running one's own trades, result and comparison, and whether its change altered a
+    // trade. An address naming the first draws the rule's page as it stands.
+    // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
     [Fact]
-    public void TheHistoryCardKeepsWhatEachRevisionChangedAndWhenAndNothingAnEarlierOneBought()
+    public void TheHistoryCardSaysWhatTheRunningRevisionChangedAndWhyAndDrawsNoneBeforeIt()
     {
         var night = new DateOnly(2026, 12, 2);
         var improving = new PaperAccountView("list-improving", "improving", PaperAccountView.Live, "Live", "words", "not tested", null, "risks", [], null, 0, 0, null, new DateOnly(2026, 11, 16))
         {
             Revisions = [new RevisionView(1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 13), null), new RevisionView(2, new DateOnly(2026, 11, 16), null, "Its stop sits two typical moves under")],
         };
-        var closed = new PaperBoughtView("list-improving", "improving", "C01", null, new DateOnly(2026, 10, 5), new DateOnly(2026, 10, 6), 10m, 9m, 12m, false, 63, new DateOnly(2026, 10, 20), null, new PaperEnded(12m, 2, 0.2, "took profit", 5, null), [], null, "Revision 1") { Shares = 10 };
+        var closed = new PaperBoughtView("list-improving", "improving", "C01", null, new DateOnly(2026, 10, 5), new DateOnly(2026, 10, 6), 10m, 9m, 12m, false, 63, new DateOnly(2026, 10, 20), null, new PaperEnded(12m, 2, 0.2, "took profit", 5, null), [], null) { Shares = 10 };
+        const string Older = "#/paper/older?universe=500&of=improving";
         var stored = new VerdictSumsView("verdict-sums-20261205T140000Z", new DateOnly(2026, 12, 5), new Dictionary<string, VerdictFamilyView>(StringComparer.Ordinal)
         {
             ["improving"] = new([], [], [],
@@ -167,17 +169,25 @@ public partial class ReadSurface
                 new VerdictRevisionView(2, new DateOnly(2026, 11, 16), null, "A change in how it trades: its stop sits two typical moves under", SecondWhy, null, null, 0, 0, null, null, "same", "No: revision 1 would have bought the same 0 trades on the same days"),
             ]),
         });
-        var page = new PaperPageView([improving], [], [], [], new PaperNotBought([]), [], null)
+        var page = new PaperPageView([improving], [], [], new PaperNotBought([]), [], null)
         {
-            EarlierTraded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal) { ["list-improving"] = [closed] },
             Sums = stored,
+            Changed = new Dictionary<string, PlainChange>(StringComparer.Ordinal) { ["list-improving"] = new("improving", new DateOnly(2026, 11, 16), "It had no stop.", "It has a stop 2 typical daily moves under the price paid.", "You asked for a stop.") },
         };
-        var history = WebUtility.HtmlDecode(MarkRenderer.HistoryCard(page, improving));
-        string[] Cells(int revision) => [.. Regex.Matches(Regex.Match(history, $"<tr data-revision=\"{revision}\".*?</tr>", RegexOptions.Singleline).Value, "<td>(.*?)</td>", RegexOptions.Singleline).Select(cell => Words(cell.Groups[1].Value).Trim())];
+        var history = WebUtility.HtmlDecode(MarkRenderer.HistoryCard(page, improving, Older));
+        var row = Assert.Single(Regex.Matches(history, "<tr data-revision=.*?</tr>", RegexOptions.Singleline)).Value;
 
-        Assert.Equal(["Revision 1", "1 Oct to 13 Nov 2026", "Its first settings", FirstWhy + " From: the entry \"21.5 - improving businesses\"", "Its stop sits two typical moves under."], Cells(1));
-        Assert.Equal(["Revision 2", "Since 16 Nov 2026", "A change in how it trades: its stop sits two typical moves under", SecondWhy, "-"], Cells(2));
-        Assert.StartsWith("<tr data-revision=\"2\" data-running=\"yes\"", Regex.Match(history, "<tr data-revision=.*?</tr>").Value, StringComparison.Ordinal);
+        Assert.StartsWith("<tr data-revision=\"2\" data-running=\"yes\"", row, StringComparison.Ordinal);
+        Assert.Equal(
+            ["Revision 2", "Since 16 Nov 2026", "Before: It had no stop. Now: It has a stop 2 typical daily moves under the price paid.", "You asked for a stop."],
+            Regex.Matches(row, "<td>(.*?)</td>", RegexOptions.Singleline).Select(cell => Words(cell.Groups[1].Value).Trim()));
+        Assert.Contains(PlainChanges.TypicalMove, history, StringComparison.Ordinal);
+        Assert.DoesNotContain(PlainChanges.TheRisk, history, StringComparison.Ordinal);
+
+        // None of the register's words and nothing of the first revision: only the way to the page that draws it.
+        Assert.All(new[] { FirstWhy, SecondWhy, "21.5", "two typical moves under", "1 Oct", "13 Nov" }, said => Assert.DoesNotContain(said, history, StringComparison.Ordinal));
+        Assert.Contains($"<p class=\"sh-line\">The versions before it are on <a href=\"{Older}\">Older versions</a>.</p>", history, StringComparison.Ordinal);
+        Assert.DoesNotContain("Older versions", MarkRenderer.HistoryCard(page, improving with { Revisions = [improving.Revisions[1]] }, Older), StringComparison.Ordinal);
         static string RunningRow(string card) => Words(Regex.Match(card, "data-running-revision=\"2\">.*?<tbody>(?<row>.*?)</tbody>", RegexOptions.Singleline).Groups["row"].Value).Trim();
 
         Assert.Equal("0 none closed None closed yet No: revision 1 would have bought the same 0 trades on the same days", RunningRow(history));
@@ -192,7 +202,7 @@ public partial class ReadSurface
             StringComparison.Ordinal);
         Assert.Single(Regex.Matches(history, "data-running-revision="));
         Assert.DoesNotContain("Its first revision", history, StringComparison.Ordinal);
-        Assert.DoesNotContain("<a ", history, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(history, "<a "));
 
         string Drawn(PaperLink link) => WebUtility.HtmlDecode(new EquityBrief.Web.App.SinglePageApp().PaperRegion(new MarkRenderer(), EquityBrief.Web.App.Universes.Large, night, page, link, "improving", "improving", (100_000m, 1m, 10m), 10m, part: EquityBrief.Web.App.SinglePageApp.RulePartName));
 
@@ -200,15 +210,16 @@ public partial class ReadSurface
         var drawn = Drawn(link);
 
         Assert.True(drawn.IndexOf("data-card=\"paper-history\"", StringComparison.Ordinal) < drawn.IndexOf("data-card=\"paper-revision\"", StringComparison.Ordinal));
-        Assert.DoesNotContain("C01", drawn, StringComparison.Ordinal);
+        Assert.Contains($"<a href=\"{Older}\">Older versions</a>", drawn, StringComparison.Ordinal);
         Assert.Equal(drawn, Drawn(link with { Pick = "revision-1" }));
     }
 
-    // A revision that began after the sums last ran says what changed off its settings and why off the committed list, one the sums hold
-    // reads as they stored it, and with no run of the sums at all none is worked out yet.
-    // see: A revision's reason is a committed line citing the decision, entry or approval it came from
+    // What the running revision changed and why is the committed line written for it, whether the sums' newest run holds the revision,
+    // was made before it began or never ran; one with no line says it is not written down yet, which the sweep reads as a fault; and a
+    // rule at its first settings changed nothing.
+    // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
     [Fact]
-    public void ARevisionThatBeganAfterTheSumsLastRanSaysWhatChangedAndWhyItBegan()
+    public void WhatTheRunningRevisionChangedIsItsCommittedLineWhateverTheSumsHold()
     {
         var (first, second) = (new DateOnly(2026, 11, 16), new DateOnly(2026, 12, 28));
         var drift = new PaperAccountView("list-drift", "drift", PaperAccountView.Live, "Live", "words", "not tested", null, "risks", [], null, 0, 0, null, first)
@@ -224,16 +235,32 @@ public partial class ReadSurface
             ["drift"] = new([], [], [], [new VerdictRevisionView(1, first, null, "Its first settings", FirstWhy, null, null, 0, 0, null, null, "first", "Its first revision")]),
         });
 
-        string[] Cells(VerdictSumsView? held, int revision)
+        (string Why, string[] Cells) Row(VerdictSumsView? held, PaperAccountView head, params PlainChange[] changes)
         {
-            var card = WebUtility.HtmlDecode(MarkRenderer.HistoryCard(new PaperPageView([drift], [], [], [], new PaperNotBought([]), [], null) { Sums = held }, drift));
+            var page = new PaperPageView([head], [], [], new PaperNotBought([]), [], null) { Sums = held, Changed = changes.ToDictionary(_ => head.Key, change => change, StringComparer.Ordinal) };
+            var row = Assert.Single(Regex.Matches(WebUtility.HtmlDecode(MarkRenderer.HistoryCard(page, head)), "<tr data-revision=\"[0-9]+\" data-running=\"yes\" data-why=\"(?<why>[^\"]*)\">.*?</tr>", RegexOptions.Singleline));
 
-            return [.. Regex.Matches(Regex.Match(card, $"<tr data-revision=\"{revision}\".*?</tr>", RegexOptions.Singleline).Value, "<td>(.*?)</td>", RegexOptions.Singleline).Select(cell => Words(cell.Groups[1].Value).Trim())];
+            return (row.Groups["why"].Value, [.. Regex.Matches(row.Value, "<td>(.*?)</td>", RegexOptions.Singleline).Select(cell => Words(cell.Groups[1].Value).Trim())]);
         }
 
-        Assert.Equal(["it buys at the next open", SecondWhy + " From: the decision \"second\""], Cells(sums, 2)[2..4]);
-        Assert.Equal(["Its first settings", FirstWhy], Cells(sums, 1)[2..4]);
-        Assert.All([1, 2], revision => Assert.Equal(["Not worked out yet", "Not worked out yet"], Cells(null, revision)[2..4]));
+        var written = new PlainChange("drift-400", second, "It waited for a lower price.", "It buys at the next open.", "Waiting missed the best ones.");
+        var later = sums with { Families = new Dictionary<string, VerdictFamilyView>(StringComparer.Ordinal) { ["drift"] = new([], [], [], [new VerdictRevisionView(2, second, null, "it buys at the next open", SecondWhy, null, null, 0, 0, null, null, "same", "No")]) } };
+
+        Assert.All(new[] { sums, null, later }, held =>
+        {
+            var (why, cells) = Row(held, drift, written);
+
+            Assert.Equal("Waiting missed the best ones.", why);
+            Assert.Equal(["Revision 2", "Since 28 Dec 2026", "Before: It waited for a lower price. Now: It buys at the next open.", "Waiting missed the best ones."], cells);
+        });
+
+        var unwritten = Row(sums, drift);
+
+        Assert.Equal((RevisionReasons.NoReason, MarkRenderer.NotWrittenDown, MarkRenderer.NotWrittenDown), (unwritten.Why, unwritten.Cells[2], unwritten.Cells[3]));
+
+        var starting = Row(sums, drift with { Revisions = [new RevisionView(1, first, null, null)] });
+
+        Assert.Equal(("none", "Its first settings", "-"), (starting.Why, starting.Cells[2], starting.Cells[3]));
     }
 
     // A revision whose closed trades the night has not compared yet says so with its count marked as its record's, one whose
@@ -255,7 +282,7 @@ public partial class ReadSurface
                     new VerdictRevisionView(2, new DateOnly(2026, 11, 16), null, "A change in how it trades: its stop sits two typical moves under", SecondWhy, null, null, closed, closed, closed > 0 ? -1.5 : null, null, "same", "No: revision 1 would have bought the same 0 trades on the same days", compared),
                 ]),
             });
-            var page = new PaperPageView([improving], [], [], [], new PaperNotBought([]), [], null) { Sums = stored };
+            var page = new PaperPageView([improving], [], [], new PaperNotBought([]), [], null) { Sums = stored };
             var history = MarkRenderer.HistoryCard(page, improving);
 
             Assert.DoesNotContain(SiteSweep.Counted(history, SinglePageApp.PaperRuleRoute + "improving", new Dictionary<string, SiteSweep.Drawn>(), away: false), found => found.Words.Contains("is a count the sweep cannot hold to rows", StringComparison.Ordinal));
@@ -298,7 +325,7 @@ public partial class ReadSurface
                 [],
                 [new VerdictRevisionView(1, new DateOnly(2026, 11, 16), null, "Its first settings", FirstWhy, null, null, 7, 3, -1.5, -0.056345, "first", "Its first revision", new(3, 3, new Dictionary<string, int>()))]),
         });
-        var page = new PaperPageView([head], [], [], [], new PaperNotBought([]), [], null) { Sums = sums };
+        var page = new PaperPageView([head], [], [], new PaperNotBought([]), [], null) { Sums = sums };
 
         Assert.Contains($"5.63 percentage points a holding less than {stocks} over the same days, over 3 of 3 closed trades", Words(MarkRenderer.HistoryCard(page, head)), StringComparison.Ordinal);
 
@@ -337,7 +364,7 @@ public partial class ReadSurface
     public void TheClosedTradesDrawABooksComparisonInPointsThoughItHasAStop(string family, string said)
     {
         var trade = new PaperBoughtView("list-" + family, family, "T1", "T One", new DateOnly(2026, 11, 16), new DateOnly(2026, 11, 17), 100m, 95m, 110m, false, 63, new DateOnly(2026, 11, 20), null, new PaperEnded(94m, -1.2, -0.06, "closed under its stop", 3, -0.0151), [], null);
-        var page = new PaperPageView([], [], [trade], [], new PaperNotBought([]), [], null);
+        var page = new PaperPageView([], [], [trade], new PaperNotBought([]), [], null);
 
         var row = Regex.Match(new MarkRenderer().PaperBought(page, new PaperLink("500", Closed: true)), "<tr data-ticker=\"T1\".*?</tr>", RegexOptions.Singleline).Value;
 
@@ -481,7 +508,7 @@ public partial class ReadSurface
             Found(Planted("<td>2024</td><td class=\"r num\">2</td>", "<td>2024</td><td class=\"r num\">3</td>")));
         Assert.Equal(
             ["revision 1 reads \"" + RevisionReasons.NoReason + "\""],
-            Found(Planted("data-why=\"" + FirstWhy + "\"", "data-why=\"" + RevisionReasons.NoReason + "\"")));
+            Found(Planted("data-why=\"none\"", "data-why=\"" + RevisionReasons.NoReason + "\"")));
         Assert.Equal(
             ["revision 1 draws its result against the other stocks as 0.25 where its stored row holds 0.125"],
             Found(Planted("data-edge=\"0.125\"", "data-edge=\"0.25\"")));

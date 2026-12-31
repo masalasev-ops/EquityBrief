@@ -5,16 +5,15 @@ using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
 
-// Each rule's and variant's orders as its Waiting to buy and Left the waiting list tabs draw them, the running revision's under the account's key and each earlier revision's under the key and its number:
-// an order still waiting with its price, the night's close, the stop and the one take-profit its plan works from that price
-// and its last session; and an order that left the list in the last five trading days, bought at its fill or cancelled at
-// its last session. A stock a rule kept with no plan waits on the next open in the words its account stored.
+// Each rule's running revision's and each variant's orders as its Waiting to buy and Left the waiting list tabs draw them, under the
+// account's key: an order still waiting with its price, the night's close, the stop and the one take-profit its plan works from
+// that price and its last session; and an order that left the list in the last five trading days, bought at its fill or cancelled
+// at its last session. A stock a rule kept with no plan waits on the next open in the words its account stored. An order an earlier
+// revision placed is on none of them.
 // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
+// see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
 public static class RevisionScreen
 {
-    // The key an earlier revision's lists are kept under.
-    public static string EarlierKey(string account, int revision) => account + "#" + revision.ToString(System.Globalization.CultureInfo.InvariantCulture);
-
     public static PaperPageView WithOrders(
         PaperPageView page,
         IReadOnlyList<PaperAccountSource> sources,
@@ -34,13 +33,11 @@ public static class RevisionScreen
         foreach (var account in sources.Where(one => one.Standing != PaperAccountView.You))
         {
             var owner = account.Listed is { } listed && !listed.StartsWith(ReadApi.PageList + " ", StringComparison.Ordinal) ? listed : account.Words;
-            var rows = planned.Where(row => string.Equals(row.Owner, owner, StringComparison.Ordinal) && row.Listed <= night).ToArray();
-            var covered = new HashSet<(string, DateOnly)>();
 
-            string KeyOf(DateOnly placed) =>
-                account.Since is { } start && placed >= start || account.Revisions.Count == 0
-                    ? account.Key
-                    : account.Revisions.LastOrDefault(revision => revision.From <= placed) is { } earlier ? EarlierKey(account.Key, earlier.Number) : account.Key;
+            bool Replaced(DateOnly placed) => !(account.Since is { } start && placed >= start) && account.Revisions.Any(revision => revision.From <= placed);
+
+            var rows = planned.Where(row => string.Equals(row.Owner, owner, StringComparison.Ordinal) && row.Listed <= night && !Replaced(row.Listed)).ToArray();
+            var covered = new HashSet<(string, DateOnly)>();
 
             string RevisionAt(DateOnly placed) => PaperBooks.VersionAt(account.Revisions, placed);
 
@@ -56,7 +53,7 @@ public static class RevisionScreen
 
                 if (row.Fill is not null && row.EndedOn is null && PlannedTrades.TakeProfitFromWords(row) is { } placedBy)
                 {
-                    profitFrom[ProfitKey(KeyOf(row.Listed), row.Ticker, row.Listed)] = placedBy;
+                    profitFrom[ProfitKey(account.Key, row.Ticker, row.Listed)] = placedBy;
                 }
 
                 // An order that left the list unbought, as the account answers it: its plan placed no price, its revision was
@@ -65,14 +62,14 @@ public static class RevisionScreen
                 {
                     if (gone.On >= since && gone.On <= night)
                     {
-                        Add(left, KeyOf(row.Listed), new LeftOrderView(row.Ticker, gone.On, false, gone.Words, RevisionAt(row.Listed)) { Status = status });
+                        Add(left, account.Key, new LeftOrderView(row.Ticker, gone.On, false, gone.Words, RevisionAt(row.Listed)) { Status = status });
                     }
                 }
                 else if (Waits(row, status))
                 {
                     var exit = PlannedTrades.ExitOf(row);
 
-                    Add(waiting, KeyOf(row.Listed), new WaitingRowView(
+                    Add(waiting, account.Key, new WaitingRowView(
                         row.Ticker,
                         company(row.Ticker),
                         row.Listed,
@@ -88,7 +85,7 @@ public static class RevisionScreen
                 }
                 else if (BoughtOf(row, status) is var (filled, fill) && filled >= since && filled <= night && PlannedTrades.BuysAtAPrice(row))
                 {
-                    Add(left, KeyOf(row.Listed), new LeftOrderView(row.Ticker, filled, true, BoughtWords(row, filled, fill, soldSince: false), RevisionAt(row.Listed)) { Status = status });
+                    Add(left, account.Key, new LeftOrderView(row.Ticker, filled, true, BoughtWords(row, filled, fill, soldSince: false), RevisionAt(row.Listed)) { Status = status });
                 }
             }
 
@@ -98,7 +95,7 @@ public static class RevisionScreen
             // One its rule placed no order for never waited.
             foreach (var (ticker, placed, why) in account.Unfilled ?? [])
             {
-                if (covered.Contains((ticker, placed)) || placed > night || why == PaperBooks.NoOrderPlaced)
+                if (covered.Contains((ticker, placed)) || placed > night || why == PaperBooks.NoOrderPlaced || Replaced(placed))
                 {
                     continue;
                 }
@@ -109,7 +106,7 @@ public static class RevisionScreen
                 {
                     if (gone.On >= since && gone.On <= night)
                     {
-                        Add(left, KeyOf(placed), new LeftOrderView(ticker, gone.On, false, gone.Words, RevisionAt(placed)) { Status = status });
+                        Add(left, account.Key, new LeftOrderView(ticker, gone.On, false, gone.Words, RevisionAt(placed)) { Status = status });
                     }
                 }
                 else if (status is null || status.StillToBuy)
@@ -119,7 +116,7 @@ public static class RevisionScreen
                     var ranged = status is { Ranged: true, Price: not null } inRange ? inRange : null;
                     var lastDay = status?.LastDay ?? (HowItSells.IsBook(account.Family) ? EquityBrief.Core.Loop.BookRanges.LastDay(account.Family!, placed) : null);
 
-                    Add(waiting, KeyOf(placed), new WaitingRowView(ticker, company(ticker), placed, ranged?.Price, close(ticker, night), null, null, false, lastDay, lastDay is { } ends ? ExchangeClosures.SessionsUntil(night, ends) : null, ranged is null ? why : null, RevisionAt(placed))
+                    Add(waiting, account.Key, new WaitingRowView(ticker, company(ticker), placed, ranged?.Price, close(ticker, night), null, null, false, lastDay, lastDay is { } ends ? ExchangeClosures.SessionsUntil(night, ends) : null, ranged is null ? why : null, RevisionAt(placed))
                     {
                         Status = status,
                         Ranged = ranged is not null,
@@ -191,11 +188,11 @@ public static class RevisionScreen
             }
         }
 
-        // The trades of a revision since replaced as well, those a replay
-        // reproduced among them, each labelled with the revision it was made under: a sale is never left out of a trade list. So
-        // are those a rule bought before its first registration, on a night before that registration all of them, the same trades
-        // the night's count of open trades reads.
+        // The running rules' trades, those a replay reproduced from before the running revision among them, each labelled with the
+        // revision it was made under, and those a rule bought before its first registration, on a night before that registration all
+        // of them, the same trades the night's count of open trades reads. A replaced revision's are on its own page alone.
         // see: Paper trading's last five trading days list every buy and sale, a replaced revision's labelled with its revision
+        // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
         foreach (var account in (accounts ?? []).Where(one => one.Standing is PaperAccountView.Live or PaperAccountView.Provisional))
         {
             var runningRevision = account.Revisions.Count > 0 ? account.Revisions[^1].Number : (int?)null;
@@ -206,7 +203,6 @@ public static class RevisionScreen
                 : at.Number != running ? at.Name
                 : null;
             var held = account.Trades.Select(one => (one.Trade, (string?)null))
-                .Concat((account.Earlier ?? []).Select(one => (one.Trade, (string?)one.Version)))
                 .Concat(account.Same.Select(one => (one.Trade, (string?)PaperBooks.VersionAt(account.Revisions, one.Trade.Listed ?? one.Trade.Bought))));
             var seen = new HashSet<(string, DateOnly)>();
 
@@ -445,6 +441,28 @@ public static class RevisionScreen
         }
 
         return plans;
+    }
+
+    // What changed going into each running rule's revision, in plain words by its account's key, read off its registrations as its
+    // revisions are; none for one on its first settings.
+    // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
+    public static IReadOnlyDictionary<string, EquityBrief.Core.Candidates.PlainChange> Changed(IReadOnlyList<PaperAccountSource> sources, IReadOnlyList<CandidateRow> register, string index)
+    {
+        var changed = new Dictionary<string, EquityBrief.Core.Candidates.PlainChange>(StringComparer.Ordinal);
+
+        foreach (var source in sources.Where(one => one.Standing == PaperAccountView.Live && one.Revisions.Count > 1))
+        {
+            CandidateRow[] lineage = [.. RuleRegister.Registrations(source.Family, index == EquityBrief.Core.Families.QualityRule.LargeIndex, OwnStepCandidate.NameOf(index), register).Where(row => FamilyRecords.IsLive(row.Candidate))];
+            var revisions = PaperBooks.RevisionsOf(lineage);
+
+            if (revisions.FirstOrDefault(one => one.Number == source.Revisions[^1].Number) is { } running
+                && EquityBrief.Core.Candidates.PlainChanges.Of(lineage[0].Evaluator, running, revisions) is { } change)
+            {
+                changed[source.Key] = change;
+            }
+        }
+
+        return changed;
     }
 
     // The parts Quality at a fair price's account is split into, the holdings its registration states; no other rule states any.

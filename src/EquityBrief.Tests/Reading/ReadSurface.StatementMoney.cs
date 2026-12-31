@@ -515,10 +515,10 @@ public partial class ReadSurface
         }
     }
 
-    // Closed trades draws no fold of what a rule's earlier revisions bought, none of their trades and no count of them.
+    // Closed trades draws none of what a rule's earlier revisions bought and no count of it.
     // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
     [Fact]
-    public async Task ClosedTradesDrawsNoFoldOfWhatEarlierRevisionsBought()
+    public async Task ClosedTradesDrawsNothingEarlierRevisionsBought()
     {
         using var store = EarlierRevisionStore();
         using var host = new Host(store.Root);
@@ -526,7 +526,7 @@ public partial class ReadSurface
         var page = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/closed?universe=400"));
 
         Assert.Contains("R2", page, StringComparison.Ordinal);
-        Assert.DoesNotMatch("paper-earlier|earlier revision|\\bE[12]\\b", page);
+        Assert.DoesNotMatch("earlier revision|\\bE[12]\\b", page);
     }
 
     // The AI stock picker's earlier version on the S&P 500 holding DDD for two weeks from its buy at 100, alone in its account,

@@ -404,7 +404,7 @@ public partial class FixtureExpectations
         Assert.True(OrderChanges.WasTold("GSPC", "CCC", listed.AddDays(-1), open, told));
 
         var trade = new PaperBoughtView("list-pullback", "pullback", "BBB", null, listed, listed.AddDays(3), 50m, 45m, 60m, false, 20, null, null, null, [], null) { Untold = true };
-        var page = new MarkRenderer().PaperBought(new PaperPageView([], [trade], [], [], new Core.Cards.PaperNotBought([]), [], null), new PaperLink("500", null, false, null, null, null));
+        var page = new MarkRenderer().PaperBought(new PaperPageView([], [trade], [], new Core.Cards.PaperNotBought([]), [], null), new PaperLink("500", null, false, null, null, null));
 
         Assert.Contains("<span class=\"pill pb-untold\" data-untold>Not in the order changes before the open</span>", page, StringComparison.Ordinal);
     }

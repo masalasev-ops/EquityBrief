@@ -61,10 +61,11 @@ public partial class ReadSurface
             new[] { RuleWording.TakeProfit.TookProfit, RuleWording.TakeProfit.UnderItsStop }.Select(why => TradeEndings.Of(PaperAccount.Ended(book with { Outcome = why }, 0.1, [], (_, _) => null).Ending)));
     }
 
-    // NEW1's exit fired on the night, on a close at or over its target, and HELD's, an earlier version's, under its stop: the line
-    // names the two its count of selling trades reads. WAIT, an order waiting for its price, and WIN, sold on an earlier day, are
-    // named by neither; the night after both have sold, none is.
+    // NEW1's exit fired on the night, on a close at or over its target, and HELD's under its stop: the line names the two its count of
+    // selling trades reads. OLDER's, an older version's, fired too and is named nowhere. WAIT, an order waiting for its price, and WIN,
+    // sold on an earlier day, are named by neither; the night after both have sold, none is.
     // see: Tonight names each trade selling at the next open off the account's own trades that its count of them reads
+    // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
     [Fact]
     public void TonightNamesTheTradesSellingAtTheNextOpenOffTheAccountsItsCountReads()
     {
@@ -74,7 +75,8 @@ public partial class ReadSurface
         sources[0] = drift with
         {
             Trades = [.. drift.Trades.Select(one => (one.Trade with { FiredOn = RestartNight, FiredWhy = PaperAccount.TargetReached }, one.Result))],
-            Earlier = [.. drift.Earlier!.Select(one => one.Trade.Ticker == "HELD" ? (one.Trade with { FiredOn = RestartNight, FiredWhy = PaperAccount.UnderStop }, one.Result, one.Version) : one)],
+            Same = [.. drift.Same.Select(one => one.Trade.Ticker == "HELD" ? (one.Trade with { FiredOn = RestartNight, FiredWhy = PaperAccount.UnderStop }, one.Result) : one)],
+            Earlier = [.. drift.Earlier!.Select(one => (one.Trade with { FiredOn = RestartNight, FiredWhy = PaperAccount.UnderStop }, one.Result, one.Version))],
         };
 
         var groups = TradeGroups.Of(sources, RestartNight, (_, _) => 110m, [], "GSPC");
@@ -263,9 +265,9 @@ public partial class ReadSurface
 
     // A revision that sold three trades, the second bought while its account held the stock: what the running revision has done and
     // the verdict sums each count two, at the mean of the two, +$1.00 per $1 risked, where the second's -$8.80 would pull it to
-    // -$2.27. The three an earlier revision sold are counted nowhere on the rule's history.
+    // -$2.27. The revision before it has no row on the rule's history.
     // see: Every count and average of a rule's results leaves out a trade its account bought while it held the stock
-    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
     [Fact]
     public void ATradeBoughtWhileItsStockWasHeldIsInNoRevisionsCountAndNoRevisionsAverage()
     {
@@ -273,13 +275,9 @@ public partial class ReadSurface
         {
             Revisions = [new RevisionView(1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 13), null), new RevisionView(2, new DateOnly(2026, 11, 16), null, "Its stop sits two typical moves under")],
         };
-        PaperBoughtView Sold(string ticker, double risks, bool leftOut, string? version) =>
-            new("list-improving", "improving", ticker, null, new DateOnly(2026, 10, 5), new DateOnly(2026, 10, 6), 10m, 9m, 12m, false, 63, new DateOnly(2026, 10, 20), null, new PaperEnded(12m, risks, 0.2, "took profit", 5, null), [], null, version) { Shares = 10, LeftOut = leftOut };
-        PaperBoughtView[] Three(string? version) => [Sold("AA", 2, false, version), Sold("MO", -8.8, true, version), Sold("BB", 0, false, version)];
-        var page = new PaperPageView([head], [], Three("Revision 2"), [], new PaperNotBought([]), [], null)
-        {
-            EarlierTraded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal) { ["list-improving"] = Three("Revision 1") },
-        };
+        PaperBoughtView Sold(string ticker, double risks, bool leftOut) =>
+            new("list-improving", "improving", ticker, null, new DateOnly(2026, 10, 5), new DateOnly(2026, 10, 6), 10m, 9m, 12m, false, 63, new DateOnly(2026, 10, 20), null, new PaperEnded(12m, risks, 0.2, "took profit", 5, null), [], null) { Shares = 10, LeftOut = leftOut };
+        var page = new PaperPageView([head], [], [Sold("AA", 2, false), Sold("MO", -8.8, true), Sold("BB", 0, false)], new PaperNotBought([]), [], null);
         var history = WebUtility.HtmlDecode(MarkRenderer.HistoryCard(page, head));
 
         Assert.StartsWith(
@@ -287,7 +285,7 @@ public partial class ReadSurface
             Regex.Match(history, "data-running-revision=\"2\">.*?<tbody>(?<row>.*?)</tbody>", RegexOptions.Singleline).Groups["row"].Value,
             StringComparison.Ordinal);
         Assert.Single(Regex.Matches(history, "\\$1\\.00 per \\$1 risked"));
-        Assert.DoesNotContain("class=\"r num\"", Regex.Match(history, "<tr data-revision=\"1\".*?</tr>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
+        Assert.DoesNotContain("<tr data-revision=\"1\"", history, StringComparison.Ordinal);
 
         // The verdict sums over the same rule's register: its first revision bought MO, then MO again while it held it.
         const string Rule = "the live breakout rule";

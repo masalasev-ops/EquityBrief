@@ -33,7 +33,7 @@ public partial class ReadSurface
     [Fact]
     public void ACompanysNameIsDrawnAsItsFilerWroteItAndNeverInTheReadersWords()
     {
-        var page = PaperPageOf(new PaperPageView([], [BlockTrade()], [], [], new PaperNotBought([]), [], null));
+        var page = PaperPageOf(new PaperPageView([], [BlockTrade()], [], new PaperNotBought([]), [], null));
 
         Assert.Contains("<span class=\"pb-co\" data-as-filed>Block, Inc.</span>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("Run of 63", page, StringComparison.Ordinal);
@@ -55,7 +55,7 @@ public partial class ReadSurface
     public void NoHeadingReadsTheReadersWordsIntoADoubledWord()
     {
         // What the system bought stands on the read-only copy alone, Accounts a statement.
-        var paper = PaperPageOf(new PaperPageView([], [BlockTrade()], [], [], new PaperNotBought([]), [], null), new MarkRenderer { Copying = true });
+        var paper = PaperPageOf(new PaperPageView([], [BlockTrade()], [], new PaperNotBought([]), [], null), new MarkRenderer { Copying = true });
         var loop = WebUtility.HtmlDecode(ReaderText.Page(new MarkRenderer().LoopStrategies(
             new EquityBrief.Core.Loop.LoopRunRow("run", "2026-10", "MID", new DateOnly(2026, 10, 1), "2026-10-01T12:00:00Z", 5),
             [],
@@ -106,8 +106,8 @@ public partial class ReadSurface
         var walked = PaperAccount.Walk(new AccountSettings(100_000m, 1m, 0.1m), [.. started.Trades.Select(one => one.Item1)], [new DateOnly(2026, 11, 3), new DateOnly(2026, 11, 5), new DateOnly(2026, 11, 6)], (_, _) => 100m);
         var view = new PaperAccountView("list-breakout", "breakout", PaperAccountView.Live, "Live", rule, "within luck", null, "risks", [], walked, 1, 0, null, started.Since) { VersionFrom = started.VersionFrom };
         var lh = new PaperBoughtView("list-breakout", "breakout", "LH", "Labcorp Holdings Inc.", new DateOnly(2026, 10, 29), new DateOnly(2026, 10, 30), 355.94m, 340m, null, true, 63, new DateOnly(2026, 11, 4), null, new PaperEnded(361.28m, 0.34, 0.015, PaperAccount.UnderTrail, 4, null), [], null);
-        var groups = new TradeGroupsView(new DateOnly(2025, 9, 25), new DateOnly(2026, 11, 3), new TradeCountView(122, 71, 51, 21, 18, 27, -0.012), new TradeCountView(28, 23, 5, 2, 1, 2, -0.02), new TradeCountView(94, 48, 46, 19, 17, 25, -0.01), 13);
-        var page = PaperPageOf(new PaperPageView([view], [], [], [], new PaperNotBought([]), [], null) { Same = [new PaperSameView("breakout", new DateOnly(2026, 10, 2), [lh])], Groups = groups, Statement = [new PaperStatementRow("breakout", "list-breakout", "revision 2", false, EquityBrief.Core.Paper.PaperStatement.Of(walked, 100_000m, (_, _) => 100m))] });
+        var groups = new TradeGroupsView(new DateOnly(2025, 9, 25), new DateOnly(2026, 11, 3), new TradeCountView(29, 23, 6, 3, 1, 3, -0.018), new TradeCountView(28, 23, 5, 2, 1, 2, -0.02), 13);
+        var page = PaperPageOf(new PaperPageView([view], [], [], new PaperNotBought([]), [], null) { Same = [new PaperSameView("breakout", new DateOnly(2026, 10, 2), [lh])], Groups = groups, Statement = [new PaperStatementRow("breakout", "list-breakout", "revision 2", EquityBrief.Core.Paper.PaperStatement.Of(walked, 100_000m, (_, _) => 100m))] });
 
         Assert.Contains("<summary>Breakout: The same trades before this revision (since 2 Oct), kept in the rule's record and not in this account, 1 trade</summary>", page, StringComparison.Ordinal);
         Assert.Contains("data-since=\"2026-11-03\"", Regex.Match(page, StatementHead + " data-family=\"breakout\"[^>]*>").Value, StringComparison.Ordinal);
@@ -138,7 +138,7 @@ public partial class ReadSurface
         Assert.Equal(PaperAccount.UnderTheCash, view.Walk.Trades[^1].Skipped);
 
         // The account's card says so, and its line a tenth of its account beside the operator's own limit.
-        var page = PaperPageOf(new PaperPageView([view], [], [], [], new PaperNotBought([]), [], null));
+        var page = PaperPageOf(new PaperPageView([view], [], [], new PaperNotBought([]), [], null));
 
         Assert.Contains("<p class=\"card-summary\" data-summary>Each rule buys its picks on paper in its own copy of an account of your size", page, StringComparison.Ordinal);
         Assert.Contains("<span>Account <b>$100,000</b></span>", page, StringComparison.Ordinal);
@@ -163,7 +163,7 @@ public partial class ReadSurface
             new("drift", "EVRG", day, 86.32m, 0, PaperAccount.UnderTheCash, null, null, true),
             new("improving", "ODFL", day, 167.55m, 0, PaperAccount.NotSized, null, null, true),
         ]);
-        var card = WebUtility.HtmlDecode(marks.PaperCombined(new PaperPageView([], [], [], [], new PaperNotBought([]), [], null, averaged), new PaperLink("500")));
+        var card = WebUtility.HtmlDecode(marks.PaperCombined(new PaperPageView([], [], [], new PaperNotBought([]), [], null, averaged), new PaperLink("500")));
 
         // The averaged account's table holds GWW alone, and the line beneath names EVRG and ODFL by why.
         Assert.Equal(["GWW"], Regex.Matches(card, "<tr data-family=\"[a-z]+\" data-ticker=\"([A-Z]+)\"").Select(match => match.Groups[1].Value));
@@ -174,16 +174,16 @@ public partial class ReadSurface
         // in none.
         PaperTaken[] taken = [new(new PaperTrade("GWW", day, 1_441.79m, 1_400m, null, null, null, 1), 6, null), new(new PaperTrade("EVRG", day, 86.32m, 84m, null, null, null, 2), 0, PaperAccount.UnderTheCash)];
         var account = new PaperAccountView("list-drift", "drift", PaperAccountView.Live, "Live", "the live drift rule", "within luck", null, "risks", [], walk, 2, 0, null, day);
-        var statement = new PaperPageView([account], [], [], [], new PaperNotBought([]), [], null)
+        var statement = new PaperPageView([account], [], [], new PaperNotBought([]), [], null)
         {
-            Statement = [new PaperStatementRow("drift", "list-drift", "revision 1", false, EquityBrief.Core.Paper.PaperStatement.Of(walk with { Trades = taken }, 100_000m, (_, _) => 1_441.79m))],
+            Statement = [new PaperStatementRow("drift", "list-drift", "revision 1", EquityBrief.Core.Paper.PaperStatement.Of(walk with { Trades = taken }, 100_000m, (_, _) => 1_441.79m))],
         };
         var open = WebUtility.HtmlDecode(MarkRenderer.StatementOpen(statement));
 
         Assert.Equal(["GWW"], Regex.Matches(open, "<tr class=\"st-trade\"[^>]*data-ticker=\"([A-Z]+)\"").Select(match => match.Groups[1].Value));
 
         // What the system bought's line, on the read-only copy, reads each reason as the count of picks and the reason.
-        var page = PaperPageOf(new PaperPageView([], [BlockTrade()], [], [], new PaperNotBought([new PaperUnbought(PaperAccount.UnderTheCash, [("APP", day), ("EVRG", day)])]), [], null), new MarkRenderer { Copying = true });
+        var page = PaperPageOf(new PaperPageView([], [BlockTrade()], [], new PaperNotBought([new PaperUnbought(PaperAccount.UnderTheCash, [("APP", day), ("EVRG", day)])]), [], null), new MarkRenderer { Copying = true });
 
         Assert.Matches("Not bought: <span class=\"pu-reason\" data-count=\"2\">2 picks, the free cash was under its cost: ", page);
         Assert.DoesNotContain("listed stocks.", page, StringComparison.Ordinal);
@@ -205,7 +205,7 @@ public partial class ReadSurface
             new("improving", "FTNT", day, 128.20m, 35, null, null, -0.07, true, 22),
             new("drift", "IDXX", day, 662.26m, 15, null, null, 0.02, true),
         ]) { Size = 100_000m };
-        var card = WebUtility.HtmlDecode(new MarkRenderer().PaperCombined(new PaperPageView([], [], [], [], new PaperNotBought([]), [], null, averaged), new PaperLink("500")));
+        var card = WebUtility.HtmlDecode(new MarkRenderer().PaperCombined(new PaperPageView([], [], [], new PaperNotBought([]), [], null, averaged), new PaperLink("500")));
 
         // $100,000 over 22 is $4,545 a holding, under the tenth; ABNB's 26 shares at 170.94 are $4,444 and FTNT's 35 at 128.20
         // $4,487.
@@ -439,7 +439,7 @@ public partial class ReadSurface
         PaperAccountView Row(string key, string standing, DateOnly since) =>
             new(key, "pullback", standing, standing == PaperAccountView.Live ? "Live" : "V1", "words", "within luck", null, "risks", [], null, 2, 0, null, since, Short: standing == PaperAccountView.Live ? "Live rule" : "V1", Overlap: new PaperOverlap(2, 1, 1));
 
-        var page = new PaperPageView([Row("list-pullback", PaperAccountView.Live, new DateOnly(2026, 11, 3)), Row("v1", PaperAccountView.Variant, new DateOnly(2026, 11, 2))], [], [], [], new PaperNotBought([]), [], null);
+        var page = new PaperPageView([Row("list-pullback", PaperAccountView.Live, new DateOnly(2026, 11, 3)), Row("v1", PaperAccountView.Variant, new DateOnly(2026, 11, 2))], [], [], new PaperNotBought([]), [], null);
         var drawn = WebUtility.HtmlDecode(new MarkRenderer().PaperVariants(page, new PaperLink("500"), "pullback"));
 
         Assert.Contains("<span class=\"pv-since\" data-since=\"2026-11-03\">record since 3 Nov</span>", AccountRowOf(drawn, "list-pullback"), StringComparison.Ordinal);
@@ -486,7 +486,7 @@ public partial class ReadSurface
             new(key, "pullback", standing, standing == PaperAccountView.Live ? "Live" : key, "words", "within luck", null, "risks", [], null, trades, 0, null, new DateOnly(2026, 11, 3), Short: key, Overlap: new PaperOverlap(trades, 0, trades)) { Reach = reach };
 
         string Part(params PaperAccountView[] rows) =>
-            WebUtility.HtmlDecode(new MarkRenderer().PaperVariants(new PaperPageView(rows, [], [], [], new PaperNotBought([]), [], null), new PaperLink("500"), "pullback"));
+            WebUtility.HtmlDecode(new MarkRenderer().PaperVariants(new PaperPageView(rows, [], [], new PaperNotBought([]), [], null), new PaperLink("500"), "pullback"));
 
         // No trade at all, every version narrowing: one line saying none could trade, and no table.
         var narrowing = Part(Row("list-pullback", PaperAccountView.Live, null, 0), Row("V1", PaperAccountView.Variant, VersionReachKind.Narrows, 0), Row("V2", PaperAccountView.Variant, VersionReachKind.Narrows, 0));

@@ -79,7 +79,7 @@ public partial class ReadSurface
         LoopPooledRow Pooled(string family, string kind, string[] indices, string[] rules, int units, bool passed, string? carried) =>
             new("loop-pooled-1", "2026-11", family, kind, indices, rules, "points", units, 30, passed ? 0.001 : 0.3, passed, passed, 4, passed ? 3 : 1, 0.5, true, passed, null, carried);
 
-        var page = new PaperPageView([head, lower, other], [], [], [], new PaperNotBought([]), [], null)
+        var page = new PaperPageView([head, lower, other], [], [], new PaperNotBought([]), [], null)
         {
             Pooled =
             [

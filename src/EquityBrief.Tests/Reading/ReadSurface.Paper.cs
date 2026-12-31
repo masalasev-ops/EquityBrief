@@ -287,24 +287,19 @@ public partial class ReadSurface
         Assert.Contains("<span class=\"row-note\">since 21 Sep 2026</span>", row, StringComparison.Ordinal);
         Assert.Contains("$10,090", own, StringComparison.Ordinal);
 
-        // Its own page holds all four under its one revision, E2 open and the three ended newest first, and folds none of them
-        // away as an earlier one's.
+        // Its own page holds all four under its one revision, E2 open and the three ended newest first.
         string[] Rows(string table) => [.. Regex.Matches(own, $"<tr data-ticker=\"([^\"]+)\"[^>]*data-row-of=\"{table}\"").Select(match => match.Groups[1].Value)];
 
         Assert.Equal(["E2"], Rows("paper-open"));
         Assert.Equal(["N2", "N1", "E1"], Rows("paper-closed"));
-        Assert.DoesNotContain("<details class=\"paper-earlier\"", own, StringComparison.Ordinal);
 
-        // The breakout's live account, registered once on 2026-01-02, counts that version on its statement row and leaves
-        // nothing out, so nothing is folded beneath what the system bought; and reading the pages deleted no stored trade and
-        // no registration.
+        // The breakout's live account, registered once on 2026-01-02, counts that version on its statement row; and reading the pages
+        // deleted no stored trade and no registration.
         Assert.Contains("data-since=\"2026-01-02\"", Regex.Match(page, StatementHead + " data-family=\"breakout\"[^>]*>").Value, StringComparison.Ordinal);
 
         // Each rule's own return stands in the statement's return column, its index's fund over the same days in
         // the column beside it.
         Assert.Matches("<th class=\"r\">Return</th><th class=\"r\">[^<]+, same days</th>", page);
-        Assert.DoesNotContain("<details class=\"paper-earlier\" data-earlier=\"1", page, StringComparison.Ordinal);
-        Assert.DoesNotContain("<details class=\"paper-earlier\" data-earlier=\"2", page, StringComparison.Ordinal);
         Assert.Equal(trades, Strings(store, "SELECT ticker || session_date FROM family_trade ORDER BY rowid;"));
         Assert.Equal(register, Strings(store, "SELECT id || event FROM candidate_register ORDER BY id;"));
         Assert.Equal(4, trades.Count);

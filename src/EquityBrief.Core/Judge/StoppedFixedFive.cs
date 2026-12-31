@@ -6,11 +6,15 @@ namespace EquityBrief.Core.Judge;
 
 // The AI stock picker's fixed 5, the account that took the first 5 of each night's ranking, which the operator stopped: it takes
 // no pick of a night from the session it closed on, sells what it held at that session's open and cancels what it waited to buy,
-// as a version replaced on the operator's approval does. No page draws it and nothing is counted with it, and the picks it was
-// worked from all stay stored.
+// as a version replaced on the operator's approval does. One page draws it, the one of older versions once it is picked there, and
+// nothing is counted with it; the picks it was worked from all stay stored.
 // see: The AI stock picker's fixed-5 account is stopped, its trades sold at the next open and its orders cancelled
+// see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
 public static class StoppedFixedFive
 {
+    // The day the operator stopped it.
+    public static DateOnly StoppedOn { get; } = new(2026, 12, 29);
+
     // The session it closed at the open of.
     public static DateOnly ClosesOn { get; } = new(2027, 1, 4);
 

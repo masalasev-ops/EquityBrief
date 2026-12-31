@@ -1,0 +1,333 @@
+using EquityBrief.Core.Candidates;
+using EquityBrief.Core.Cards;
+using EquityBrief.Core.Families;
+using EquityBrief.Core.Judge;
+using EquityBrief.Core.Time;
+
+namespace EquityBrief.Core.Paper;
+
+// One version of a strategy on an index that trades no more: its revision as the strategy's pages number it, the last session it ran,
+// the registration its settings are read from, and the version that took its place with what that one changed. The newest version of a
+// strategy the operator stopped was replaced by none, and the AI stock picker's fixed 5 is an account of one version with no
+// registration.
+public sealed record OlderVersion(string Strategy, string Index, int Number, DateOnly From, DateOnly Until, CandidateRow? Registered)
+{
+    public RuleRevision? Next { get; init; }
+
+    public PlainChange? Changed { get; init; }
+
+    // The New York day its strategy was stopped on and the first open its stop sold what it held at, for a version no other took the
+    // place of.
+    public DateOnly? Stopped { get; init; }
+
+    public DateOnly? ClosedAt { get; init; }
+
+    // The name it ran on under beside the version in its place, and the last session it did; none for one that stopped as it was replaced.
+    public (string Candidate, DateOnly Until)? RanOn { get; init; }
+
+    // The words its registrations kept its trades under.
+    public string? Candidate { get; init; }
+}
+
+// One trade of an older version's account: the trade as its statement states it, and why it sold in the words every page says a sale in.
+public sealed record OlderTrade(StatementTrade Stated, string? Why, bool ByItsEnd);
+
+// An older version's own account: what it was worth from the first session it ran to the day its last trade was sold, or to the night
+// read while one is still open; its trades; the stocks its last waiting orders named, cancelled as it ended; how many orders found no
+// price they would buy at; and what its account passed over with the reason.
+public sealed record OlderAccount(
+    OlderVersion Version,
+    PaperStatement Statement,
+    DateOnly Through,
+    IReadOnlyList<OlderTrade> Trades,
+    IReadOnlyList<string> Cancelled,
+    int NeverFilled,
+    IReadOnlyList<(string Ticker, string Why)> PassedOver)
+{
+    // What the same start made in the fund over the same sessions, none where the fund's closes were not read.
+    public decimal? FundMade => Statement.AccountAgainst is { } apart ? Statement.Made - apart : null;
+}
+
+// The versions a strategy traded by before the one it runs, and those of a strategy the operator stopped, read off the register and the
+// stored trades. Nothing here is asked for but by the one page that draws a version once it is picked.
+// see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
+public static class OlderVersions
+{
+    // The AI stock picker's fixed 5 as this page names it among the strategies.
+    public const string FixedFive = "fixed-five";
+
+    static readonly string[] EveryStrategy = [.. SetupFamilies.PageOrder.Where(strategy => strategy != FundamentalsRule.Name), QualityRule.Name, ImprovingRule.Name];
+
+    // Every strategy with a version to draw, the running ones in the pages' order and then those stopped, the fixed 5 last.
+    public static IReadOnlyList<(string Strategy, bool Stopped)> Strategies(IReadOnlyList<CandidateRow> register, DateTimeOffset at)
+    {
+        var stopped = Stops(register, at).Select(one => one.Name).ToHashSet(StringComparer.Ordinal);
+
+        return
+        [
+            .. EveryStrategy.Where(strategy => !stopped.Contains(strategy)).OrderBy(SetupFamilies.OrderOf).Select(strategy => (strategy, false)),
+            .. EveryStrategy.Where(stopped.Contains).OrderBy(SetupFamilies.OrderOf).Select(strategy => (strategy, true)),
+            (FixedFive, true),
+        ];
+    }
+
+    static IReadOnlyList<StoppedStrategy> Stops(IReadOnlyList<CandidateRow> register, DateTimeOffset at) => StoppedStrategies.In(register.Select(Row), at);
+
+    static RegisterRow Row(CandidateRow row) =>
+        new(row.Id, row.Candidate, string.Empty, string.Empty, row.Evaluator, row.Parameters, row.EvaluatorVersion, row.Event, row.Retires, row.RegisteredAt, row.Evidence);
+
+    // A strategy's older versions on an index as of an instant, the newest first: every revision before the one running, and every one
+    // of a strategy stopped.
+    // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
+    public static IReadOnlyList<OlderVersion> Of(IReadOnlyList<CandidateRow> register, string index, string strategy, DateTimeOffset at)
+    {
+        var name = OwnStepCandidate.NameOf(index);
+        CandidateRow[] lineage =
+        [
+            .. RuleRegister.Registrations(strategy, index == QualityRule.LargeIndex, name, register).Where(row => FamilyRecords.IsLive(row.Candidate) && row.RegisteredAt <= at),
+        ];
+        var revisions = PaperBooks.RevisionsOf(lineage);
+        var stop = Stops(register, at).FirstOrDefault(one => one.Name == strategy);
+        var running = stop is null ? RunningSettings.Of(register, at).FirstOrDefault(one => one.Index == index && one.Strategy == strategy)?.From : null;
+
+        if (stop is null && running is null)
+        {
+            return [];
+        }
+
+        DateOnly? stoppedAfter = stop is { } last ? ImprovingRule.SessionBefore(FamilyRecords.FirstSession(last.At)) : null;
+        var versions = new List<OlderVersion>();
+
+        foreach (var revision in revisions.Where(one => running is not { } from || one.From < from))
+        {
+            var next = revisions.FirstOrDefault(one => one.Number == revision.Number + 1);
+
+            if ((revision.Until ?? stoppedAfter) is not { } until || until < revision.From)
+            {
+                continue;
+            }
+
+            versions.Add(new OlderVersion(strategy, index, revision.Number, revision.From, until, lineage.First(row => row.Id == revision.FirstId))
+            {
+                Next = next,
+                Changed = next is null ? null : PlainChanges.Of(lineage[0].Evaluator, next, revisions),
+                Stopped = next is null && stop is { } day ? SessionZones.NewYorkDay(day.At) : null,
+                ClosedAt = next is null && stop is { } closing ? ReplacedTrades.NextOpen(closing.At) : null,
+                RanOn = RanOnBeside(register, revision, until, at),
+                Candidate = revision.Candidate,
+            });
+        }
+
+        versions.Reverse();
+
+        return versions;
+    }
+
+    // Whether a replaced version listed trades of its own beside the one in its place, until it was stopped too.
+    static (string, DateOnly)? RanOnBeside(IReadOnlyList<CandidateRow> register, RuleRevision revision, DateOnly until, DateTimeOffset at)
+    {
+        var name = PromotionSwaps.ReplacedName(revision.Candidate, revision.Number);
+
+        return register.LastOrDefault(row => row.RegisteredAt <= at && row.Candidate == name) is { } last
+            && last.Event == CandidateFamily.Retired
+            && ImprovingRule.SessionBefore(FamilyRecords.FirstSession(last.RegisteredAt)) is var stopped
+            && stopped > until
+                ? (name, stopped)
+                : null;
+    }
+
+    // The register as it stood while these versions ran: a strategy's stop and the end of a version that ran on beside another taken
+    // out of it, so the accounts each kept are found again.
+    static IReadOnlyList<CandidateRow> AsTheyRan(IReadOnlyList<CandidateRow> register, OlderVersion version) =>
+        [.. register.Where(row => !StoppedStrategies.IsStop(Row(row)) && !(row.Event == CandidateFamily.Retired && row.Candidate == version.RanOn?.Candidate))];
+
+    // A version's own account: its trades as the store holds them, costed and marked as every account's are, walked from its first
+    // session with what each account starts with, beside the fund over the same sessions.
+    // see: Every open trade states the shares and money of the account that bought it, an earlier revision's walked as its own
+    public static async Task<OlderAccount> AccountAsync(IPaperReads reads, OlderVersion version, AccountSettings settings, DateOnly night)
+    {
+        if (version.Strategy == FixedFive)
+        {
+            throw new ArgumentException("the fixed 5 is read by its own function", nameof(version));
+        }
+
+        var (index, large) = (version.Index, version.Index == QualityRule.LargeIndex);
+        IReadOnlyList<PaperRow> rows = [.. (await reads.PaperRowsAsync(index, night)).Select(row => row.AsOf(night))];
+        var planned = await reads.PlannedTradesAsync(index, night);
+        var cells = large ? PlannedTrades.Cells(PickCells.Of(await reads.PicksAsync(night), night), planned, night) : [];
+        var register = AsTheyRan(await reads.RegisteredCandidatesAsync(), version);
+        var own = PaperBooks.Accounts(large, OwnStepCandidate.NameOf(index), night, register, null, rows, cells, [])
+            .Where(account => account.Family == version.Strategy)
+            .Select(account => account.Standing == PaperAccountView.Live ? PartOf(account, planned, version.Candidate, version.From, version.Until)
+                : version.RanOn is { } on && account.Listed == on.Candidate ? PartOf(account, planned, on.Candidate, version.Until.AddDays(1), on.Until)
+                : null)
+            .OfType<PaperAccountSource>()
+            .ToArray();
+        var read = await TradedSales.OfAsync(reads, PlannedTrades.Accounts(own, planned));
+        (string Ticker, DateOnly Session)[] bought = [.. read.SelectMany(account => account.Trades.Select(one => (one.Trade.Ticker, one.Trade.Bought))).Distinct()];
+        string[] tickers = [.. bought.Select(one => one.Ticker).Distinct(StringComparer.Ordinal)];
+        var closes = await reads.ClosesAsync(tickers, version.From);
+        var traded = await reads.TradedClosesAsync(tickers, version.From);
+        var dividends = await reads.DividendsAsync(tickers, version.From);
+        var sessions = await reads.SessionsFromAsync(version.From);
+
+        decimal? Close(string ticker, DateOnly session) => closes.TryGetValue((ticker, session), out var close) ? close : null;
+
+        read = PaperBooks.Costed(read, rows, await reads.MemberCostsAsync(index, bought), closes);
+        read = TradeMarks.Of(read, sessions, Close, (ticker, session) => traded.TryGetValue((ticker, session), out var close) ? close : null, ticker => dividends.GetValueOrDefault(ticker) ?? []);
+
+        var walked = Walked(
+            version,
+            [.. read.SelectMany(account => account.Trades.Select(one => one.Trade)).OrderBy(trade => trade.Bought).ThenBy(trade => trade.Place)],
+            [.. read.SelectMany(account => account.Unbought)],
+            settings,
+            sessions,
+            night,
+            Close,
+            await reads.FundClosesAsync(PaperBooks.Fund(index), version.From));
+        var raised = await reads.TrailStopsBeforeAsync(index, version.From, night);
+        var (cancelled, never) = Unbought(version, planned, rows);
+
+        return walked with
+        {
+            Trades = [.. walked.Statement.Trades.Select(trade => Ended(version, trade, TrailStops.Before(raised, version.Strategy, trade.Trade, trade.Trade.FiredOn ?? trade.Trade.Ended ?? night)))],
+            Cancelled = cancelled,
+            NeverFilled = never,
+        };
+    }
+
+    // An account's trades and orders listed over a version's sessions alone, under the words that version kept them by.
+    static PaperAccountSource PartOf(PaperAccountSource account, IReadOnlyList<PlannedTradeRow> planned, string? candidate, DateOnly from, DateOnly until)
+    {
+        bool InIt(DateOnly listed) => listed >= from && listed <= until;
+
+        return account with
+        {
+            Listed = account.Listed is null ? null : candidate,
+            Trades = [.. account.Trades.Concat(account.Same).Concat((account.Earlier ?? []).Select(one => (one.Trade, one.Result))).Where(one => InIt(one.Trade.ListedOn))],
+            Same = [],
+            Earlier = [],
+            Unfilled = [.. planned.Where(row => row.Fill is null && row.Owner == candidate && InIt(row.Listed)).Select(row => (row.Ticker, row.Listed, row.Why ?? PaperAccount.Waiting))],
+        };
+    }
+
+    // The trades walked from the version's first session to the last sale its account made, or to the night while it still holds one, so
+    // the account and the fund beside it are counted over the same sessions.
+    public static OlderAccount Walked(
+        OlderVersion version,
+        IReadOnlyList<PaperTrade> trades,
+        IReadOnlyList<PaperOrder> unbought,
+        AccountSettings settings,
+        IReadOnlyList<DateOnly> sessions,
+        DateOnly night,
+        Func<string, DateOnly, decimal?> close,
+        IReadOnlyDictionary<DateOnly, decimal> fund)
+    {
+        PaperWalk To(DateOnly through) =>
+            PaperAccount.Walk(
+                settings with { PositionCap = PaperAccount.AccountCap },
+                trades,
+                [.. sessions.Where(session => session >= version.From && session <= through)],
+                close,
+                session => fund.TryGetValue(session, out var at) ? at : null,
+                OrderChanges.OneHoldingFrom,
+                unbought,
+                leaveOutHeldTwice: true);
+
+        var through = Through(version, To(night).Trades.Where(one => one.Shares > 0).Select(one => one.Trade), night);
+        var walk = To(through);
+
+        return new OlderAccount(
+            version,
+            PaperStatement.Of(walk, settings.Size, close),
+            through,
+            [],
+            [],
+            0,
+            [.. walk.Trades.Where(one => one.Skipped is not null).Select(one => (one.Trade.Ticker, one.Skipped!))]);
+    }
+
+    // The day a version's account is counted to: its last sale, no earlier than the last session it ran, and the night read while it
+    // still holds a trade.
+    static DateOnly Through(OlderVersion version, IEnumerable<PaperTrade> bought, DateOnly night)
+    {
+        PaperTrade[] all = [.. bought];
+
+        return all.Any(trade => trade.Ended is not { } ended || ended > night)
+            ? night
+            : all.Select(trade => trade.Ended!.Value).Append(version.RanOn?.Until ?? version.Until).Max() is var last && last > night ? night : last;
+    }
+
+    // Why a trade sold: at the first open after its strategy was stopped or its version replaced, or by its own exit in the words its
+    // page said it in.
+    // see: A version replaced on the operator's approval runs no more, its trades closed at the next open and its orders cancelled
+    static OlderTrade Ended(OlderVersion version, StatementTrade trade, decimal? raised)
+    {
+        if (trade.Open)
+        {
+            return new OlderTrade(trade, null, false);
+        }
+
+        var ended = trade.Trade.Ended!.Value;
+
+        return version.ClosedAt is { } closed && ended >= closed || ReplacedTrades.Is(trade.Trade.Outcome)
+            ? new OlderTrade(trade, null, true)
+            : new OlderTrade(trade, OrderChanges.SoldWhy(trade.Trade, trade.Trade.BookHoldings is not null, raised), false);
+    }
+
+    // The orders a version placed that nothing bought: those still waiting as it ended, by their stocks, and how many ended before.
+    // see: An order its revision placed and never filled is cancelled when the revision is replaced, and every page says so
+    static (IReadOnlyList<string> Cancelled, int Never) Unbought(OlderVersion version, IReadOnlyList<PlannedTradeRow> planned, IReadOnlyList<PaperRow> rows)
+    {
+        bool Its(string owner, DateOnly listed) =>
+            (owner == version.Candidate && listed >= version.From && listed <= version.Until)
+            || (version.RanOn is { } on && owner == on.Candidate && listed > version.Until && listed <= on.Until);
+
+        bool AtTheStop(DateOnly last) => version.ClosedAt is { } closed && last >= closed;
+
+        (string Ticker, DateOnly Listed, bool Cancelled)[] orders =
+        [
+            .. planned.Where(row => row.Fill is null && Its(row.Owner, row.Listed) && !row.Order.PlacesNoPrice())
+                .Select(row => (row.Ticker, row.Listed, PlanOrderWords.IsReplaced(row.Why) || AtTheStop(PlannedTrades.LastDay(row.Listed, row.Order.Window)))),
+            .. rows.Where(row => row.Fill is null && Its(row.Account, row.Bought)).Select(row => (row.Ticker, row.Bought, PlanOrderWords.IsReplaced(row.Unfilled))),
+        ];
+        var each = orders.GroupBy(order => (order.Ticker, order.Listed)).Select(group => (group.Key.Ticker, Cancelled: group.Any(order => order.Cancelled))).ToArray();
+
+        return ([.. each.Where(order => order.Cancelled).Select(order => order.Ticker).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)], each.Count(order => !order.Cancelled));
+    }
+
+    // The AI stock picker's fixed 5 on an index, the account of the version of the picker that ran as it was stopped: none where that
+    // version picked nothing before it closed.
+    // see: The AI stock picker's fixed-5 account is stopped, its trades sold at the next open and its orders cancelled
+    public static async Task<OlderAccount?> FixedFiveAsync(IPaperReads reads, string index, AccountSettings settings, DateOnly night)
+    {
+        var walks = new List<PickerWalked>();
+
+        if (await AccountOrderWork.StoppedFixedFiveAsync(reads, index, OwnStepCandidate.NameOf(index), night, settings, DateOnly.MinValue, walks) is not { } account
+            || walks is not [var walked])
+        {
+            return null;
+        }
+
+        var from = walked.Picks.Min(pick => pick.Night);
+        var version = new OlderVersion(FixedFive, index, 1, from, ImprovingRule.SessionBefore(StoppedFixedFive.ClosesOn), null) { Stopped = StoppedFixedFive.StoppedOn, ClosedAt = StoppedFixedFive.ClosesOn };
+        string[] tickers = [.. walked.Walk.Trades.Select(one => one.Trade.Ticker).Distinct(StringComparer.Ordinal)];
+        var closes = await reads.ClosesAsync(tickers, from);
+        var fund = await reads.FundClosesAsync(PaperBooks.Fund(index), from);
+        var through = Through(version, walked.Walk.Trades.Where(one => one.Shares > 0).Select(one => one.Trade), night);
+        DateOnly[] sessions = [.. (await reads.SessionsFromAsync(from)).Where(session => session <= through)];
+        var statement = PaperStatement.Of(walked.Walk, settings.Size, (ticker, session) => closes.TryGetValue((ticker, session), out var close) ? close : null) with
+        {
+            Fund = PaperAccount.FundOver(sessions, session => fund.TryGetValue(session, out var at) ? at : null).Return,
+        };
+
+        return new OlderAccount(
+            version,
+            statement,
+            through,
+            [.. statement.Trades.Select(trade => Ended(version, trade, null))],
+            [.. account.Orders.Where(order => order.NotBought == PickerNotBought.Stopped).Select(order => order.Ticker).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)],
+            account.Orders.Count(order => order.NotBought is { } why && why != PickerNotBought.Stopped),
+            [.. walked.Walk.Trades.Where(one => one.Skipped is not null).Select(one => (one.Trade.Ticker, one.Skipped!))]);
+    }
+}

@@ -5442,6 +5442,11 @@ internal static class Scope
             Verdict.Pass,
             "over a constructed store of 21 orders and three days every figure worked by hand to the cent and read back off the page: 16 orders waiting on the night it opens; 11 bought with the biggest six-month riser first, four short of cash and one held already; then a sale at the open and a dividend paying for a buy that same open ahead of an order that reached its price later in the day; each trade's line, each order passed over and each waiting with its own words; an order the morning's news holds bought neither here nor in its strategy's own account; a replaced setting's trades kept and sold; each reason a trade can sell for; each of fourteen figures changed by hand found by the sweep; and a stock's page over the same store giving the account a tab as it waits for the stock, holds it and has sold it, with its own shares and money, none for an order it passed over, each line of its page opening that tab, and the sweep saying where the tab leaves its plan out",
             ByExpectations),
+        // A version its strategy no longer runs, on the one page that draws it once it is picked.
+        [CheckReach.Key("15.21 Paper trading", "An older version")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store whose Strong earnings had been replaced on two indexes the page as it opens read back with three choices and no version named; the version picked with its dates, what its $100,000 became worked by hand to the dollar, its fund over the same days, what took its place in plain words with no decision named, its settings in the past tense and its one trade, whose result comes to its own; the page's index the bar's own from either choice; and the sweep finding a planted older version on another page, in a count, and a result its trades do not come to; and over every version ever registered a plain line for what each one changed, every figure in it one that version ran by",
+            ByExpectations),
         // The report's first part: why each paper trade of the settings running now that lost money did.
         [CheckReach.Key("15.21 Paper trading", "Why the paper trades lost money")] = new Scoped(
             Verdict.Pass,
@@ -9138,6 +9143,7 @@ internal static class Scope
         [CheckReach.Key("15.21 Paper trading", "With and without the news check")] = "27.2",
         [CheckReach.Key("15.21 Paper trading", "The shared account's card")] = "28.1b",
         [CheckReach.Key("15.21 Paper trading", "The shared account")] = "28.1b",
+        [CheckReach.Key("15.21 Paper trading", "An older version")] = "28.5",
         [CheckReach.Key("15.21 Paper trading", "Why the paper trades lost money")] = "27.2a",
         [CheckReach.Key("15.24 Home", "A past night's picks")] = "24.15",
         [CheckReach.Key("15.24 Home", "What has happened since")] = "24.15",

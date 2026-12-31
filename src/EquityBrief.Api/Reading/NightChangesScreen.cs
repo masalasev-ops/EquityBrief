@@ -26,18 +26,10 @@ public static class NightChangesScreen
     // Whether an order or trade stands on the picker's page: one of its accounts', and neither a rule's nor the operator's own.
     public static bool OfThePickers(OrderStatus state) => state.Family is null && state.Who != MarkRenderer.YourOwnTrade;
 
-    // The rules' accounts walked to a night, each rule's running one and each of its earlier revisions' own, which the day's money
-    // of their page adds up.
-    public static PaperWalk[] RulesWalks(PaperAccounts paper, AccountSettings settings, DateOnly night)
-    {
-        var sources = paper.Sources.ToDictionary(source => source.Key, StringComparer.Ordinal);
-
-        return
-        [
-            .. paper.Views.Where(view => view.Head).Select(view => view.Walk).OfType<PaperWalk>(),
-            .. paper.Views.Where(view => view.Head && sources.ContainsKey(view.Key)).SelectMany(view => PaperBooks.EarlierWalks(sources[view.Key], settings, paper.Sessions ?? [], night, paper.Close)).Select(one => one.Walk),
-        ];
-    }
+    // Each rule's running account walked to the page's night, which the day's money of their page adds up.
+    // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
+    public static PaperWalk[] RulesWalks(PaperAccounts paper) =>
+        [.. paper.Views.Where(view => view.Head).Select(view => view.Walk).OfType<PaperWalk>()];
 
     // The lines, the picker's live account's before those of each version kept on paper, which stand account by account; the
     // rules' in the order the night stored them. A rule's sale carries the result its account holds, where one is given.

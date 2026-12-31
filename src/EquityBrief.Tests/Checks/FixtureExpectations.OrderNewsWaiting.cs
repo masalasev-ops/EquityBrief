@@ -143,7 +143,7 @@ public partial class FixtureExpectations
     [Fact]
     public void TheStocksAnAccountHasStillToBuyStandApartFromThoseTheNewsHoldsBack()
     {
-        static PaperPageView Page(params string[] held) => new([], [], [], [], new PaperNotBought([]), [], null)
+        static PaperPageView Page(params string[] held) => new([], [], [], new PaperNotBought([]), [], null)
         {
             Unbought =
             [
