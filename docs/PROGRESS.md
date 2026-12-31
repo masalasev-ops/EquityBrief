@@ -20633,7 +20633,7 @@ Faults:     1, 2, 21, 34, 44 and 62 of the plan's list, and the picker's half of
 Checks:     the sweep of every page fails where a figure of the picker's page does not add up to the others, where its three indexes do
             not add up to the row of all, and where a link to a trade opens a page or a tab without it.
 Moved:      migration 231, the table of the days a company began and stopped being bought out. No pinned file of a live rule changed. The
-            sums' own fingerprint, `4633108ade661c34` to `7a90f18928051f93`, since files they read changed.
+            sums' own fingerprint, `4633108ade661c34` to `0dd68c355f17e5d2`, since files they read changed.
 Guide:      its accounts of the picker's trades page, of a stock's page and of the fixed 5.
 Tests:      6,815, 23 more than 28.1b's correction.
 Mutated:    66, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest

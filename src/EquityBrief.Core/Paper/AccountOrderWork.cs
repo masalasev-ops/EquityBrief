@@ -253,9 +253,10 @@ public static class AccountOrderWork
     }
 
     // The fixed 5 of the version that ran as it was stopped, every pick its second round ranked, as its stop left it: none where that
-    // version picked nothing before the session it closed on. The nightly audit reads it, and no page and no count does.
+    // version picked nothing before the session it closed on. The nightly audit reads it, and no page and no count does. It hands out
+    // its walk to a reader that asks, as each account beside it does.
     // see: The AI stock picker's fixed-5 account is stopped, its trades sold at the next open and its orders cancelled
-    public static async Task<PickerAccountOrders?> StoppedFixedFiveAsync(IPaperReads reads, string index, string name, DateOnly night, AccountSettings settings, DateOnly? from = null)
+    public static async Task<PickerAccountOrders?> StoppedFixedFiveAsync(IPaperReads reads, string index, string name, DateOnly night, AccountSettings settings, DateOnly? from = null, ICollection<PickerWalked>? walked = null)
     {
         StoredPick[] picks = [.. (await reads.PickerRankedPicksAsync(index, from ?? night.AddDays(-PickerDays), night)).Where(pick => pick.Night < StoppedFixedFive.ClosesOn)];
 
@@ -265,7 +266,7 @@ public static class AccountOrderWork
         }
 
         var newest = picks.OrderByDescending(pick => pick.Night).First().Key;
-        var (orders, worth) = await WalkedAsync(reads, [.. picks.Where(pick => pick.Key == newest)], night, false, settings, null, stopped: StoppedFixedFive.ClosesOn);
+        var (orders, worth) = await WalkedAsync(reads, [.. picks.Where(pick => pick.Key == newest)], night, false, settings, null, walked: walked, stopped: StoppedFixedFive.ClosesOn);
 
         return new PickerAccountOrders(OrderChanges.FixedFiveWho(newest, name), orders, settings, worth);
     }

@@ -91,7 +91,7 @@ public partial class ReadSurface
         JudgeCardView[] picks = [Pick("CCC", 3, PaperAccount.UnderTheCash), Pick("BBB", 2, PaperAccount.HeldAlready), Pick("AAA", 1, PaperAccount.UnderTheCash), Pick("DDD", 4, "its order ended unfilled"), Pick("EEE", 5, PaperAccount.UnderTheCash)];
         var drawn = SinglePageApp.WaitingTrades(new JudgeVersionView(1, new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 5), picks, new JudgeScoreboard(0, 0, null, null, 300), []), new JudgeTradesLink("500"));
         var notBought = Regex.Match(drawn, "<details class=\"ap-notbought\".*?</details>", RegexOptions.Singleline).Value;
-        var rows = Regex.Matches(notBought, "<tr data-row data-row-of=\"" + SinglePageApp.UnboughtCounted + "\"[^>]*><td><b><a href=\"[^\"]*\">([A-Z]+)</a>").Select(row => row.Groups[1].Value).ToArray();
+        var rows = Regex.Matches(notBought, "<tr data-row data-row-of=\"" + SinglePageApp.UnboughtCounted + "\"[^>]*><td[^>]*><span class=\"cell\"><b><a href=\"[^\"]*\">([A-Z]+)</a>").Select(row => row.Groups[1].Value).ToArray();
 
         // Every pick its account bought nothing of drawn once, as it stood before it was grouped.
         Assert.Equal(picks.Select(pick => pick.Ticker).Order(), rows.Order());
