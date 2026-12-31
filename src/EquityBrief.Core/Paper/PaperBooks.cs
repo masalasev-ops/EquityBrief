@@ -84,8 +84,7 @@ public sealed record PaperAccountSource(
 
     // Whether a stored trade is one of this account's: kept under its name, or under its name and the filter version it
     // was listed from.
-    public bool Keeps(PaperRow row) =>
-        Listed is { } name && (row.Account == name || row.Account.StartsWith(name + ", from version ", StringComparison.Ordinal));
+    public bool Keeps(PaperRow row) => Listed is { } name && PaperBooks.IsKeptUnder(row, name);
 }
 
 // The projection from stored trades and test rows to paper trading's accounts and their trade logs. The accounts are an
@@ -118,6 +117,12 @@ public static class PaperBooks
         index == "GSPC" && family == HeavyweightRule.Name
             ? owner == PageList + " " + HeavyweightRule.Name
             : FamilyRecords.IsLive(owner);
+
+    // Whether a stored row is kept under a name, or under that name and the filter version it was listed from.
+    public static bool IsKeptUnder(PaperRow row, string name) => row.Account == name || row.Account.StartsWith(name + ", from version ", StringComparison.Ordinal);
+
+    // Whether a strategy's account on an index is the page's own list, whose trades hold no stored round trip.
+    public static bool IsAPageList(string index, string family) => index == "GSPC" && SetupFamilies.InPageOrder.Any(swing => swing.Name == family);
 
     // The unit a book's record is read in.
     public const string Points = "points";
@@ -1065,7 +1070,10 @@ public static class PaperBooks
         family == HeavyweightRule.Name ? SetupFamilies.SectorHeavyweights.Heading : SetupFamilies.Named(family)?.Label ?? family;
 
     // Every account's trades priced with their round trips: the stored round trip, else the member readings' cost on the
-    // buy session, else the published table at the company value read that session; none where its bar is not held.
+    // buy session, else the published table at the company value read that session; none where its bar is not held. A swing trade's
+    // stored round trip counts the risk its own row put up, whatever stop its plan placed, and what it was charged over that stop
+    // before stands beside it.
+    // see: A finished trade is charged its stored round trip over its own rule's risk and no share already bought changes
     public static IReadOnlyList<PaperAccountSource> Costed(
         IReadOnlyList<PaperAccountSource> accounts,
         IReadOnlyList<PaperRow> rows,
@@ -1084,9 +1092,15 @@ public static class PaperBooks
                         var row = rows.FirstOrDefault(held => held.Ticker == trade.Ticker && held.Bought == trade.ListedOn && account.Keeps(held));
                         var member = members.GetValueOrDefault((trade.Ticker, trade.Bought));
 
+                        decimal? Over(decimal? stop, decimal? entry) =>
+                            PaperAccount.RoundTripOf(trade.Buy, stop, row?.CostRisk, row?.CostFraction, member.Cost, closes.ContainsKey((trade.Ticker, trade.Bought)), member.Value, entry);
+
+                        var right = Over(row?.Stop, row?.Entry);
+
                         return (trade with
                         {
-                            RoundTrip = PaperAccount.RoundTripOf(trade.Buy, trade.Stop, row?.CostRisk, row?.CostFraction, member.Cost, closes.ContainsKey((trade.Ticker, trade.Bought)), member.Value, trade.Planned),
+                            RoundTrip = right,
+                            ChargedBefore = TradeCharges.Before(Over(trade.Stop, trade.Planned), right, row?.FiredOn ?? row?.Ended),
                         }, one.Result);
                     }),
                 ],

@@ -85,7 +85,12 @@ public sealed partial class PaperReads
 
         IReadOnlyList<OrderStatus> asTraded = await TradedSales.ReadAsync(this, [.. states.Select(TradedSales.TradeOf).OfType<PaperTrade>()]) is { } sales ? [.. states.Select(sales.Of)] : states;
 
-        return (stored, [.. (await SaleDividends.PaidAsync(this, asTraded)).Select(state => SaleDividends.Counted(state, stored))]);
+        var paid = await SaleDividends.PaidAsync(this, asTraded);
+
+        // A night from the first that charges each sale rightly holds nothing to put back, so its trades' own rows are not read for it.
+        var charged = stored < TradeCharges.FirstNight ? await SaleCharges.ReadAsync(this, paid) : paid;
+
+        return (stored, [.. charged.Select(state => SaleCharges.Counted(SaleDividends.Counted(state, stored), stored))]);
     }
 
     // Every session a replay may draw of a stock, from the sessions before its buy to those after its sale.

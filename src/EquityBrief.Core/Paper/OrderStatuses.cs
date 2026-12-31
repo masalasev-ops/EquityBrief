@@ -121,6 +121,11 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
     // see: Paper trades count their dividends as the funds do
     public decimal Dividends { get; init; }
 
+    // What a sold trade was charged over its right round trip in dollars by the nights before one read it over its own rule's risk,
+    // worked as the state is read; nothing for every other state.
+    // see: A finished trade is charged its stored round trip over its own rule's risk and no share already bought changes
+    public decimal Overcharged { get; init; }
+
     // The trade as the day left it, bought and open, where its account sold it on a later day, so an earlier night's page draws
     // the trade that night held; none for every other state.
     // see: A held trade's plan card reads the trade its account holds, and sells as its account sells

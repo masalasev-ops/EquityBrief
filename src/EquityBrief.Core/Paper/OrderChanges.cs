@@ -857,19 +857,22 @@ public static class OrderChanges
 
         // A night before the first that counts a trade's dividends wrote its line without them.
         // see: Paper trades count their dividends as the funds do
-        if (state.On < TradeDividends.FirstNight && state.Dividends > 0m)
-        {
-            made += state.Dividends;
-            money = TradedSales.MoneyMoved(money, state.Dividends);
-        }
+        var moved = state.On < TradeDividends.FirstNight ? state.Dividends : 0m;
 
-        var head = opening + money;
-        var charge = Math.Max(0m, (shares * (at - paid)) + state.Dividends - made);
+        decimal Charge() => Math.Max(0m, (shares * (at - paid)) + state.Dividends - made - moved);
+
         var charged = figures.Groups["of"].Success ? figures.Groups["of"].Value == StatementTrade.OfCostWords
             : state.Reason is { } why && SaysAPartSoldFirst(why) ? !words.Contains("sold under ", StringComparison.OrdinalIgnoreCase)
-            : charge >= LeastCharge;
+            : Charge() >= LeastCharge;
 
-        return head + OfItsCost(made, (shares * paid) + (charge / 2m), charged);
+        // One before the first that reads a trade's stored round trip over its own rule's risk wrote it less what it was charged then.
+        // see: A finished trade is charged its stored round trip over its own rule's risk and no share already bought changes
+        if (charged && state.On < TradeCharges.FirstNight)
+        {
+            moved += state.Overcharged;
+        }
+
+        return opening + TradedSales.MoneyMoved(money, moved) + OfItsCost(made + moved, (shares * paid) + (Charge() / 2m), charged);
     }
 
     // A stored line's money stands to the cent, so what its trade was charged is read to one.

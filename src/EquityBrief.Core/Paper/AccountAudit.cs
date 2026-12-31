@@ -145,10 +145,16 @@ public static partial class AccountAudit
 
         foreach (var (trade, shares, _) in bought)
         {
+            // A buy by the first night of the right round trips was decided on the ones charged before it.
+            // see: A finished trade is charged its stored round trip over its own rule's risk and no share already bought changes
+            PaperTrade Charged(PaperTrade one) => TradeCharges.PayFor(trade.Bought) ? one : one.AsCharged();
+
+            var earlier = every.Select(one => (Trade: Charged(one.Trade), one.Shares)).ToArray();
+
             // A sale at the open of the session the buy is made on comes first, as the walk sells before it buys.
-            var stood = every.Select(one => (one.Trade, Shares: Stood(one.Trade, one.Shares, trade.Bought, trade.Bought >= PaperAccount.PartsPaidInFrom))).ToArray();
-            var dividends = TradeDividends.PayFor(trade.Bought) ? every.Sum(one => TradeDividends.Paid(one.Trade, one.Shares, trade.Bought)) : 0m;
-            var cash = account.Settings.Size + stood.Sum(one => one.Shares.In) + dividends - every.Sum(one => (one.Shares * one.Trade.Buy) + Half(one.Trade, one.Shares));
+            var stood = earlier.Select(one => (one.Trade, Shares: Stood(one.Trade, one.Shares, trade.Bought, trade.Bought >= PaperAccount.PartsPaidInFrom))).ToArray();
+            var dividends = TradeDividends.PayFor(trade.Bought) ? earlier.Sum(one => TradeDividends.Paid(one.Trade, one.Shares, trade.Bought)) : 0m;
+            var cash = account.Settings.Size + stood.Sum(one => one.Shares.In) + dividends - earlier.Sum(one => (one.Shares * one.Trade.Buy) + Half(one.Trade, one.Shares));
             var open = stood.Where(one => !Over(one.Trade, trade.Bought)).Select(one => (one.Trade, Shares: one.Shares.Held)).ToArray();
 
             var worth = cash + open.Sum(position => position.Shares * position.Trade.Buy);
@@ -189,7 +195,7 @@ public static partial class AccountAudit
                 }
             }
 
-            var cost = (shares * trade.Buy) + Half(trade, shares);
+            var cost = (shares * trade.Buy) + Half(Charged(trade), shares);
 
             if (cost > cash + Give)
             {

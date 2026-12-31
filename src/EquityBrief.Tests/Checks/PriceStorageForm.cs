@@ -316,6 +316,10 @@ public class PriceStorageForm
         // `SinglePageApp.MadeSince` joined it with the easy alternatives beside the AI stock picker's account: an account's worth on
         // each night and a day in, what it made from that day to the last of them out, through `ReturnFrom`.
         // see: The AI stock picker's trades page opens on what its account made, and every figure beneath adds up to it
+        //
+        // `TradeCharges.OverAShare` joined it with the right charge of a finished trade: its stored round trip in risks and its two
+        // stops in, how far over it was charged in dollars a share out, through `Statistic.ToPrice`.
+        // see: A finished trade is charged its stored round trip over its own rule's risk and no share already bought changes
         Assert.Equal(
             [
                 "AccountFiller.cs: Price",
@@ -351,6 +355,7 @@ public class PriceStorageForm
                 "SweepCandidates.cs: RiskPercent",
                 "SwingGates.cs: Moves",
                 "TradeCauses.cs: Moves",
+                "TradeCharges.cs: OverAShare",
                 "TradeCost.cs: InPercent",
                 "TradeCost.cs: InRisk",
                 "TradeGroups.cs: ReturnOf",

@@ -20602,11 +20602,15 @@ Carried:    to the night of 4 January: both shared accounts open, and their firs
 
 ### 28.4 - The AI stock picker's trades page opens on what its account made, a stock's page has a tab for each account, the fixed-5 account stops and a buyout stops the picker's buys   2026-12-31
 
-Queue:      done, 28.0 to 28.3 with their corrections; in progress, this; next, 28.5, whose mockup the operator approved on 2026-12-31.
+Queue:      done, 28.0 to 28.3 with their corrections; in progress, this; next, 28.5, whose mockup the operator approved on 2026-12-31, and
+            then the change of the last carried line but one.
 Ordered:    by the operator on 2026-12-24 as a mockup and its brief, on 2026-12-29 with the phase's plan, and on 2026-12-30 at about
             11:25 pm: "ok can you continue with the next 2 stages to completion ?"; and on 2026-12-31: "Yes, add a tab on a stock's page
-            for a shared account that holds it, waits for it or has sold it." Kept in
-            `prompts/2026-12-30-28.4-28.5-operators-order.md`.
+            for a shared account that holds it, waits for it or has sold it." On 2026-12-31 at about 9:45 am, on the pictures: "Yes,
+            stage 4 can go live as pictured, once its last checks pass and no scheduled job is running." and "Yes, correct the trading
+            cost of finished trades as part of stage 4. No past buy or share count changes, only the cost and the totals. Tell me if any
+            past test used the wrong cost too." Kept in `prompts/2026-12-30-28.4-28.5-operators-order.md`.
+Amended:    this checkpoint amends its own done condition: 28.4's section of the build plan gains the trading cost of finished trades.
 Built:      - *Its trades* opens on "Is it making money?" in dollars, then how it got there, the cash left over, the easy alternatives
               over the same days, the open trades on the bar, what waits, the finished trades with their results and every pick it did
               not buy. No account tabs stand at its top; the accounts kept to compare are links at its foot.
@@ -20624,7 +20628,14 @@ Built:      - *Its trades* opens on "Is it making money?" in dollars, then how i
               trading morning after the orders' own read, ending by 9:50 am, once a first read of all of them has been through.
             - *the two sentences:* a past case counts as reaching the take-profit only where its plan ends that way, and results worked
               before costs are said so.
-Found:      no version starts again. The plan expected the paper version that reads past cases to, since its sheet would change; no
+            - *the trading cost of a finished trade* is its stored round trip over the risk its own row put up. The accounts had taken it
+              over the stop the trade's plan placed. A buy made by the night of 2026-12-31 keeps the shares it was sized at on the older
+              cash; one after it is sized on the right cash. An earlier night's stored money is moved as a page reads it.
+Found:      two finished trades were charged too much, both of Bounce: TTC on the S&P 400 lost $858 where its pages said $896, and
+            QTWO on the S&P 600 $974 where they said $1,001. 180 pages of the three indexes were read before and after: those two trades,
+            their accounts and the totals over them moved, and no share count did. No test over past prices used the wrong cost, read
+            off the code of each. The same mistake stood in none of the S&P 500's swing trades, whose lists store no round trip.
+            No version starts again. The plan expected the paper version that reads past cases to, since its sheet would change; no
             version's plan sells half and trails, so no sheet of any version reads differently. A stock that has left its index is
             priced no more, so a trade the picker or an account beside it still holds in one stands at what it cost: four of
             Statistics only's on the S&P 600 do, KOP, NAVI, ADAM and AGNT, which left at the rebalance of 21 December. Each says so on
@@ -20633,25 +20644,26 @@ Faults:     1, 2, 21, 34, 44 and 62 of the plan's list, and the picker's half of
 Checks:     the sweep of every page fails where a figure of the picker's page does not add up to the others, where its three indexes do
             not add up to the row of all, and where a link to a trade opens a page or a tab without it.
 Moved:      migration 231, the table of the days a company began and stopped being bought out. No pinned file of a live rule changed. The
-            sums' own fingerprint, `4633108ade661c34` to `0dd68c355f17e5d2`, since files they read changed.
-Guide:      its accounts of the picker's trades page, of a stock's page and of the fixed 5.
+            sums' own fingerprint, `4633108ade661c34` to `c1861783587f5c42`, since files they read changed.
+Guide:      its accounts of the picker's trades page, of a stock's page and of the fixed 5, and of what a trade costs.
 Swept:      every page over a copy of the store, 4,985 of them and 173,560 checks: 48 findings. 28 were two column headings of *Its
             trades* past thirty characters, shortened. One was a line of what changed on 14 December whose link opened Accounts for TTC,
             sold since; an earlier night's link now opens each trade where it stands since, and there is none where no page draws it. 17
             are six cancelled orders of Bounce drawn as rows, fault 57, the page faults' stage's. Two are pages read in 3.0 and 3.2
             seconds with a build running beside them, read again at 28.5's.
-Tests:      6,816, 24 more than 28.1b's correction.
-Mutated:    77, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
-            wrong one. 64 turned a test red that stood, and the other 13 did once checks were written for them.
+Tests:      6,826, 34 more than 28.1b's correction.
+Mutated:    126, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
+            wrong one. 102 turned a test red that stood, and the other 24 did once checks were written for them.
 Claims:     1,953, one more than before: the new table's row.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
-            before that run: all seven steps, 0 warnings, 0 errors, 6,816 of 6,816 tests ran with none failed, migrations 0 to
+            before that run: all seven steps, 0 warnings, 0 errors, 6,826 of 6,826 tests ran with none failed, migrations 0 to
             231 with none pending, schema version 231, against `data-ci` and never `data`; the phase report 73 tables, 1,953
             claims, 1,953 passing, none out of scope and none unexamined, 1,971 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    - to the operator's word: the first read of every member's company reports, `order-news --members --word`, free and about 38
               minutes. Until it has run, a buyout is told only of a stock an order already names.
-            - to the operator's answer: whether the picker's accounts and those beside them sell a stock that leaves its index at its
-              last stored close, as the strategies' monthly rules do. None has a rule that sells one, so such a trade stays open past
-              its own limit.
+            - to a change of its own after 28.5, on the operator's yes of 2026-12-31: the picker's accounts and those beside them sell a
+              stock that leaves its index at its last stored close, as the strategies' monthly rules do. None has a rule that sells
+              one, so such a trade stays open past its own limit. For the four held now the money is free from the night that goes
+              live, and no past buy or share count moves.
             - to the open of 4 January: the fixed 5's sales, read off the night's check of the accounts.

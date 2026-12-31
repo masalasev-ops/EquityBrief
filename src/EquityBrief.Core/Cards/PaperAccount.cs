@@ -99,6 +99,14 @@ public sealed record PaperTrade(
     // see: Paper trades count their dividends as the funds do
     public IReadOnlyList<TradeDividend> Dividends { get; init; } = [];
 
+    // The round trip the accounts charged it before its stored one was read over its own rule's risk, where that came to other money;
+    // none for every other trade.
+    // see: A finished trade is charged its stored round trip over its own rule's risk and no share already bought changes
+    public decimal? ChargedBefore { get; init; }
+
+    // The trade at the round trip a buy decided before then was sized and paid for with.
+    public PaperTrade AsCharged() => ChargedBefore is { } was ? this with { RoundTrip = was } : this;
+
     // From 21.9 the share of the account's risk setting the trade is sized at: half on a night its rule's graded exposure
     // held one of its two switches, and the whole otherwise.
     // see: A breakout's or a drift's graded exposure stands in its market check's place as a variant, and a night it holds one switch sizes its trades at half
@@ -236,6 +244,12 @@ public static partial class PaperAccount
 
         public decimal Cost => (Shares * Trade.Buy) + (Trade.RoundTrip is { } trip ? Shares * trip / 2m : 0m);
 
+        // The trade and its cost as a buy by the first night of the right round trips was decided on them.
+        // see: A finished trade is charged its stored round trip over its own rule's risk and no share already bought changes
+        public PaperTrade Charged { get; } = trade.AsCharged();
+
+        public decimal CostThen => Cost + TradeCharges.Over(Trade, Shares);
+
         // What its dividends have paid in.
         public decimal Dividends { get; private set; }
 
@@ -313,6 +327,11 @@ public static partial class PaperAccount
 
         // What every trade's dividends have paid in, which a buy by the first night that counts them was not decided on.
         var dividends = 0m;
+
+        // What the right round trips have left in the cash that the ones charged before took out, which a buy by their first night was
+        // not decided on.
+        // see: A finished trade is charged its stored round trip over its own rule's risk and no share already bought changes
+        var spared = 0m;
         var open = new List<HeldTrade>();
         var taken = new List<PaperTaken>();
         var values = new List<(DateOnly, decimal)>();
@@ -357,7 +376,10 @@ public static partial class PaperAccount
                     continue;
                 }
 
+                var before = position.Left;
+
                 cash += position.Pay(session);
+                spared += TradeCharges.Over(position.Trade, before - position.Left);
 
                 if (position.Trade.Ended != session || PartSales.Proceeds(position.Trade, position.Shares) is not { } proceeds)
                 {
@@ -365,7 +387,8 @@ public static partial class PaperAccount
                 }
 
                 cash += proceeds - position.Paid;
-                decidedOn += PartSales.PaidFor(position.Trade, position.Shares, position.Trade.Sale!.Value);
+                spared += TradeCharges.Over(position.Trade, position.Left);
+                decidedOn += PartSales.PaidFor(position.Charged, position.Shares, position.Trade.Sale!.Value);
                 open.Remove(position);
 
                 if (twice.Contains(position.Trade))
@@ -418,7 +441,7 @@ public static partial class PaperAccount
                 }
 
                 var partsPaid = trade.Bought >= PartsPaidInFrom;
-                var free = !partsPaid ? decidedOn : TradeDividends.PayFor(trade.Bought) ? cash : cash - dividends;
+                var free = !partsPaid ? decidedOn : cash - (TradeDividends.PayFor(trade.Bought) ? 0m : dividends) - (TradeCharges.PayFor(trade.Bought) ? 0m : spared);
 
                 long Held(HeldTrade position) => partsPaid ? position.Left : position.Shares;
 
@@ -439,7 +462,7 @@ public static partial class PaperAccount
 
                 var bought = new HeldTrade(trade, plan.Shares);
 
-                if (bought.Cost > free)
+                if (bought.CostThen > free)
                 {
                     taken.Add(new PaperTaken(trade, 0, UnderTheCash));
 
@@ -449,7 +472,8 @@ public static partial class PaperAccount
                 var again = leaveOutHeldTwice && open.Any(position => position.Trade.Ticker == trade.Ticker);
 
                 cash -= bought.Cost;
-                decidedOn -= bought.Cost;
+                spared += TradeCharges.Over(trade, plan.Shares);
+                decidedOn -= bought.CostThen;
                 taken.Add(new PaperTaken(trade, plan.Shares, null) { LeftOut = again });
 
                 if (again)
@@ -466,7 +490,8 @@ public static partial class PaperAccount
                 else if (trade.Ended == session && PartSales.Proceeds(trade, plan.Shares) is { } came)
                 {
                     cash += came;
-                    decidedOn += PartSales.PaidFor(trade, plan.Shares, trade.Sale!.Value);
+                    spared += TradeCharges.Over(trade, plan.Shares);
+                    decidedOn += PartSales.PaidFor(bought.Charged, plan.Shares, trade.Sale!.Value);
 
                     if (again)
                     {
@@ -476,6 +501,7 @@ public static partial class PaperAccount
                 else
                 {
                     cash += bought.Pay(session);
+                    spared += TradeCharges.Over(trade, bought.Shares - bought.Left);
                     open.Add(bought);
                 }
             }
