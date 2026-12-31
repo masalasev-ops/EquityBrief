@@ -162,8 +162,8 @@ public static class OlderVersions
         var its = Its(version, planned, rows);
         var own = PaperBooks.Accounts(large, OwnStepCandidate.NameOf(index), night, register, null, rows, cells, [])
             .Where(account => account.Family == version.Strategy)
-            .Select(account => account.Standing == PaperAccountView.Live ? PartOf(account, planned, version.Candidate, its)
-                : version.RanOn is { } on && account.Listed == on.Candidate ? PartOf(account, planned, on.Candidate, its)
+            .Select(account => account.Standing == PaperAccountView.Live ? PartOf(account, planned, rows, version.Candidate, its)
+                : version.RanOn is { } on && account.Listed == on.Candidate ? PartOf(account, planned, rows, on.Candidate, its)
                 : null)
             .OfType<PaperAccountSource>()
             .ToArray();
@@ -219,15 +219,29 @@ public static class OlderVersions
     }
 
     // An account's trades and orders a version placed alone, under the words that version kept them by.
-    static PaperAccountSource PartOf(PaperAccountSource account, IReadOnlyList<PlannedTradeRow> planned, string? candidate, Func<string?, string, DateOnly, bool> its) =>
+    static PaperAccountSource PartOf(PaperAccountSource account, IReadOnlyList<PlannedTradeRow> planned, IReadOnlyList<PaperRow> rows, string? candidate, Func<string?, string, DateOnly, bool> its) =>
         account with
         {
             Listed = account.Listed is null ? null : candidate,
-            Trades = [.. account.Trades.Concat(account.Same).Concat((account.Earlier ?? []).Select(one => (one.Trade, one.Result))).Where(one => its(candidate, one.Trade.Ticker, one.Trade.ListedOn))],
+            Trades =
+            [
+                .. account.Trades.Concat(account.Same).Concat((account.Earlier ?? []).Select(one => (one.Trade, one.Result)))
+                    .Where(one => its(candidate, one.Trade.Ticker, one.Trade.ListedOn))
+                    .Select(one => ClosedWithIt(one, rows, candidate)),
+            ],
             Same = [],
             Earlier = [],
             Unfilled = [.. planned.Where(row => row.Fill is null && row.Owner == candidate && its(row.Owner, row.Ticker, row.Listed)).Select(row => (row.Ticker, row.Listed, row.Why ?? PaperAccount.Waiting))],
         };
+
+    // A trade the S&P 500's list measures for as long as its plan runs, whatever became of the version that placed it. Where the rule's
+    // own row of it was closed with that version, it was sold there, unless it had ended before.
+    // see: Every older setting's open trades are closed at the next open and marked as closed because their version was replaced
+    static (PaperTrade Trade, double? Result) ClosedWithIt((PaperTrade Trade, double? Result) one, IReadOnlyList<PaperRow> rows, string? candidate) =>
+        rows.FirstOrDefault(row => row.Account == candidate && row.Ticker == one.Trade.Ticker && row.Bought == one.Trade.ListedOn && ReplacedTrades.Is(row.Ending)) is { Ended: { } closed, Fill: { } fill } own
+            && !(one.Trade.Ended < closed)
+            ? (one.Trade with { Ended = closed, Sale = PaperAccount.SaleOf(fill, own.Stop, closed, own.Result, own.Book, own.Entry), Outcome = ReplacedTrades.Closed }, own.Result)
+            : one;
 
     // The trades walked from the version's first session to the last sale its account made, or to the night while it still holds one, so
     // the account and the fund beside it are counted over the same sessions.

@@ -5,6 +5,7 @@ using EquityBrief.Core.Families;
 using EquityBrief.Core.Judge;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Paper;
+using EquityBrief.Core.Returns;
 using EquityBrief.Core.Time;
 using EquityBrief.Data;
 using EquityBrief.Worker.Dips;
@@ -146,6 +147,76 @@ public partial class FixtureExpectations
         var quality = Assert.Single((await Of(QualityRule.Name, 2)).Trades);
 
         Assert.Equal(("QUAB", OrderThirdDay, true, (string?)null), (quality.Stated.Trade.Ticker, quality.Stated.Trade.Ended, quality.ByItsEnd, quality.Why));
+    }
+
+    // The S&P 500's Breakout replaced on the evening of the 5th, holding BROA from $49.00 with a stop at $47.00 and no plan stored. The
+    // rule's own row of it was closed at the $53.00 of the 7th and the page's list measures the pick still: sold on the 7th, $4.00 made on
+    // each of 204 shares less the $13 a round trip in them costs. Where the list ended it under its stop on the 6th, at $46.00, it
+    // had sold already and keeps that; where the list ended it on the 8th, it was sold by then. An idea that bought the same stock the
+    // same night, closed at $52.00 on the 6th, says nothing of the rule's.
+    [Fact]
+    public async Task ATradeTheListMeasuresPastItsVersionsEndWasSoldAsThatVersionWasReplaced()
+    {
+        using var store = await OlderTradesHeld();
+
+        store.Execute(string.Join("\n",
+            "UPDATE family_trade SET plan = NULL WHERE ticker = 'BROA';",
+            RowOf("forward_return", ("ticker", "BROA"), ("session_date", Day(OrderPickNight)), ("horizon", BreakoutRule.Horizon)),
+            RowOf(
+                "trade_fill",
+                ("source", "forward_return"), ("index_code", "GSPC"), ("owner", BreakoutRule.Horizon), ("ticker", "BROA"), ("session_date", Day(OrderPickNight)), ("filled_on", Day(OrderReadDay)), ("fill", "49"),
+                ("filled_at", "2027-01-06T00:00:00Z")),
+            RowOf(
+                "family_trade",
+                ("candidate", "an idea on the S&P 500"), ("ticker", "BROA"), ("session_date", Day(OrderPickNight)), ("family", BreakoutRule.Name), ("place", 0), ("entry", "50.00"), ("stop", "47.00"), ("cap", 63),
+                ("risk_moves", 1.5), ("ended_on", Day(OrderReadDay))),
+            RowOf(
+                "trade_fill",
+                ("source", "family_trade"), ("index_code", "GSPC"), ("owner", "an idea on the S&P 500"), ("ticker", "BROA"), ("session_date", Day(OrderPickNight)), ("filled_on", Day(OrderReadDay)), ("fill", "49"),
+                ("sold_on", Day(OrderSecondDay)), ("sale", "52"), ("result", 1.0), ("reason", ClosedForIt), ("filled_at", "2027-01-07T00:00:00Z"))));
+        OpenedOnTheSeventh(store);
+        await ClosedOn(store, OrderThirdDay);
+        OpenedAt(store, OrderFourthDay);
+
+        var reads = new PaperReads(store.DatabaseFile);
+
+        void ListEndedIt(DateOnly on, string sale, double made) => store.Execute(string.Join("\n",
+            FormattableString.Invariant($"UPDATE forward_return SET outcome = '{ForwardReturnSeries.Loss}', resolved_on = '{Day(on)}', return_pct = {made}, planned_risk = 6.0 WHERE ticker = 'BROA' AND horizon = '{BreakoutRule.Horizon}';"),
+            $"UPDATE trade_fill SET sold_on = '{Day(on)}', sale = '{sale}' WHERE source = 'forward_return' AND ticker = 'BROA';"));
+
+        async Task<(DateOnly? Ended, decimal? Sale, bool Open, bool ByItsEnd, long Shares, decimal Made, DateOnly Through)> Broa()
+        {
+            var account = await WithNothingLeftOut(async () => await OlderVersions.AccountAsync(
+                reads,
+                OlderVersions.Of(await reads.RegisteredCandidatesAsync(), "GSPC", BreakoutRule.Name, new DateTimeOffset(2027, 1, 9, 12, 0, 0, TimeSpan.Zero)).Single(version => version.Number == 1),
+                OlderStart,
+                OrderFourthDay));
+            var (stated, byItsEnd) = Assert.Single(account.Trades) is var one ? (one.Stated, one.ByItsEnd) : default;
+
+            return (stated.Trade.Ended, stated.Trade.Sale is { } sold ? decimal.Round(sold, 2) : null, stated.Open, byItsEnd, stated.Shares, decimal.Round(account.Statement.Made), account.Through);
+        }
+
+        Assert.Equal((OrderThirdDay, 53m, false, true, 204, 803m, OrderThirdDay), await Broa());
+
+        ListEndedIt(OrderSecondDay, "46", -6.1);
+        Assert.Equal((OrderSecondDay, 46m, false, false, 204, -625m, OrderSecondDay), await Broa());
+
+        ListEndedIt(OrderFourthDay, "45", -8.2);
+        Assert.Equal((OrderThirdDay, 53m, false, true, 204, 803m, OrderThirdDay), await Broa());
+
+        // Closed with its version on another night's pick of the stock, or ended by its own plan, the rule's row moves the list's trade nowhere.
+        var (rule, asTheListEndedIt) = (LiveRuleOf(NewsOrders.Single(order => order.Ticker == "BROA")), (OrderFourthDay, 45m, false, false, 204L, -829m, OrderFourthDay));
+
+        void PickedOn(DateOnly from, DateOnly to) => store.Execute(
+            $"UPDATE family_trade SET session_date = '{Day(to)}' WHERE candidate = '{rule}' AND ticker = 'BROA' AND session_date = '{Day(from)}';\n"
+            + $"UPDATE trade_fill SET session_date = '{Day(to)}' WHERE source = 'family_trade' AND owner = '{rule}' AND ticker = 'BROA' AND session_date = '{Day(from)}';");
+
+        PickedOn(OrderPickNight, OrderReadNight);
+        Assert.Equal(asTheListEndedIt, await Broa());
+
+        PickedOn(OrderReadNight, OrderPickNight);
+        store.Execute($"UPDATE trade_fill SET reason = NULL WHERE source = 'family_trade' AND owner = '{rule}' AND ticker = 'BROA';");
+        Assert.Equal(asTheListEndedIt, await Broa());
     }
 
     // The AI stock picker's fixed 5 on the S&P 500 with three picks of the night of 30 December, each from $100.00. KEPT opened at $100.00
