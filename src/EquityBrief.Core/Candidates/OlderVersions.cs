@@ -1,10 +1,10 @@
-using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Judge;
+using EquityBrief.Core.Paper;
 using EquityBrief.Core.Time;
 
-namespace EquityBrief.Core.Paper;
+namespace EquityBrief.Core.Candidates;
 
 // One version of a strategy on an index that trades no more: its revision as the strategy's pages number it, the last session it ran,
 // the registration its settings are read from, and the version that took its place with what that one changed. The newest version of a
@@ -55,6 +55,9 @@ public static class OlderVersions
 {
     // The AI stock picker's fixed 5 as this page names it among the strategies.
     public const string FixedFive = "fixed-five";
+
+    // The day the operator stopped it.
+    public static DateOnly FixedFiveStoppedOn { get; } = new(2026, 12, 29);
 
     static readonly string[] EveryStrategy = [.. SetupFamilies.PageOrder.Where(strategy => strategy != FundamentalsRule.Name), QualityRule.Name, ImprovingRule.Name];
 
@@ -294,12 +297,13 @@ public static class OlderVersions
     // see: An order its revision placed and never filled is cancelled when the revision is replaced, and every page says so
     static (IReadOnlyList<string> Cancelled, int Never) Unbought(OlderVersion version, IReadOnlyList<PlannedTradeRow> planned, IReadOnlyList<PaperRow> rows, Func<string?, string, DateOnly, bool> its)
     {
-        bool AtTheStop(DateOnly last) => version.ClosedAt is { } closed && last >= closed;
+        // One that buys at the next open counts no session of its window and waits for that one.
+        bool AtTheStop(PlannedTradeRow row) => version.ClosedAt is { } closed && PlannedTrades.LastDay(row.Listed, Math.Max(1, row.Order.Window)) >= closed;
 
         (string Ticker, DateOnly Listed, bool Cancelled)[] orders =
         [
             .. planned.Where(row => row.Fill is null && its(row.Owner, row.Ticker, row.Listed) && !row.Order.PlacesNoPrice())
-                .Select(row => (row.Ticker, row.Listed, PlanOrderWords.IsReplaced(row.Why) || AtTheStop(PlannedTrades.LastDay(row.Listed, row.Order.Window)))),
+                .Select(row => (row.Ticker, row.Listed, PlanOrderWords.IsReplaced(row.Why) || AtTheStop(row))),
             .. rows.Where(row => row.Fill is null && its(row.Account, row.Ticker, row.Bought)).Select(row => (row.Ticker, row.Bought, PlanOrderWords.IsReplaced(row.Unfilled))),
         ];
         var each = orders.GroupBy(order => (order.Ticker, order.Listed)).Select(group => (group.Key.Ticker, Cancelled: group.Any(order => order.Cancelled))).ToArray();
@@ -321,7 +325,7 @@ public static class OlderVersions
         }
 
         var from = walked.Picks.Min(pick => pick.Night);
-        var version = new OlderVersion(FixedFive, index, 1, from, ImprovingRule.SessionBefore(StoppedFixedFive.ClosesOn), null) { Stopped = StoppedFixedFive.StoppedOn, ClosedAt = StoppedFixedFive.ClosesOn };
+        var version = new OlderVersion(FixedFive, index, 1, from, ImprovingRule.SessionBefore(StoppedFixedFive.ClosesOn), null) { Stopped = FixedFiveStoppedOn, ClosedAt = StoppedFixedFive.ClosesOn };
         string[] tickers = [.. walked.Walk.Trades.Select(one => one.Trade.Ticker).Distinct(StringComparer.Ordinal)];
         var closes = await reads.ClosesAsync(tickers, from);
         var fund = await reads.FundClosesAsync(PaperBooks.Fund(index), from);

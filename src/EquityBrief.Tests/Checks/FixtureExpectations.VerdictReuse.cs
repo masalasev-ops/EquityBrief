@@ -78,7 +78,7 @@ public partial class FixtureExpectations
         [
             .. new[] { "pullback", "breakout" }.SelectMany(family =>
             {
-                var head = new PaperAccountView("live-" + family, family, PaperAccountView.Live, family, "the live rule", Core.Loop.RuleVerdict.NotTested, null, "risks", [], null, 0, 0, null, null);
+                var head = new PaperAccountView("live-" + family, family, PaperAccountView.Live, family, "the live rule", Core.Loop.RuleVerdict.NotTested, null, "risks", [], null, 0, 0, null, null) { Revisions = [new RevisionView(1, Day("2026-10-01"), null, null)] };
                 var page = new PaperPageView([head], [], [], new PaperNotBought([]), [], null) { Sums = sums };
 
                 return new[] { MarkRenderer.HistoryCard(page, head), MarkRenderer.AccountCard(page, head), MarkRenderer.YearsCard(page, head), MarkRenderer.SourcesCard(page, head) };

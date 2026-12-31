@@ -176,7 +176,7 @@ public sealed partial class MarkRenderer
 
         if (older is not null && head.Revisions.Count > 1)
         {
-            html.Append($"<p class=\"sh-line\">The versions before it are on <a href=\"{Escaped(older)}\">{App.SinglePageApp.OlderEntry}</a>.</p>");
+            html.Append($"<p class=\"sh-line\">The revisions before it are on <a href=\"{Escaped(older)}\">{App.SinglePageApp.OlderEntry}</a>.</p>");
         }
 
         return html.Append(FormattableString.Invariant($"<p class=\"plan-foot\">{Escaped(HistoryFoot)}</p>")).ToString();

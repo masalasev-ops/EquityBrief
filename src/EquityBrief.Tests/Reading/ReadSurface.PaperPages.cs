@@ -86,7 +86,7 @@ public partial class ReadSurface
         // The menu names the four, each opening its own.
         var shell = new SinglePageApp().Shell("EquityBrief");
 
-        Assert.Contains("data-group=\"paper\"><button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">Paper trading</button><div class=\"m-drop\"><a href=\"#/paper/orders\" data-view=\"paper-orders\">Orders</a><a href=\"#/paper/changed\" data-view=\"paper-changed\">What changed since yesterday</a><a href=\"#/paper/accounts\" data-view=\"paper-accounts\">Accounts</a><a href=\"#/paper/closed\" data-view=\"paper-closed\">Closed trades</a><a href=\"#/paper/rule/pullback\" data-view=\"paper-rule\">Rules</a><a href=\"#/paper/worth\" data-view=\"paper-worth\">Is each strategy worth running?</a><a href=\"#/paper/mine\" data-view=\"paper-mine\">Your trades</a><a href=\"#/paper/accounts?at=account-size\" data-view=\"paper-size\">Account size and risk</a></div>", shell, StringComparison.Ordinal);
+        Assert.Contains("data-group=\"paper\"><button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">Paper trading</button><div class=\"m-drop\"><a href=\"#/paper/orders\" data-view=\"paper-orders\">Orders</a><a href=\"#/paper/changed\" data-view=\"paper-changed\">What changed since yesterday</a><a href=\"#/paper/accounts\" data-view=\"paper-accounts\">Accounts</a><a href=\"#/paper/closed\" data-view=\"paper-closed\">Closed trades</a><a href=\"#/paper/rule/pullback\" data-view=\"paper-rule\">Rules</a><a href=\"#/paper/worth\" data-view=\"paper-worth\">Is each strategy worth running?</a><a href=\"#/paper/mine\" data-view=\"paper-mine\">Your trades</a><a href=\"#/paper/accounts?at=account-size\" data-view=\"paper-size\">Account size and risk</a><a href=\"#/paper/older\" data-view=\"paper-older\">Older versions</a></div>", shell, StringComparison.Ordinal);
     }
 
     // Each address the one page answered opens the page that holds what it named, in the shell's script and in the
@@ -408,7 +408,11 @@ public partial class ReadSurface
         var accounts = Drawn(SinglePageApp.AccountsPartName, new PaperLink("500"));
 
         Assert.Contains("<span class=\"row-note\">revision 2, since <span data-same=\"GSPC improving since\">16 Nov</span> · <span data-same=\"GSPC improving open\"><span data-count-of=\"statement-open-list-improving\" data-count=\"12\">12 open</span></span>, <span data-same=\"GSPC improving closed\"><span data-count-of=\"statement-closed-list-improving\" data-count=\"12\" data-count-at=\"#/paper/closed?universe=500\">12 closed</span></span></span>", accounts, StringComparison.Ordinal);
-        Assert.DoesNotContain("earlier", accounts, StringComparison.OrdinalIgnoreCase);
+        // No row, sum or list names an earlier one; the fold saying how the page is read says what became of them.
+        var (tables, guide) = (accounts[..accounts.IndexOf("How to read these accounts", StringComparison.Ordinal)], accounts[accounts.IndexOf("How to read these accounts", StringComparison.Ordinal)..]);
+
+        Assert.Contains(SinglePageApp.RevisionsWhat, guide, StringComparison.Ordinal);
+        Assert.DoesNotContain("earlier", tables, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("revision 1,", accounts[..accounts.IndexOf("data-family=\"drift\"", StringComparison.Ordinal)], StringComparison.OrdinalIgnoreCase);
         Assert.Matches($"data-statement=\"{Regex.Escape(EquityBrief.Core.Families.ImprovingRule.Label)}, revision 2\".*?data-closed-result=\"240.00\".*?data-open-result=\"120.00\".*?data-now=\"100360.00\".*?data-cash=\"99040.00\".*?data-in-open=\"1320.00\"", accounts);
         Assert.Contains("<span class=\"row-note\" data-quiet>No pick since 1 Dec: its market check let it buy on 1 of 2 nights, and no stock met the rest of its rule.</span>", accounts, StringComparison.Ordinal);
@@ -427,7 +431,9 @@ public partial class ReadSurface
         // Each count names what it covers: Accounts its 12, and the rule's page its 12 under revision 2.
         Assert.Contains("data-count=\"12\" data-count-shown=\"12\">Showing 12 of 12 open trades</p>", accounts, StringComparison.Ordinal);
         Assert.Contains("12 open under revision 2", CountMarks.Off(rule), StringComparison.Ordinal);
-        Assert.DoesNotContain("revision 1", Words(rule), StringComparison.OrdinalIgnoreCase);
+        // It names the revision before the running one once, in the line saying when that one ran.
+        Assert.Contains("Before it: revision 1, from 1 Oct", Words(rule), StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(Words(rule), "revision 1", RegexOptions.IgnoreCase));
 
         // An address naming the first revision draws the strategy's page as it stands: the running revision's trades and no other's.
         Assert.Equal(Drawn(SinglePageApp.RulePartName, new PaperLink("500", Rule: "improving")), Drawn(SinglePageApp.RulePartName, new PaperLink("500", Rule: "improving") { Pick = "revision-1" }));

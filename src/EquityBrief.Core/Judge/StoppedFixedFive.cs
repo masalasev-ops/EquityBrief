@@ -12,9 +12,6 @@ namespace EquityBrief.Core.Judge;
 // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
 public static class StoppedFixedFive
 {
-    // The day the operator stopped it.
-    public static DateOnly StoppedOn { get; } = new(2026, 12, 29);
-
     // The session it closed at the open of.
     public static DateOnly ClosesOn { get; } = new(2027, 1, 4);
 

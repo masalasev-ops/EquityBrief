@@ -1,3 +1,4 @@
+using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Paper;
 
 namespace EquityBrief.Web.Marks;

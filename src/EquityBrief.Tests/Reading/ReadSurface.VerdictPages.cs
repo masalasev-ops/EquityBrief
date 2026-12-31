@@ -186,7 +186,7 @@ public partial class ReadSurface
 
         // None of the register's words and nothing of the first revision: only the way to the page that draws it.
         Assert.All(new[] { FirstWhy, SecondWhy, "21.5", "two typical moves under", "1 Oct", "13 Nov" }, said => Assert.DoesNotContain(said, history, StringComparison.Ordinal));
-        Assert.Contains($"<p class=\"sh-line\">The versions before it are on <a href=\"{Older}\">Older versions</a>.</p>", history, StringComparison.Ordinal);
+        Assert.Contains($"<p class=\"sh-line\">The revisions before it are on <a href=\"{Older}\">Older versions</a>.</p>", history, StringComparison.Ordinal);
         Assert.DoesNotContain("Older versions", MarkRenderer.HistoryCard(page, improving with { Revisions = [improving.Revisions[1]] }, Older), StringComparison.Ordinal);
         static string RunningRow(string card) => Words(Regex.Match(card, "data-running-revision=\"2\">.*?<tbody>(?<row>.*?)</tbody>", RegexOptions.Singleline).Groups["row"].Value).Trim();
 

@@ -200,15 +200,15 @@ public partial class FixtureExpectations
             {
                 var line = PlainChanges.Of(lineage[0].Evaluator, after, revisions);
 
-                Assert.True(line is not null, $"{lineage[0].Evaluator} from {after.From:yyyy-MM-dd} says nothing of what it changed");
+                Assert.True(line is not null, FormattableString.Invariant($"{lineage[0].Evaluator} from {after.From:yyyy-MM-dd} says nothing of what it changed"));
 
                 foreach (var (words, ran) in new[] { (line.Before, RanBy(before)), (line.After, RanBy(after)) })
                 {
                     checkedFigures += FiguresIn(words).Length;
-                    Assert.All(FiguresIn(words), figure => Assert.True(ran.Contains(figure), $"{line.Evaluator} from {line.From:yyyy-MM-dd} says {figure}, which its version did not run by: {words}"));
+                    Assert.All(FiguresIn(words), figure => Assert.True(ran.Contains(figure), FormattableString.Invariant($"{line.Evaluator} from {line.From:yyyy-MM-dd} says {figure}, which its version did not run by: {words}")));
                 }
 
-                Assert.All(FiguresIn(line.Why), figure => Assert.True(figure is 2018 or 2019, $"{line.Evaluator} from {line.From:yyyy-MM-dd} says {figure} of why it changed"));
+                Assert.All(FiguresIn(line.Why), figure => Assert.True(figure is 2018 or 2019, FormattableString.Invariant($"{line.Evaluator} from {line.From:yyyy-MM-dd} says {figure} of why it changed")));
             }
         }
 
