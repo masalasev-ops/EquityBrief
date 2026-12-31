@@ -10,7 +10,7 @@ namespace EquityBrief.Web.App;
 public sealed partial class SinglePageApp
 {
     // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
-    public const string RevisionsWhat = "A rule changes only through a new revision, and each revision's account starts again from the day it started running. Every trade, total and result on these pages is of the revisions running now. What an earlier one bought is kept and counts in none of them. A variant is a copy of the running revision with one thing changed, traded on paper beside it.";
+    public const string RevisionsWhat = "A rule changes only through a new revision, and each revision's account starts again from the day it started running. Every trade, total and result on these pages is of the revisions running now. What an earlier one bought is kept and counts in none of them. A variant is a copy of the running revision with something changed, traded on paper beside it.";
 
     static string VariantsSaid(IReadOnlyList<PaperAccountView> accounts, PaperAccountView head, string name)
     {
@@ -18,7 +18,7 @@ public sealed partial class SinglePageApp
 
         return count == 0
             ? Invariant($"{MarkRenderer.FamilyName(head.Family)} has no variant of {name.ToLowerInvariant()} trading on paper.")
-            : Invariant($"{count} {(count == 1 ? "variant" : "variants")} of {name.ToLowerInvariant()} {(count == 1 ? "trades" : "trade")} on paper, each with one thing changed.");
+            : Invariant($"{count} {(count == 1 ? "variant" : "variants")} of {name.ToLowerInvariant()} {(count == 1 ? "trades" : "trade")} on paper, each with something changed.");
     }
 
     // Accounts: the account each rule trades a copy of with the form behind its press; the line of every running revision
@@ -133,7 +133,7 @@ public sealed partial class SinglePageApp
             region.Append(Invariant($"<p class=\"rule-back\"><a href=\"{Escaped((drawnLink with { Pick = null, Tab = null, Page = 1 }).Href)}\">Back to {Escaped(family)}, {Escaped(chosen.Revision?.Tag is { } tag ? Uncapitalised(tag) : "its starting settings")}</a></p>"));
             region.Append(Cards.Computed(
                 family,
-                MarkRenderer.CardSummary(Invariant($"A copy of {(chosen.Revision?.Name ?? "the rule").ToLowerInvariant()} with one thing changed, traded on paper beside it and never as picks.")) + marks.VariantCard(page, chosen, pickedVariant, drawnLink),
+                MarkRenderer.CardSummary(Invariant($"A copy of {(chosen.Revision?.Name ?? "the rule").ToLowerInvariant()} with something changed, traded on paper beside it and never as picks.")) + marks.VariantCard(page, chosen, pickedVariant, drawnLink),
                 title: family + ", variant: " + Uncapitalised(MarkRenderer.VariantName(pickedVariant)),
                 stamp: Cards.Night(night),
                 region: "paper-revision"));

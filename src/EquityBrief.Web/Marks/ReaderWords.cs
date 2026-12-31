@@ -18,7 +18,7 @@ public static class ReaderWords
         ("stretch", "quiet nights"),
         ("mark", "the usual longest quiet run"),
         ("provisional", "not yet tested"),
-        ("version", "a revision of a rule, or a variant named by its one change"),
+        ("version", "a revision of a rule, or a variant named by what it changes"),
         ("live setup", "the revision running now"),
         ("risks", "per $1 risked"),
         ("reward to risk", "risk $1 to make $n"),

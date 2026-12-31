@@ -270,9 +270,9 @@ public static class OrderChanges
     // see: The picker's paper version skipping the stocks it holds is named for what it does wherever a page or a message names it
     public static string RuleOf(string who)
     {
-        if (Judge.PickerNames.Skips(who))
+        if (Judge.PickerNames.Tested(who) is { } test)
         {
-            return Judge.PickerNames.Skipping;
+            return test;
         }
 
         var rule = who.EndsWith(PaperOnly, StringComparison.Ordinal) ? who[..^PaperOnly.Length] : who;

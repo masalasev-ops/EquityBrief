@@ -775,7 +775,7 @@ public sealed partial class MarkRenderer
         ("Running", "The revision whose settings were chosen from years of history and fixed; its record counts only the nights from the day it started running."),
         ("Not yet tested", "Running on starting settings while its history test is done. Its picks count toward nothing yet."),
         ("Revision", "A rule changes only through a new revision, numbered, one running at a time, each with the dates it ran."),
-        ("Variant", "The revision running now with one thing changed, traded on paper beside it so the two can be compared fairly. A variant is never tonight's pick."),
+        ("Variant", "The revision running now with something changed, traded on paper beside it so the two can be compared fairly. A variant is never tonight's pick."),
         ("One stock, one trade", night < RuleFreeze.From
             ? "A stock already bought on an earlier night is not bought again until that trade ends, across every setup on every index."
             : "Each strategy buys into an account of its own"

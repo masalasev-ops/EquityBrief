@@ -232,7 +232,12 @@ public sealed record PaperPageView(
 // From 21.20 a variant registered after the newest night, which no night has read yet: its family, its number and what it
 // changes as its card will number it, the day it was registered and the night that first reads it, none where the closure
 // table cannot place one.
-public sealed record PaperComingView(string Family, string Short, string? Changes, string Words, DateOnly Registered, DateOnly? FirstNight);
+public sealed record PaperComingView(string Family, string Short, string? Changes, string Words, DateOnly Registered, DateOnly? FirstNight)
+{
+    // What it does beside its rule, in the words its page and its row will carry once a night has read it.
+    // see: Everything running lists each test as what its rule does and what the test does instead
+    public EquityBrief.Core.Paper.TestLine? Line { get; init; }
+}
 
 // From the 21.11 correction of 2026-11-07 the live setups' accounts, averaged, as its page draws it: its walk, the day it
 // counts from, the day the first live account began, the trades it holds open and has closed, how many accounts it averages,

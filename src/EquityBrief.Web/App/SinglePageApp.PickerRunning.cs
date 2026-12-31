@@ -12,11 +12,10 @@ public sealed partial class SinglePageApp
 {
     public static string NumberedVersion(int number) => string.Create(CultureInfo.InvariantCulture, $"Version {number}");
 
-    // A version on paper is named as its tab of the order changes names it, its number counted apart from the running version's.
+    // A version on paper is named as its tab of the order changes names it, by what it tests.
     // see: Each of the picker's accounts says what it is there for, the running version since when and each other what it tests on paper
     // see: The picker's paper version skipping the stocks it holds is named for what it does wherever a page or a message names it
-    public static string PaperVersionName(int made, string indexName) =>
-        PickerNames.Skips(indexName, made) ? PickerNames.Skipping : PickerNames.OnPaper(made);
+    public static string PaperVersionName(int made, string indexName) => PickerNames.OnPaper(indexName, made);
 
     // A version the running one took the place of, by its number and the running one's.
     public static string ReplacedName(JudgeView view, int number) => PickerNames.Replaced(number, view.Record?.Number);
@@ -54,7 +53,7 @@ public sealed partial class SinglePageApp
         foreach (var paper in view.OnPaper)
         {
             rows.Add((
-                string.Create(CultureInfo.InvariantCulture, $"paper-{paper.Made}"),
+                PaperKey(paper.Made),
                 PaperVersionName(paper.Made, chosen.Name),
                 paper.How,
                 paper.Account is { } account ? PaperAccountWords(account) : string.Create(CultureInfo.InvariantCulture, $"Made on {paper.MadeOn:d MMM}; it has not run a night yet.")));
@@ -95,7 +94,7 @@ public sealed partial class SinglePageApp
         var open = version.Picks.Count(pick => pick.Held is { Skipped: null, Ended: null });
         var closed = version.Picks.Count(pick => pick.Held is { Skipped: null, Ended: not null });
 
-        return string.Create(CultureInfo.InvariantCulture, $"Its own account: {(change == 0.0 ? 0.0 : change):0.0}% since {Open(version.First):ddd d MMM}, <span data-record-count>{open} open, {closed} closed</span>.");
+        return string.Create(CultureInfo.InvariantCulture, $"Its own account: {(change == 0.0 ? 0.0 : change):0.0}% since {version.First:ddd d MMM}, <span data-record-count>{open} open, {closed} closed</span>.");
     }
 
     // The line an account's page carries where the account was walked again without a pick it never bought.

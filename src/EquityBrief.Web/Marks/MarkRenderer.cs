@@ -678,7 +678,7 @@ public sealed record ComparisonView(
 // see: Candidate conditions are registered before they are scored, and a candidate's picks are shown on the Run page while its outcomes wait for a look
 public sealed record VersionLine(string Candidate, string Slug, string Changes, int Picks, double? Shared, int Blocks, int Floor, bool Live)
 {
-    // A variant's one change as a sentence, which the page names it by; none where its settings are not read.
+    // The name every page gives the variant; none where its settings are not read.
     public string? Name { get; init; }
 }
 

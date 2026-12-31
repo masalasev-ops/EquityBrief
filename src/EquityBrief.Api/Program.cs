@@ -267,7 +267,7 @@ app.Use(async (context, next) =>
         }
 
         // see: The picker's paper version skipping the stocks it holds is named for what it does wherever a page or a message names it
-        using var skipping = EquityBrief.Core.Judge.PickerNames.Use(await read.SkippingVersionsAsync());
+        using var tests = EquityBrief.Core.Judge.PickerNames.Use(await read.PickerTestsAsync());
 
         await next();
 
@@ -302,7 +302,7 @@ async Task<PageCache.Drawing> DrawAsync(RouteEndpoint endpoint, string path, Que
     using var once = ReadApi.OneDrawing();
     using var scope = app.Services.CreateScope();
     using var leftOut = scope.ServiceProvider.GetRequiredService<ReadApi>().LeavingOut();
-    using var skipping = EquityBrief.Core.Judge.PickerNames.Use(await scope.ServiceProvider.GetRequiredService<ReadApi>().SkippingVersionsAsync());
+    using var tests = EquityBrief.Core.Judge.PickerNames.Use(await scope.ServiceProvider.GetRequiredService<ReadApi>().PickerTestsAsync());
     using var body = new MemoryStream();
     var drawn = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
 
@@ -5404,6 +5404,18 @@ app.MapGet(SinglePageApp.SharedScreen, async (HttpRequest request, ReadApi read,
         "text/html; charset=utf-8");
 });
 
+// What runs on paper now: a strategy or the AI stock picker with its tests on an index, the shared accounts, or the tests waiting.
+// see: Everything running lists each test as what its rule does and what the test does instead
+app.MapGet(SinglePageApp.RunningScreen, async (HttpRequest request, ReadApi read, StoreLocation store) =>
+{
+    var within = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
+    var (night, settings) = (await read.NewestNightAsync(), StatusSettings());
+    var view = await read.EverythingRunningAsync(request.Query[SinglePageApp.OlderOfKey].FirstOrDefault(), night, settings, index => JudgeViewAsync(read, store, index, withRules: false), yours: !copying);
+    var selector = night is { } counted ? Cards.Universe(within, await read.MembersByIndexAsync(counted), SinglePageApp.RunningIndexRoute(view.Picked)) : string.Empty;
+
+    return Results.Content(SinglePageApp.RunningRegion(view, within, settings.Size, selector), "text/html; charset=utf-8");
+});
+
 // One older version of a strategy, or an account the operator stopped, drawn once a strategy, an index and a version are picked.
 // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
 app.MapGet(SinglePageApp.OlderScreen, async (HttpRequest request, ReadApi read) =>
@@ -6814,7 +6826,8 @@ if (copyServer is not null && sweeping)
             nightsPages: SiteSweep.NightsPages(main),
             indexOf: async (ticker, on) => await read.IndexOfAsync(ticker, on is { } asked ? await read.NewestNightAsync(asked) ?? asked : swept),
             rules: RunningRule.Of(await read.RegisteredCandidatesAsync(), swept),
-            older: SiteSweep.OlderRule.Of(await read.RegisteredCandidatesAsync(), clock.UtcNow));
+            older: SiteSweep.OlderRule.Of(await read.RegisteredCandidatesAsync(), clock.UtcNow),
+            onPaper: await read.RunningHeldAsync(swept));
 
         // Each main screen past the limit as first drawn, Run and the Homes aside and each night's page opened by its date, drawn
         // again once nothing else runs and held to the limit by that drawing, as every other page is by its second answer.

@@ -120,6 +120,11 @@ public sealed record JudgeVersionView(int Number, DateOnly First, DateOnly Last,
     // Whether it is the early account that picked from every index's stocks at once, which is drawn by its name and by no number.
     public bool Across { get; init; }
 
+    // Whether it is a test on paper beside the running version, whose page names it by what it tests, so its number would name
+    // another version there.
+    // see: Everything running lists each test as what its rule does and what the test does instead
+    public bool OnTest { get; init; }
+
     // From 24.54 the prompt version its picks were made under, which the one read of each order's state names its account by.
     public string? Prompt { get; init; }
 
@@ -222,7 +227,12 @@ public sealed record JudgeTile(string Index, double? Return, int Open, int Close
 
 // One version trading on paper beside the index's running one: its number, how it differs, the day it was made and its account,
 // none before its first night.
-public sealed record JudgePaperVersion(int Made, string How, DateOnly MadeOn, JudgeVersionView? Account);
+public sealed record JudgePaperVersion(int Made, string How, DateOnly MadeOn, JudgeVersionView? Account)
+{
+    // What it is called and what it does beside the running version, as every test is told.
+    // see: Everything running lists each test as what its rule does and what the test does instead
+    public Core.Paper.TestLine Line { get; init; } = Core.Judge.PickerTests.PastCases;
+}
 
 // One account's line on the chart: its name and its value on each session.
 public sealed record JudgeLineView(string Name, IReadOnlyList<(DateOnly Session, decimal Value)> Values);
@@ -677,7 +687,7 @@ public sealed partial class SinglePageApp
         var open = version.Picks.Count(pick => pick.Held is { Skipped: null, Ended: null });
         var closed = version.Picks.Count(pick => pick.Held is { Skipped: null, Ended: not null });
 
-        return string.Create(CultureInfo.InvariantCulture, $"Its own account: {change:0.0}% since {Open(version.First):ddd d MMM}, ")
+        return string.Create(CultureInfo.InvariantCulture, $"Its own account: {change:0.0}% since {version.First:ddd d MMM}, ")
             + CountAt(OpenCounted, open, trades, string.Create(CultureInfo.InvariantCulture, $"{open} open")) + ", "
             + CountAt(ClosedCounted, closed, trades, string.Create(CultureInfo.InvariantCulture, $"{closed} closed")) + ".";
     }
@@ -1212,17 +1222,18 @@ public sealed partial class SinglePageApp
     {
         var account = version.Variant == Core.Judge.PartnerPicks.AccountName ? "the account of " + Core.Paper.StrategyNames.Of(Core.Paper.StrategyNames.Partner)
             : version.Across ? "the account of " + AcrossName
+            : version.OnTest ? "this test's own account"
             : string.Create(CultureInfo.InvariantCulture, $"version {version.Number}'s own account");
 
         static string Day(DateOnly day) => day.ToString("ddd d MMM", CultureInfo.InvariantCulture);
 
         // From the operator's order of 2026-11-24, item 12, a pick waiting to buy says how it buys in the approved words: within
-        // its range from the range's first night, at the open before it.
+        // its range from the range's first night, at the open before it. The heading its cards stand under names the account.
         // see: Every picker version buys within the approved range from the night of 2026-11-24, the picks of earlier nights bought at the open as they were
         return pick.Held switch
         {
-            null when pick.Range is { } range => string.Join(' ', Core.Loop.BuyRanges.PlanLines(range)) + $" In {account}.",
-            null => $"{BeforeRangeLine} In {account}.",
+            null when pick.Range is { } range => string.Join(' ', Core.Loop.BuyRanges.PlanLines(range)),
+            null => BeforeRangeLine,
             { Skipped: Core.Cards.PaperAccount.UnderTheCash } => Core.Judge.PickerAccounts.NoCash,
             { Skipped: Core.Cards.PaperAccount.HeldAlready } => Core.Judge.PickerAccounts.HeldAlreadyWords,
             { Skipped: { } why } => $"Not bought in {account}: {why}.",

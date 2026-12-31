@@ -20769,3 +20769,47 @@ Verified:   with the entry beneath this, `tools/ci.ps1` green and `tools/verify-
             entries.
 Carried:    - to the night of 4 January: Statistics only's four sales on the S&P 600, read off its page and the night's check.
             - to 28.7b: a revision's own words on what it changed, which nothing draws, still worked with it.
+
+### 28.5b - One page lists every test running beside its rule, each said as what the rule does and what the test does instead   2026-12-31
+
+Queue:      done, 28.0 to 28.5 with their corrections; in progress, this; next, 28.7a and 28.6, each at its mockup.
+Ordered:    by the operator on 2026-12-31, word for word in `prompts/2026-12-31-28.5b-everything-running-order.md`; their drawing is
+            `prompts/everything-running-mockup.html`.
+Built:      - *Everything running*, a page in Paper trading's menu. It says how many accounts and tests run on paper and how many tests
+              wait, and shows one strategy at a time and one index at a time inside it, the index always the top menu's.
+            - *each test in plain words:* its name, what the rule does, what the test does instead, what that moves, since when, what it
+              made, and that against its rule over the days both have run. One that changes more than one thing says so. Code writes the
+              words from the settings the two are registered with, so a new, a changed or a stopped test moves the page by itself.
+            - *one name:* a strategy's own page, its card, Accounts, the orders, the chart, a stock's page, Run, the fill checks and the
+              phone messages call a test by the same name. The AI stock picker's versions on paper are named for what they test.
+            - the tests that wait for a place are told the same way.
+Approved:   its pictures, by the operator on 2026-12-31, with two corrections, word for word in
+            `prompts/2026-12-31-28.5b-28.5c-28.7a-operators-answers.md`. Both are in this entry's tree.
+            - *the day a test began* is the day its present account did, where it had been the day the test was entered: all seven of
+              Strong earnings on the S&P 600 count from 28 December, as their own page says. The AI stock picker's tests had the same
+              fault, a day after the one their own trades page gives, and its own page's line of each did too.
+            - *a sentence under the table* on what a later start does to a gap. With the days put right, 38 of the strategies' 117 tests
+              began after their rule and the other 79 on the same day, so "Most tests began after their rule" is drawn where most of a
+              table's did, their number stands in its place where fewer did, and it is left out where none did.
+Checks:     the sweep of every page counts the tests in the store by a reading of its own and fails where a total, a list, a box or a row
+            of the page differs; it reads each line of what a rule does and fails where the settings that rule runs with say otherwise;
+            and, once every page is drawn, it fails where a test's day is not the one on the test's own page.
+Moved:      no pinned file of a live rule changed. The sums' own fingerprint moved with the correction above, `c1861783587f5c42` to
+            `8aa2cc9caf3c4ca7`.
+Guide:      a part of its own, and a variant told as what it changes in place of "exactly one thing".
+Found:      in the drawing, two tests' lines said a stop moved that no sale uses, and one said a closer stop it does not have. The page says
+            what the stored settings do. The sweep of every page over the store's copy, 5,183 pages, reached the pages of the picker's
+            tests on the S&P 600 for the first time and found their waiting picks each ending in the same words, naming the test by a
+            number: the words are gone, and a bought pick says it is in this test's own account.
+Tests:      6,887, 34 more than the correction before it.
+Mutated:    93, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
+            wrong one. 77 turned a test red that stood, 19 of them of the two corrections, and 14 did once checks were written for them.
+            The other two made no difference: what one broke was read twice, and the other asked whether a test began after its rule
+            where having bought before it says so already. The second reading and the question were each taken out.
+Claims:     1,955, one more than before: the page's row.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,887 of 6,887 tests ran with none failed, migrations 0 to
+            231 with none pending, schema version 231, against `data-ci` and never `data`; the phase report 73 tables, 1,955
+            claims, 1,955 passing, none out of scope and none unexamined, 1,973 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - the tests the operator names to stop, each retired in the register on their word and none before it.

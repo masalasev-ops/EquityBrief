@@ -95,6 +95,12 @@ public sealed partial class SinglePageApp
     public static double? MadeSince(IReadOnlyList<(DateOnly Session, decimal Value)> values, DateOnly from) =>
         values.Count == 0 || values[0].Session > from ? null : ReturnFrom(values[^1].Value, values.Last(point => point.Session <= from).Value);
 
+    // What the index's fund made for each dollar over an account's own days, off the line the page draws of it; none where it holds none.
+    public static decimal? FundSince(JudgeView view, IReadOnlyList<(DateOnly Session, decimal Value)> account) =>
+        account.Count > 0 && view.Lines.Count > 3 && view.Lines[3].Values is { Count: > 0 } fund && fund[0].Session <= account[0].Session && fund.Last(point => point.Session <= account[0].Session).Value is var from and > 0m
+            ? (fund[^1].Value / from) - 1m
+            : null;
+
     // Every account over the same days: from the chosen account's first night, and for the picker's own from the night Statistics only
     // began as well, one not running by then saying so.
     static string Alternatives(JudgeView view, TradesAccount account)

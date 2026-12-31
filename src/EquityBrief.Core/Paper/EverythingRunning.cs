@@ -1,0 +1,163 @@
+using EquityBrief.Core.Candidates;
+using EquityBrief.Core.Cards;
+using EquityBrief.Core.Families;
+using EquityBrief.Core.Loop;
+
+namespace EquityBrief.Core.Paper;
+
+// One test as the page of everything running draws it: its account's key, what it is told in, the day its present account began, what
+// that account made and what that is beside its rule's over the days both ran. A test that has walked no session yet has neither figure.
+// see: Everything running lists each test as what its rule does and what the test does instead
+public sealed record RunningTest(string Key, TestLine Line, DateOnly? Since)
+{
+    public PaperStatement? Account { get; init; }
+
+    public decimal? AgainstItsRule { get; init; }
+
+    // Whether its rule's account held or had traded something before this one began, so the two did not start alike.
+    public bool AfterItsRule { get; init; }
+}
+
+// A rule on one index: the version it runs and since when, its account, and its tests. A version that starts after the night drawn has
+// no account yet.
+public sealed record RuleWithTests(string Index, string? Version, DateOnly? Since, IReadOnlyList<RunningTest> Tests)
+{
+    public PaperStatement? Account { get; init; }
+
+    // What its fund made over the same days: handed in for the AI stock picker, whose pages draw its fund as a line of its own, and off
+    // the account's figure beside its fund for every other; none where the fund's closes were not read.
+    public decimal? Fund { get; init; }
+
+    public decimal? FundMade => Fund ?? (Account is { AccountAgainst: { } apart } account ? account.Made - apart : null);
+}
+
+// A strategy, or the AI stock picker, on each index it runs on.
+public sealed record RunningStrategy(string Strategy, IReadOnlyList<RuleWithTests> Rules)
+{
+    public int Tests => Rules.Sum(rule => rule.Tests.Count);
+}
+
+// A test that waits for a place among its rule's and holds no account, and the session it is followed from.
+public sealed record WaitingTest(string Strategy, string Index, TestLine Line, DateOnly From);
+
+// What runs on paper now, read off the register as it stands and nowhere else, so a test added, changed or stopped is listed so at once.
+// Its money is each account's own, read off the accounts every other page draws.
+// see: Everything running lists each test as what its rule does and what the test does instead
+public static class EverythingRunning
+{
+    // The AI stock picker among the strategies.
+    public const string Picker = "picker";
+
+    // The tests a rule has room for beside itself.
+    public const int Places = CandidateFamily.Maximum - 1;
+
+    // Every strategy running as of an instant with its tests on each index, in the pages' order.
+    public static IReadOnlyList<RunningStrategy> Of(IReadOnlyList<CandidateRow> register, DateTimeOffset at) =>
+    [
+        .. RunningSettings.Of(register, at)
+            .GroupBy(one => one.Strategy, StringComparer.Ordinal)
+            .OrderBy(group => SetupFamilies.OrderOf(group.Key))
+            .Select(group => new RunningStrategy(group.Key, [.. group.Select(one => RuleOf(register, at, one)).OfType<RuleWithTests>()])),
+    ];
+
+    static RuleWithTests? RuleOf(IReadOnlyList<CandidateRow> register, DateTimeOffset at, RunningSetting setting)
+    {
+        var (large, name) = (setting.Index == QualityRule.LargeIndex, OwnStepCandidate.NameOf(setting.Index));
+        CandidateRow[] registrations = [.. RuleRegister.Registrations(setting.Strategy, large, name, register).Where(row => row.RegisteredAt <= at)];
+        var (live, tests) = RuleRegister.LiveAndVariants(RuleRegister.Standing(setting.Strategy, large, name, register, DateOnly.FromDateTime(at.UtcDateTime), at));
+
+        if (live is null)
+        {
+            return null;
+        }
+
+        var version = PaperBooks.RevisionsOf([.. registrations.Where(row => FamilyRecords.IsLive(row.Candidate) && row.RegisteredAt <= live.RegisteredAt)]).LastOrDefault(one => one.From == setting.From);
+        var lines = PaperBooks.LinesOf(setting.Strategy, live, tests, registrations);
+
+        return new RuleWithTests(
+            setting.Index,
+            version is null ? null : FormattableString.Invariant($"Version {version.Number}"),
+            setting.From,
+            [.. tests.Select((row, place) => new RunningTest(RuleRegister.Slug(row.Candidate), lines[place] ?? TestWords.SameAsItsRule, SinceOf(registrations, row)))]);
+    }
+
+    // The first session a test's settings ran.
+    static DateOnly SinceOf(IReadOnlyList<CandidateRow> registrations, CandidateRow row) =>
+        PaperBooks.RevisionsOf([.. registrations.Where(one => one.Candidate == row.Candidate && one.RegisteredAt <= row.RegisteredAt)]).LastOrDefault()?.From ?? PaperBooks.StartOf(row);
+
+    // A rule with what its account and each of its tests' made, off an index's accounts as every other page reads them.
+    // see: Every page gives each strategy the same trades and money and return and comparisons with its fund, and a nightly check names any difference
+    public static RuleWithTests WithAccounts(this RuleWithTests rule, string strategy, PaperWorked worked, AccountSettings settings)
+    {
+        var own = worked.Views.FirstOrDefault(view => view.Head && view.Family == strategy && view.NewFrom is null);
+
+        return rule with
+        {
+            Account = own is null ? null : PaperStatement.OfAccount(own.Walk, settings.Size, worked.Close),
+            Tests =
+            [
+                .. rule.Tests.Select(test => worked.Views.FirstOrDefault(view => view.Standing == PaperAccountView.Variant && view.Key == test.Key) is { } view
+                    ? WithAccount(test with { Since = view.Since ?? test.Since }, view.Walk)
+                    : test),
+            ],
+        };
+
+        RunningTest WithAccount(RunningTest test, PaperWalk? walk) =>
+            walk is { Values.Count: > 0 }
+                ? test with { Account = PaperStatement.Of(walk, settings.Size, worked.Close), AgainstItsRule = Against(walk, own?.Walk, settings.Size), AfterItsRule = BeganAfter(walk, own?.Walk) }
+                : test;
+    }
+
+    // Whether an account began after another that had bought something by then.
+    public static bool BeganAfter(PaperWalk? test, PaperWalk? rule) =>
+        test is { Values: [var (began, _), ..] } && rule is not null && rule.Trades.Any(taken => taken.Skipped is null && taken.Trade.Bought < began);
+
+    // What one account made more than another over the days both ran, each counted from what it was worth as the later of the two began;
+    // none where either has walked no session.
+    public static decimal? Against(PaperWalk? test, PaperWalk? rule, decimal started)
+    {
+        if (test is not { Values.Count: > 0 } || rule is not { Values.Count: > 0 })
+        {
+            return null;
+        }
+
+        var from = test.Values[0].Session > rule.Values[0].Session ? test.Values[0].Session : rule.Values[0].Session;
+
+        decimal Made(PaperWalk walk) =>
+            walk.Values[0].Session < from
+                ? walk.Values[^1].Value - walk.Values.Last(one => one.Session < from).Value
+                : (walk.Held ?? walk.Values[^1].Value) - started;
+
+        return Made(test) - Made(rule);
+    }
+
+    // The tests waiting for a place as of an instant: each entered beside a rule that still runs and not registered since, told beside
+    // that rule as it would be registered, its own moves over the rule's settings.
+    // see: A background variant a full family has no room for is walked each night from its live rule's own orders and registers in the first slot that frees
+    public static IReadOnlyList<WaitingTest> Waiting(IReadOnlyList<(string Rule, IReadOnlyDictionary<string, double> Moves, DateOnly From)> entered, IReadOnlyList<CandidateRow> register, DateTimeOffset at)
+    {
+        var waiting = new List<WaitingTest>();
+
+        foreach (var strategy in RunningSettings.Of(register, at))
+        {
+            var (large, name) = (strategy.Index == QualityRule.LargeIndex, OwnStepCandidate.NameOf(strategy.Index));
+            var live = RuleRegister.LiveAndVariants(RuleRegister.Standing(strategy.Strategy, large, name, register, DateOnly.FromDateTime(at.UtcDateTime), at)).Live;
+
+            foreach (var (_, moves, from) in entered.Where(one => one.Rule == live?.Candidate))
+            {
+                var moved = new Dictionary<string, double>(CandidateEvaluator.Read(live!.Parameters), StringComparer.Ordinal);
+
+                foreach (var (key, value) in moves)
+                {
+                    moved[key] = value;
+                }
+
+                var row = live with { Parameters = CandidateEvaluator.Write(moved) };
+
+                waiting.Add(new WaitingTest(strategy.Strategy, strategy.Index, PaperBooks.LinesOf(strategy.Strategy, live, [row], [live])[0] ?? TestWords.SameAsItsRule, from));
+            }
+        }
+
+        return [.. waiting.OrderBy(one => SetupFamilies.OrderOf(one.Strategy)).ThenBy(one => one.Index switch { QualityRule.LargeIndex => 0, _ => 1 }).ThenBy(one => one.Index, StringComparer.Ordinal).ThenBy(one => one.From)];
+    }
+}

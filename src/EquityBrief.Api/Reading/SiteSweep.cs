@@ -159,7 +159,7 @@ public static partial class SiteSweep
     public static readonly IReadOnlyList<string> IndexScreens =
     [
         SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.ReachedRoute,
-        SinglePageApp.PaperOrdersRoute, SinglePageApp.PaperChangedRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.SharedRoute, SinglePageApp.PaperClosedRoute, SinglePageApp.PaperRuleRoute + SinglePageApp.FirstRule, SinglePageApp.PaperMineRoute, SinglePageApp.OlderRoute,
+        SinglePageApp.PaperOrdersRoute, SinglePageApp.PaperChangedRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.SharedRoute, SinglePageApp.RunningRoute, SinglePageApp.PaperClosedRoute, SinglePageApp.PaperRuleRoute + SinglePageApp.FirstRule, SinglePageApp.PaperMineRoute, SinglePageApp.OlderRoute,
         SinglePageApp.ResearchedRoute, SinglePageApp.UniverseRoute, SinglePageApp.PickerTabRoute, SinglePageApp.PickerTradesRoute, SinglePageApp.PickerChangedRoute, SinglePageApp.PickerNightsRoute, SinglePageApp.PickerLearnsRoute,
     ];
 
@@ -222,7 +222,8 @@ public static partial class SiteSweep
         IReadOnlyList<(string Address, string Index)>? nightsPages = null,
         Func<string, DateOnly?, Task<string?>>? indexOf = null,
         IReadOnlyList<RunningRule>? rules = null,
-        OlderRule? older = null)
+        OlderRule? older = null,
+        RunningHeld? onPaper = null)
     {
         var drawn = new Dictionary<string, Drawn>(StringComparer.Ordinal);
         var order = new List<Drawn>();
@@ -383,7 +384,7 @@ public static partial class SiteSweep
             drawn[address] = page;
             order.Add(page);
 
-            var (onPage, made) = await CheckAsync(page, drawn, statuses, away: false, sums, timed: false, figures, rules, older);
+            var (onPage, made) = await CheckAsync(page, drawn, statuses, away: false, sums, timed: false, figures, rules, older, onPaper);
 
             Found(onPage);
             assertions += made;
@@ -534,6 +535,14 @@ public static partial class SiteSweep
         foreach (var page in order.Where(page => page.Status == 200 && DrawsRecord(page.Html)))
         {
             Found(RecordsAcross(page, drawn).Select(words => Finding(page, SiteSweepResult.Counts, words)));
+            assertions++;
+        }
+
+        // The day each test on the page of everything running began, held to the test's own page once every page is drawn.
+        // see: Everything running lists each test as what its rule does and what the test does instead
+        foreach (var page in order.Where(page => page.Status == 200 && IsRunningPage(page.Html)))
+        {
+            Found(RunningDates(page.Html, drawn).Select(words => Finding(page, SiteSweepResult.States, words)));
             assertions++;
         }
 
@@ -701,7 +710,7 @@ public static partial class SiteSweep
     }
 
     // Each rule held on one page: its answer, its time, its counts, its states and its tokens.
-    public static async Task<(IReadOnlyList<SiteSweepFinding> Found, int Made)> CheckAsync(Drawn page, IReadOnlyDictionary<string, Drawn> drawn, Func<string, Task<OrderStatusBook?>> statuses, bool away = true, Func<string, Task<Web.Marks.VerdictSumsView?>>? sums = null, bool timed = true, Func<IReadOnlyCollection<string>, Task<IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>>>? figures = null, IReadOnlyList<RunningRule>? rules = null, OlderRule? older = null)
+    public static async Task<(IReadOnlyList<SiteSweepFinding> Found, int Made)> CheckAsync(Drawn page, IReadOnlyDictionary<string, Drawn> drawn, Func<string, Task<OrderStatusBook?>> statuses, bool away = true, Func<string, Task<Web.Marks.VerdictSumsView?>>? sums = null, bool timed = true, Func<IReadOnlyCollection<string>, Task<IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>>>? figures = null, IReadOnlyList<RunningRule>? rules = null, OlderRule? older = null, RunningHeld? onPaper = null)
     {
         var found = new List<SiteSweepFinding>();
         var made = 2;
@@ -811,6 +820,23 @@ public static partial class SiteSweep
             }
 
             made++;
+        }
+
+        // see: Everything running lists each test as what its rule does and what the test does instead
+        if (onPaper is not null && IsRunningPage(page.Html))
+        {
+            foreach (var words in RunningCounts(page.Html, onPaper))
+            {
+                Say(SiteSweepResult.Counts, words);
+            }
+
+
+            foreach (var words in RunningStatements(page.Html, onPaper).Distinct(StringComparer.Ordinal))
+            {
+                Say(SiteSweepResult.States, words);
+            }
+
+            made += RunningAssertions + RunningStatementAssertions;
         }
 
         if (IsRulePage(page.Html) && Universes.Offered.FirstOrDefault(one => one.Name == page.Index) is { } ruled)
@@ -1429,6 +1455,7 @@ public static partial class SiteSweep
             SinglePageApp.PickerChangedRoute => "The AI stock picker's what changed since yesterday",
             SinglePageApp.PaperAccountsRoute => "Paper trading's accounts",
             SinglePageApp.SharedRoute => "Paper trading's shared account",
+            SinglePageApp.RunningRoute => "Paper trading's everything running",
             SinglePageApp.OlderRoute => "Paper trading's older versions",
             SinglePageApp.PaperClosedRoute => "Paper trading's closed trades",
             SinglePageApp.PaperMineRoute => "Paper trading's your trades",

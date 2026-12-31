@@ -318,6 +318,10 @@ public static partial class RuleSentences
         return parts;
     }
 
+    // A further reading a setting asks for, by its plain name and the level it stands at.
+    public static string AlsoWords(AlsoRequires also) =>
+        RuleWording.RuleHooks.AlsoRequires(Ledger.ReadingNames.Of(also.Column), also.Above, also.Level)["also requires ".Length..];
+
     // How a plan takes profit, in one clause.
     public static string ProfitClause(PlanCombination plan)
     {

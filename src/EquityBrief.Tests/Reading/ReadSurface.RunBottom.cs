@@ -204,7 +204,7 @@ public partial class ReadSurface
         // one the link names; the shell writes a new choice back to the link.
         Assert.Contains($"<select id=\"compare-version\" data-compare=\"{SinglePageApp.RunRoute}2026-09-16\">", compare, StringComparison.Ordinal);
         Assert.Equal(8, Regex.Matches(compare, "<option ").Count);
-        Assert.Contains($"<option value=\"{RunScreen.Slug(Depth)}\" selected>Needs a dip of 1 to 3 typical daily moves</option>", compare, StringComparison.Ordinal);
+        Assert.Contains($"<option value=\"{RunScreen.Slug(Depth)}\" selected>Smaller dips only</option>", compare, StringComparison.Ordinal);
         Assert.DoesNotContain($"<option value=\"{RunScreen.Slug(SwingFamily.LiveCandidate("1"))}\"", compare, StringComparison.Ordinal);
         Assert.Contains("data-only-live=\"2\" data-both=\"0\" data-only-version=\"0\"", compare, StringComparison.Ordinal);
 
@@ -252,7 +252,7 @@ public partial class ReadSurface
         var nearest = Assert.Single(versions, version => version.Slug == RunScreen.Slug(NearestBands));
 
         Assert.Equal((3, "Places its stop and take-profit at the nearest price bands, the swing plan"), (nearest.Picks, nearest.Changes));
-        Assert.Equal("Places its stop and take-profit at the nearest price bands, the swing plan", nearest.Name);
+        Assert.Equal("Sets its stop and target another way", nearest.Name);
         Assert.Equal(1.0 / 3, nearest.Shared!.Value, 9);
         Assert.Null(Assert.Single(versions, version => version.Slug == RunScreen.Slug(Depth)).Shared);
 

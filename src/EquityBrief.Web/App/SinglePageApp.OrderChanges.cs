@@ -57,7 +57,7 @@ public sealed partial class SinglePageApp
 
         var version = System.Text.RegularExpressions.Regex.Match(name, "^Version (\\d+) of the AI stock picker$");
 
-        name = version.Success ? Core.Judge.PickerNames.OnPaper(int.Parse(version.Groups[1].Value, CultureInfo.InvariantCulture)) : name;
+        name = version.Success ? Core.Judge.PickerNames.OnPaper(null, int.Parse(version.Groups[1].Value, CultureInfo.InvariantCulture)) : name;
 
         return (System.Text.RegularExpressions.Regex.Replace(name.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-'), name, true);
     }
@@ -500,7 +500,7 @@ public sealed partial class SinglePageApp
 
     // A line's row, or for a line written before the tables, its rule and its words.
     static OrderRow RowOf(OrderChange change) =>
-        change.Row is { } row ? Core.Judge.PickerNames.Skips(change.Who) ? row with { Rule = OrderChanges.RuleOf(change.Who) } : row : new OrderRow { Rule = OrderChanges.RuleOf(change.Who), Note = OrderChanges.NoteOf(change.Shown, change.Ticker, change.Who) };
+        change.Row is { } row ? Core.Judge.PickerNames.Tested(change.Who) is not null ? row with { Rule = OrderChanges.RuleOf(change.Who) } : row : new OrderRow { Rule = OrderChanges.RuleOf(change.Who), Note = OrderChanges.NoteOf(change.Shown, change.Ticker, change.Who) };
 
     static string GroupOf(string? tag, string heading, string counting, int count, string? lede, string list) =>
         Invariant($"<div class=\"oc-group\">{(tag is null ? string.Empty : Invariant($"<span class=\"oc-tag{(list == HeldList ? " oc-tag-back" : string.Empty)}\">{Escaped(tag)}</span>"))}<h3>{Escaped(heading)}</h3><span class=\"oc-count\" data-oc-tally{counting}>{count}</span></div>")

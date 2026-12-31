@@ -353,7 +353,7 @@ public sealed class FillCheck(
         bool HeldBack(Watched one) => NewsOf(one) is { Held: true };
 
         // see: The picker's paper version skipping the stocks it holds is named for what it does wherever a page or a message names it
-        using var named = Core.Judge.PickerNames.Use(await accounts.SkippingVersionsAsync());
+        using var named = Core.Judge.PickerNames.Use(await accounts.PickerTestsAsync());
 
         var sent = new List<string?>();
 

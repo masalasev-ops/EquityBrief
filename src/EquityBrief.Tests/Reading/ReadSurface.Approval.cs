@@ -384,7 +384,7 @@ public partial class ReadSurface
 
         Assert.Contains("It stands at a change approved on the Improvement loop: exit: a target at 1.5 times the risk.", large, StringComparison.Ordinal);
         Assert.Contains($"data-variant=\"none\" title=\"{replaced}; exit: a target at 1.5 risks\" selected>The revision running now</option>", picker, StringComparison.Ordinal);
-        Assert.Matches($"data-variant=\"[0-9]+\" title=\"{Regex.Escape(replaced)}\">Variant: sells by its setup's own sale, without the running revision's exit, ", picker);
+        Assert.Matches($"data-variant=\"[0-9]+\" title=\"{Regex.Escape(replaced)}\">Variant: sells by its own stop</option>", picker);
         Assert.Equal(mid, WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400")));
         Assert.Equal(small, WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=600")));
     }

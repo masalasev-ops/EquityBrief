@@ -50,7 +50,7 @@ public static class ReaderText
     // The market's breadth in the reader's words.
     public const string Breadth = "share of stocks above their 200-day average";
 
-    const string NorNumbered = @"(?! \d+(?:['’]s fixed| of the AI| \(paper only\)|, kept on paper|, replaced by version|, running since|, (?:across )?all 1,500)| skipping stocks|, version 1, across)";
+    const string NorNumbered = @"(?! \d+(?:['’]s fixed| of the AI| \(paper only\)|, kept on paper|, replaced by version|, running since|, (?:across )?all 1,500)| that (?:skips|reads|starts from)|, version 1, across)";
 
     // Where an order is held back by the news, which every page says in those words.
     // see: An order buys only on a morning its news and filings and next results were read and nothing stops it

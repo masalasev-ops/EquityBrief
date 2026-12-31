@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using EquityBrief.Core.Candidates;
+using EquityBrief.Core.Families;
 using EquityBrief.Core.Filter;
 using EquityBrief.Core.Providers;
 using EquityBrief.Core.Research;
@@ -1862,7 +1863,15 @@ public static partial class RunScreen
             .Where(row => row.Retires is null)
             .GroupBy(row => row.Candidate, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.OrderBy(row => row.RegisteredAt).Last(), StringComparer.Ordinal);
-        var liveChips = live is not null && newest.TryGetValue(live.Candidate, out var liveRow) ? RuleRegister.ChipsOf(liveRow) : [];
+        var liveRow = live is null ? null : newest.GetValueOrDefault(live.Candidate);
+        var liveChips = liveRow is null ? [] : RuleRegister.ChipsOf(liveRow);
+
+        // Each variant by the name every page gives it.
+        // see: Everything running lists each test as what its rule does and what the test does instead
+        CandidateRow[] beside = liveRow is null ? [] : [.. standing.Where(candidate => !candidate.Live).Select(candidate => newest.GetValueOrDefault(candidate.Candidate)).OfType<CandidateRow>()];
+        var names = beside
+            .Zip(PaperBooks.VariantNames(SetupFamilies.Pullback, liveRow, liveChips, beside, register), (row, name) => (row.Candidate, name))
+            .ToDictionary(one => one.Candidate, one => one.name, StringComparer.Ordinal);
 
         return
         [
@@ -1872,13 +1881,11 @@ public static partial class RunScreen
                 {
                     var fired = picks.Where(pick => pick.Fired && pick.Candidate == candidate.Candidate).ToArray();
 
-                    // A variant named by its one change and its changes said as sentences, its chips read against the
-                    // running revision's.
+                    // A variant's changes said as sentences, its chips read against the running revision's.
                     // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
                     IReadOnlyList<ChangeLine> changes = !candidate.Live && newest.TryGetValue(candidate.Candidate, out var row) && liveChips.Count > 0
                         ? RuleSentences.Between(liveChips, RuleRegister.ChipsOf(row))
                         : [];
-                    var named = changes.FirstOrDefault(change => change.Key != "hooks") ?? changes.FirstOrDefault();
 
                     return new VersionLine(
                         candidate.Candidate,
@@ -1890,7 +1897,7 @@ public static partial class RunScreen
                         fired.Length == 0 ? null : 1.0 * fired.Count(pick => pick.LivePassed) / fired.Length,
                         candidate.Record.Blocks,
                         candidate.Record.Floor,
-                        candidate.Live) { Name = named?.Sentence };
+                        candidate.Live) { Name = names.GetValueOrDefault(candidate.Candidate) };
                 }),
         ];
     }

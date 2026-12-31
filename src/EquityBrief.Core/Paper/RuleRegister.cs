@@ -31,8 +31,8 @@ public static class RuleRegister
     public static string Slug(string candidate) =>
         System.Text.RegularExpressions.Regex.Replace(candidate.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
 
-    // A variant's tab on a card: its number and its one change as a sentence, the setting other than the plan where it
-    // differs in more; the same settings where it differs in none.
+    // A tab for a test with no line of its own: its number and its one change as a sentence, the setting other than the plan where
+    // it differs in more; the same settings where it differs in none.
     // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
     public static string TabSentence(int number, IReadOnlyList<RuleChip> liveChips, CandidateRow row)
     {
@@ -41,6 +41,9 @@ public static class RuleRegister
 
         return named is null ? RuleChips.TabWords(number, []) : TabNamed(number, named.Sentence);
     }
+
+    // A registration's settings as a test is told in: the chips its card draws and the parameters it states.
+    public static TestSettings SettingsOf(CandidateRow row) => new(ChipsOf(row), CandidateEvaluator.Read(row.Parameters));
 
     // A tab's words: the variant's number and its name.
     public static string TabNamed(int number, string name) =>
@@ -53,7 +56,9 @@ public static class RuleRegister
         var (live, variants) = LiveAndVariants(Standing(family, large, indexName, register, night, asOf));
         var liveChips = live is not null ? ChipsOf(live) : !large && provisional is not null ? ProvisionalChips(family, provisional) : [];
 
-        return (live, [.. variants.Select((row, at) => (row, TabSentence(at + 1, liveChips, row)))]);
+        var lines = PaperBooks.LinesOf(family, live, variants, Registrations(family, large, indexName, register));
+
+        return (live, [.. variants.Select((row, at) => (row, lines[at] is { } line ? TabNamed(at + 1, line.Name) : TabSentence(at + 1, liveChips, row)))]);
     }
 
     // A registered rule's chips, read off its parameters through its kind's table of short words; none for a rule whose

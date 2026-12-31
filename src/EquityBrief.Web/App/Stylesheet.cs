@@ -1800,6 +1800,25 @@ b.probable-none,dd.probable-none{font-weight:500;color:var(--soft)}
 .pk-foot.plain{font-weight:400}
 .pk-foot.sum{border-top:1px solid var(--ink);border-bottom:0;margin-top:-1px;font-size:16.5px;font-weight:700}
 .shared-account [data-shared-list]+[data-shared-list] .pk-h{margin-top:22px}
+/* everything running: the strategies down the side, one of them beside with its three indexes as boxes and its tests as a table whose rows stand as lines on a phone */
+.everything-running .ap-title{margin:16px 0 14px} .er-sum{margin:2px 0 0;color:var(--ink-2);font-size:14px} .er-sum b{color:var(--ink)}
+.er-lay{display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px;align-items:start} .er-rail{display:grid;gap:6px}
+.er-pick{display:flex;justify-content:space-between;gap:8px;align-items:baseline;border-radius:8px;border:1px solid var(--hair);border-left:4px solid var(--f);padding:9px 12px;font:14px var(--sans);background:var(--surface);color:var(--ink);text-decoration:none}
+.er-pick span{font-size:12.5px;color:var(--soft);white-space:nowrap}
+.er-pick[aria-current]{background:var(--hair);border-color:var(--ink-2);border-left-color:var(--f)} .er-pick[aria-current] span{color:var(--ink-2)}
+.er-panel{background:var(--surface);border:1px solid var(--hair);border-top:3px solid var(--f);border-radius:8px;padding:14px;min-width:0}
+.er-panel h2{font:700 19px/1.3 var(--sans);margin:0} .er-say{margin:2px 0 8px;color:var(--ink-2);font-size:14px;max-width:85ch}
+.er-its{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.er-it{display:grid;gap:1px;border-radius:8px;border:1px solid var(--hair);background:var(--plot);color:var(--ink-2);font:13px/1.5 var(--sans);padding:8px 12px;text-decoration:none} .er-it b{color:var(--ink)}
+.er-it[aria-current]{background:var(--surface);border:2px solid var(--ink);padding:7px 11px} .er-itn{font-size:14px} .er-itv{color:var(--soft)}
+.er-table{border-collapse:collapse;width:100%;font-size:13.5px;line-height:1.45;font-variant-numeric:tabular-nums}
+.er-table th{font:600 11.5px var(--sans);letter-spacing:.05em;text-transform:uppercase;color:var(--soft);text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--hair-2);vertical-align:bottom}
+.er-table td{padding:8px 10px 8px 0;border-bottom:1px solid var(--hair);vertical-align:top;color:var(--ink-2);height:auto;text-align:left}
+.er-table .r{text-align:right;white-space:nowrap} .er-table .nw{white-space:nowrap} .er-table .ch,.er-table .nm b{color:var(--ink)} .er-name{width:18%} .er-does{width:26%}
+.er-table .nm a{color:var(--ink);font-weight:600} .er-table .nm small{display:block;color:var(--soft);font-size:12px} .er-none{margin:0;color:var(--soft)} .er-note{margin:8px 0 0;font-size:12.5px;color:var(--soft)}
+@media (max-width:900px){.er-lay{grid-template-columns:minmax(0,1fr)} .er-rail{grid-template-columns:1fr 1fr} .er-pick{flex-direction:column;gap:0}}
+@media (max-width:760px){.er-it{padding:7px 8px} .er-it[aria-current]{padding:6px 7px} .er-it .er-itv,.er-it .er-itm{font-size:12px} .er-table thead{display:none} .er-table,.er-table tbody,.er-table tr,.er-table td{display:block}
+ .er-table tr{padding:10px 0;border-bottom:1px solid var(--hair)} .er-table td,.er-table td.r{border:0;padding:1px 0;text-align:left;white-space:normal} .er-table td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
 /* the older versions page: its three choices in a row, a stack on a phone, and the version picked under a badge of its own */
 .ov-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .ov-row label{font:600 12.5px var(--sans);color:var(--soft);display:grid;gap:6px}

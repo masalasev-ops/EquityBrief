@@ -468,6 +468,8 @@ public static class JudgeScreen
                 ? (PickerNames.Short(indexName, runningNow), promoted)
                 : (SinglePageApp.NumberedVersion(numbered.Where(pair => pair.One.Key == version).Select(pair => pair.Number).DefaultIfEmpty(before + 1).First()), first);
 
+        static Core.Paper.TestLine TestOf(PickerVersionStored stored) => PickerTests.Of(stored.MadeFrom, stored.RuleLine is not null);
+
         JudgePaperVersion[] onPaper =
         [
             .. own.Versions.Where(one => one.Index == within && one.Made != runningNow && standingNow.GetValueOrDefault(one.Made, "paper") is "paper" or "replaced").OrderByDescending(one => one.Made).Select(stored =>
@@ -483,7 +485,10 @@ public static class JudgeScreen
                         : stored.Lessons is { Count: > 0 } ? PickerVersions.LessonsWords
                         : PickerVersions.PastCasesWords,
                     stored.MadeOn,
-                    nights.Length == 0 ? null : AccountOf(its, (string.Empty, nights.Min(), nights.Max()), stored.Made));
+                    nights.Length == 0 ? null : AccountOf(its, (string.Empty, nights.Min(), nights.Max()), stored.Made) with { OnTest = true })
+                {
+                    Line = TestOf(stored).Beside(storedOf.TryGetValue(runningNow, out var running) ? TestOf(running) : null),
+                };
             }),
         ];
 

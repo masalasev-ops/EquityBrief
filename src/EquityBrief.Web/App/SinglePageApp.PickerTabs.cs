@@ -169,10 +169,12 @@ public sealed partial class SinglePageApp
         return accounts;
     }
 
+    // The key a version kept on paper has its account under.
+    public static string PaperKey(int made) => string.Create(CultureInfo.InvariantCulture, $"paper-{made}");
+
     // The accounts of the index's versions on paper only, offered beside the others where an address opens one.
     static IEnumerable<TradesAccount> OnPaperAccounts(JudgeView view, string indexName) =>
-        view.OnPaper.Where(paper => paper.Account is not null).Select(paper => new TradesAccount(
-            string.Create(CultureInfo.InvariantCulture, $"paper-{paper.Made}"), PaperVersionName(paper.Made, indexName), paper.Account!, false, false));
+        view.OnPaper.Where(paper => paper.Account is not null).Select(paper => new TradesAccount(PaperKey(paper.Made), PaperVersionName(paper.Made, indexName), paper.Account!, false, false));
 
     static bool Holds(TradesAccount account, string? trade) => account.Version.Picks.Any(pick => IsTrade(pick.Status, trade));
 
