@@ -165,6 +165,79 @@ public partial class ReadSurface
         Assert.Equal("$101.00 · +0.5% in price since it was bought", await PriceOn("LY"));
     }
 
+    // The picker went from $100,000 on 23 Nov to $101,000 on 1 Dec, when Statistics only began, and $103,020 on 29 Dec: up 3.0% since the
+    // first and 2.0% since the second. Statistics only made 4.0% from its own start, random picks 1.0% and the fund lost 1.0% from either.
+    // The picker finished 100 DIV, bought at $100 and sold at $103 with 50 cents a share in dividends: $300 and $50. Beside it the S&P 400's
+    // account is down $200 and the S&P 600's up $50, so the three together are worth $300,200.
+    [Fact]
+    public void ThePickerStandsBesideTheEasyAlternativesFromBothTheirFirstDaysAndBesideItsOtherIndexes()
+    {
+        var (first, began, last) = (new DateOnly(2026, 11, 23), new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 29));
+
+        static Core.Paper.PaperStatement Stated(string ticker, decimal sale, decimal dividends)
+        {
+            var trade = new Core.Paper.StatementTrade(new Core.Cards.PaperTrade(ticker, new DateOnly(2026, 12, 2), 100m, 95m, new DateOnly(2026, 12, 9), sale, null, 1), 100, 10_000m, 100m * sale, false, true) { Dividends = dividends };
+
+            return new(100_000m, 100_000m + trade.Result, 100_000m + trade.Result, [trade]);
+        }
+
+        static Web.App.JudgeVersionView Version(Core.Paper.PaperStatement statement, int closed, params (DateOnly, decimal)[] values)
+        {
+            static Web.App.JudgeHeld HeldOf(Core.Cards.PaperTrade trade) => new(trade.Bought, trade.Buy, trade.Stop, 110m, null, trade.Ended, trade.Sale, null, null) { Shares = 100 };
+
+            return new(
+                2, values[0].Item1, values[^1].Item1,
+                [.. statement.Trades.Select((one, at) => new Web.App.JudgeCardView(at + 1, statement.Trades.Count, one.Trade.Ticker, null, null, null, "r", 100m, 95m, 110m, null, "1 week", Core.Judge.JudgeMenu.Whole) { Night = new DateOnly(2026, 12, 1), Held = HeldOf(one.Trade) })],
+                new Core.Judge.JudgeScoreboard(closed, 0, null, null, 300), values) { Statement = statement };
+        }
+
+        string Drawn(int finished, int others)
+        {
+            // Its first pick that night was LVL, sold two days before DIV for what it cost.
+            var made = Stated("DIV", 103m, 50m);
+            var level = Stated("LVL", 100m, 0m).Trades[0];
+            var record = Version(made with { Trades = [level with { Trade = level.Trade with { Ended = new DateOnly(2026, 12, 7) } }, .. made.Trades] }, finished, (first, 100_000m), (began, 101_000m), (last, 103_020m));
+            var view = new Web.App.JudgeView(last, "picked", "GSPC", record.Picks, record.Score, Core.Judge.JudgeScore.NotToldApart, null, [], [new("Picker", []), new("Rules", []), new("Random", [(first, 100_000m), (began, 100_000m), (last, 101_000m)]), new("Fund", [(first, 100_000m), (began, 100_000m), (last, 99_000m)])], [], null, 0)
+            {
+                Record = record,
+                Partner = Version(Stated("PRT", 101m, 0m), others, (began, 100_000m), (last, 104_000m)) with { Variant = "Statistics only" },
+                Beside = [new("GSPC", record.Statement, null), new("MID", Stated("MMM", 98m, 0m), null), new("SML", Stated("SSS", 100.5m, 0m), null)],
+            };
+
+            return WebUtility.HtmlDecode(new Web.App.SinglePageApp().JudgeTradesRegion(view, new Web.App.JudgeTradesLink("500")));
+        }
+
+        var page = Drawn(54, 40);
+        var beside = Regex.Match(page, "<table class=\"list-table\" data-alternatives>.*?</table>", RegexOptions.Singleline).Value;
+
+        Assert.Equal(["Since 23 Nov", "Since 1 Dec, when Statistics only began"], Regex.Matches(beside, "<th class=\"r\">(.*?)</th>").Select(heading => heading.Groups[1].Value));
+        Assert.Equal(
+            ["+3.0% +2.0%", "not running yet +4.0%", "+1.0% +1.0%", "-1.0% -1.0%"],
+            Blocks(beside, "<tr[^>]*><td>.*?</tr>").Select(row => string.Join(' ', Regex.Matches(row, "<td class=\"r num\">(.*?)</td>").Select(cell => Regex.Replace(cell.Groups[1].Value, "<[^>]+>", string.Empty)))));
+
+        // It says no verdict before 300 picks of each have finished: its own count until it has that many, and then the other's.
+        Assert.Contains("Too early to say which is better: 54 of the 300 finished picks a verdict needs.", page, StringComparison.Ordinal);
+        Assert.Contains("Too early to say which is better: 299 of the 300 finished picks a verdict needs.", Drawn(300, 299), StringComparison.Ordinal);
+        Assert.DoesNotContain("Too early to say which is better", Drawn(300, 300), StringComparison.Ordinal);
+
+        // The newest sale stands first, whichever was picked first. A finished trade got back its sale and its dividends, which is its
+        // cost and what it made.
+        var finished = LinesOf(page, "sold").ToArray();
+        var sold = finished[0];
+
+        Assert.Equal(["DIV", "LVL"], finished.Select(line => Regex.Match(line, "DIV|LVL").Value));
+        Assert.Equal(("10000.00", "10350.00", "350.00"), (StatedFigure(sold, "pk-cost"), StatedFigure(sold, "pk-worth"), StatedFigure(sold, "pk-result")));
+        Assert.Contains(", with $50 in dividends", sold, StringComparison.Ordinal);
+
+        // The three indexes, and the row of all of them.
+        var indexes = Regex.Match(page, "<section class=\"card\" data-region=\"picker-indexes\">.*?</section>", RegexOptions.Singleline).Value;
+
+        Assert.Equal(
+            ["GSPC 100350.00 350.00", "MID 99800.00 -200.00", "SML 100050.00 50.00", "all 300200.00 200.00"],
+            Blocks(indexes, "<tr[^>]*data-pk-index=\"[^\"]+\".*?</tr>").Select(row => $"{StatedFigure(row, "pk-index")} {StatedFigure(row, "now")} {StatedFigure(row, "made")}"));
+        Assert.Contains("Its three accounts side by side", indexes, StringComparison.Ordinal);
+    }
+
     // What came of an account in a sentence, each side read by its rounded dollars: a side under 50 cents came out level.
     [Fact]
     public void WhereAnAccountsGainCameFromIsSaidByItsFinishedAndItsOpenTrades()

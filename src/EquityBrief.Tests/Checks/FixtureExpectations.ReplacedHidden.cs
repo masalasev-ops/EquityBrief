@@ -116,7 +116,7 @@ public partial class FixtureExpectations
         using var store = new TemporaryStore().Migrated();
         var laid = new Dictionary<string, List<(string Tag, bool Kept)>>(StringComparer.Ordinal);
         var rows = new List<string> { "PRAGMA ignore_check_constraints = 1;", "PRAGMA foreign_keys = 0;", "BEGIN;" };
-        var at = 0;
+        var (at, fixedFives) = (0, 0);
 
         foreach (var table in PaperReads.OfASetting)
         {
@@ -159,6 +159,14 @@ public partial class FixtureExpectations
                 Add("of no strategy", new(2020, 1, 2), null, kept: true);
             }
 
+            // The AI stock picker's stopped fixed 5 stands in no strategy's rows, and its own are read by no page whatever day they are of.
+            if (columns.Any(column => column.Name == "who"))
+            {
+                rows.Add(AnyRow(table.Table, columns, ++at, [("ticker", "of the stopped fixed 5"), (table.Listed, "2027-01-05"), ("who", OrderChanges.FixedFiveWho("p2", "S&P 500"))]));
+                laid[table.Table].Add(("of the stopped fixed 5", false));
+                fixedFives++;
+            }
+
             // A night since that sold what an earlier setting bought says so in its words alone.
             if (table.Table == "order_change")
             {
@@ -172,6 +180,7 @@ public partial class FixtureExpectations
         store.Execute(string.Join("\n", rows));
 
         Assert.Equal(29, laid.Count);
+        Assert.True(fixedFives >= 3, $"{fixedFives} tables hold a row by its account's name, expected at least 3.");
         Assert.All(laid.Values, tags => Assert.True(tags.Count >= 2));
 
         void Holds(SqliteConnection reader, Func<(string Tag, bool Kept), bool> kept, string from = "") =>

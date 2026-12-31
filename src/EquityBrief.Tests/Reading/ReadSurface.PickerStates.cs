@@ -89,6 +89,11 @@ public partial class ReadSurface
         Assert.NotEmpty(book.States);
         Assert.DoesNotContain(book.States, state => state.Who.Contains("a fixed 5", StringComparison.Ordinal) || state.Ticker == "CCC");
 
+        // The night's own check of every account still works it, so its last trades are held to the rules like any other's.
+        var audited = Assert.Single(await AccountAudit.AccountsAsync(new EquityBrief.Data.PaperReads(store.DatabaseFile), night, settings), account => account.Index == "GSPC" && account.Who.Contains("a fixed 5", StringComparison.Ordinal));
+
+        Assert.Contains("CCC", audited.Walked.Select(taken => taken.Trade.Ticker));
+
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
         var own = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades?universe=500"));

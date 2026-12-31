@@ -168,5 +168,36 @@ public partial class FixtureExpectations
 
         Assert.Equal(4, MembersRows(store).Count);
         Assert.Contains("; each trading morning reads what is new after its orders' own read; nothing is asked", (await Says(InNewYork(OrderSecondDay, 10, 30), Whole(), "--members")).Said, StringComparison.Ordinal);
+
+        // Memhurst reports its deal ended and, the day after, a second agreement that cannot be fetched. What it did read is no word that
+        // no deal stands, so the deal stands as it was kept; the evening the second report is read, a loan, the deal has ended.
+        async Task<bool> MemhurstStandsAfter(int minute, string? missing)
+        {
+            var filings = MembersFilings(ended: true);
+
+            filings["0000990003"] =
+            [
+                ReportFor("MEMC", "2027-01-06T21:20:00.000Z", "1.01", "On January 6, 2027, Memhurst Inc entered into a loan agreement with its bank."),
+                ReportFor("MEMC", "2027-01-05T21:30:00.000Z", "1.02", EndsItsDeal("Memhurst Inc")),
+                .. filings["0000990003"],
+            ];
+
+            var read = await ReaderAt(new CallClock(InNewYork(OrderSecondDay, 17, minute)), new FiledArchive(filings) { Names = DealNames(), Missing = missing }).MembersAsync(null, TextWriter.Null);
+
+            Assert.Equal(missing is null ? [] : ["MEMC"], read.NotRead);
+            Assert.Equal(missing is null ? 1 : 0, read.Changed);
+
+            return StockDeals.StandsOn(StockDeals.Of(await new PaperReads(store.DatabaseFile).StockDealsAsync(), "MEMC"), OrderThirdDay);
+        }
+
+        Assert.True(await MemhurstStandsAfter(0, "memc20270106.htm"));
+        Assert.False(await MemhurstStandsAfter(20, null));
+
+        // One whose read breaks off is named with why, and every other is read.
+        var (asks, told) = (0, new StringWriter());
+        var broken = await ReaderAt(new CallClock(InNewYork(OrderSecondDay, 17, 40)), new FiledArchive(MembersFilings(ended: true)) { Names = DealNames(), Fails = () => ++asks == 1 ? new InvalidOperationException("its page broke") : null }).MembersAsync(null, told);
+
+        Assert.Equal((broken.Members - 1, null), (broken.Read, broken.Stop));
+        Assert.Contains($"  {Assert.Single(broken.NotRead),-6} could not be read: its page broke", told.ToString(), StringComparison.Ordinal);
     }
 }

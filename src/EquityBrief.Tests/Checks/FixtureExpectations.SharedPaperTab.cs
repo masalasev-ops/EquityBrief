@@ -67,6 +67,9 @@ public partial class FixtureExpectations
 
         // Two strategies ordered XAAA, so the shared account waits for it under both.
         Assert.Equal(["Waiting since 4 Jan · placed by Bounce in an uptrend", "Waiting since 4 Jan · placed by Breakout"], CardsUnder(opening[2], SharedTab).Select(card => card[1]));
+        Assert.All(
+            new[] { "Bounce in an uptrend", "New high" },
+            strategy => Assert.Contains($"the shared account on the S&P 400, an order of {strategy}|XAAA|2027-01-04", WebUtility.HtmlDecode(opening[2]), StringComparison.Ordinal));
 
         AllBoughtOnTheFifth(store);
         await SharedNightWorked(store, OrderReadDay);
@@ -105,6 +108,31 @@ public partial class FixtureExpectations
         // It holds BROB, so Strong earnings' order for it is none of its own; and XLLL waits.
         Assert.Equal("Bought 5 Jan on an order of Breakout · still held", Assert.Single(CardsUnder(after[1], SharedTab))[1]);
         Assert.Contains("On its account: 198 shares, $9,900, risking $594, before trading costs", Assert.Single(CardsUnder(after[2], SharedTab)));
+    }
+
+    // Bounce has sold the stock and Breakout waits for it: the page opens on Breakout, the first account with a card still live, though
+    // Bounce's tab stands before it. Bounce met the stock again on a night the shared account placed an order of its own: the shared
+    // account's counts for none of Bounce's, so the night keeps its row and its card says it placed no second order.
+    [Fact]
+    public void AStocksPageOpensOnAnAccountThatHasItNowAndASharedOrderHidesNoNightAStrategyMetItAgain()
+    {
+        var (bounce, breakout) = (SetupNames.WhoOf(SetupFamilies.Pullback, "S&P 400"), SetupNames.WhoOf(BreakoutRule.Name, "S&P 400"));
+        var sold = new OrderStatus("MID", bounce, "TWO", SharedDays[0], OrderStatus.Sold)
+        {
+            Family = SetupFamilies.Pullback, BoughtOn = SharedDays[1], On = SharedDays[2], Paid = 50m, SoldAt = 47m, Stop = 47m, Shares = 10, Reason = "its stop",
+        };
+        var waits = new OrderStatus("MID", breakout, "TWO", SharedDays[3], OrderStatus.Waiting) { Family = BreakoutRule.Name, Price = 50m, Stop = 47m, Shares = 10 };
+        var shared = waits with { Who = SharedPaper.WhoOf(SetupFamilies.Pullback, "S&P 400"), Family = SetupFamilies.Pullback, Listed = SharedDays[4] };
+
+        StockPlansView Page(params MetAgainNight[] again) =>
+            StockPlans.Of("TWO", new OrderStatusBook(SharedLast, true, [sold, waits]) { Shared = [shared] }, 50m, again, null, null, _ => null, "400");
+
+        Assert.Equal(["Bounce in an uptrend | sold", "* New high | waiting to buy", "The shared account | one lot of cash for all six strategies, waiting to buy"], TabsOf(new MarkRenderer().StockPlans(Page())));
+        Assert.Equal(2, Page().Every.Count);
+
+        var met = Assert.Single(Page(new MetAgainNight(SetupFamilies.Pullback, SharedDays[4], "MID")).Every, plan => plan.Listed == SharedDays[4]);
+
+        Assert.Equal(("Bounce in an uptrend", "met again"), (met.Rule, met.Flag));
     }
 
     // Strong earnings' settings replaced on the evening of the 6th: its own page draws nothing of DRIB, and the shared account, which

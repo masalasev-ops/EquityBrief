@@ -20625,21 +20625,28 @@ Built:      - *Its trades* opens on "Is it making money?" in dollars, then how i
             - *the two sentences:* a past case counts as reaching the take-profit only where its plan ends that way, and results worked
               before costs are said so.
 Found:      no version starts again. The plan expected the paper version that reads past cases to, since its sheet would change; no
-            version's plan sells half and trails, so no sheet of any version reads differently.
+            version's plan sells half and trails, so no sheet of any version reads differently. A stock that has left its index is
+            priced no more, so a trade the picker or an account beside it still holds in one stands at what it cost: four of
+            Statistics only's on the S&P 600 do, KOP, NAVI, ADAM and AGNT, which left at the rebalance of 21 December. Each says so on
+            both pages, where the last close was drawn beside money that did not count it.
 Faults:     1, 2, 21, 34, 44 and 62 of the plan's list, and the picker's half of 3.
 Checks:     the sweep of every page fails where a figure of the picker's page does not add up to the others, where its three indexes do
             not add up to the row of all, and where a link to a trade opens a page or a tab without it.
 Moved:      migration 231, the table of the days a company began and stopped being bought out. No pinned file of a live rule changed. The
-            sums' own fingerprint, `4633108ade661c34` to TO-FILL, since files they read changed.
+            sums' own fingerprint, `4633108ade661c34` to `7a90f18928051f93`, since files they read changed.
 Guide:      its accounts of the picker's trades page, of a stock's page and of the fixed 5.
-Tests:      6,809, 17 more than 28.1b's correction.
-Mutated:    TO-FILL
+Tests:      6,815, 23 more than 28.1b's correction.
+Mutated:    66, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
+            wrong one. 54 turned a test red that stood, and the other 12 did once checks were written for them.
 Claims:     1,953, one more than before: the new table's row.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
-            before that run: all seven steps, 0 warnings, 0 errors, 6,809 of 6,809 tests ran with none failed, migrations 0 to
+            before that run: all seven steps, 0 warnings, 0 errors, 6,815 of 6,815 tests ran with none failed, migrations 0 to
             231 with none pending, schema version 231, against `data-ci` and never `data`; the phase report 73 tables, 1,953
             claims, 1,953 passing, none out of scope and none unexamined, 1,971 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    - to the operator's word: the first read of every member's company reports, `order-news --members --word`, free and about 38
               minutes. Until it has run, a buyout is told only of a stock an order already names.
+            - to the operator's answer: whether the picker's accounts and those beside them sell a stock that leaves its index at its
+              last stored close, as the strategies' monthly rules do. None has a rule that sells one, so such a trade stays open past
+              its own limit.
             - to the open of 4 January: the fixed 5's sales, read off the night's check of the accounts.
