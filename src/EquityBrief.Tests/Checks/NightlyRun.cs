@@ -108,7 +108,7 @@ public partial class NightlyRun
             // The queued survivors walked after the store copy's row.
             CheckReach.Key(NightlyRunSteps.Heading, FixtureExpectations.SurvivorStep),
 
-            // The background variants waiting for a slot, registered or walked after the survivors' row.
+            // The background variants waiting for the operator's yes, walked after the survivors' row.
             CheckReach.Key(NightlyRunSteps.Heading, FixtureExpectations.WaitingVariantStep),
 
             // 24.4, the AI stock picker, the night's last step.
@@ -1402,7 +1402,7 @@ public partial class NightlyRun
         Assert.StartsWith("Start no news labeller", steps[^5], StringComparison.Ordinal);
         Assert.StartsWith("Start no copy of the store", steps[^4], StringComparison.Ordinal);
         Assert.StartsWith("From 24.27, walk each queued survivor", steps[^3], StringComparison.Ordinal);
-        Assert.StartsWith("From the 24.19 correction of 2026-11-27, register each background variant", steps[^2], StringComparison.Ordinal);
+        Assert.StartsWith("From the 24.19 correction of 2026-11-27, walk each background variant", steps[^2], StringComparison.Ordinal);
         Assert.StartsWith("From 24.4, the AI stock picker", steps[^1], StringComparison.Ordinal);
         Assert.DoesNotContain(steps, step => step.Contains("overnight queue", StringComparison.OrdinalIgnoreCase));
 
@@ -1608,7 +1608,7 @@ public partial class NightlyRun
         Assert.StartsWith("Start no news labeller", steps[^5], StringComparison.Ordinal);
         Assert.StartsWith("Start no copy of the store", steps[^4], StringComparison.Ordinal);
         Assert.StartsWith("From 24.27, walk each queued survivor", steps[^3], StringComparison.Ordinal);
-        Assert.StartsWith("From the 24.19 correction of 2026-11-27, register each background variant", steps[^2], StringComparison.Ordinal);
+        Assert.StartsWith("From the 24.19 correction of 2026-11-27, walk each background variant", steps[^2], StringComparison.Ordinal);
         Assert.StartsWith("From 24.4, the AI stock picker", steps[^1], StringComparison.Ordinal);
 
         // Section 14's note, the section with its list removed.

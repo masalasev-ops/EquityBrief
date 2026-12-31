@@ -4,10 +4,12 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// The Run page's background variants waiting for a slot, read back over a constructed store: each with the session its live
+// The Run page's background variants waiting for the operator's yes, read back over a constructed store: each with the session its live
 // rule's orders are walked after, the orders that ended, those its floor kept out of a fill and its result over those it bought
-// beside the live rule's over the same orders, a registered one saying so, and none drawn where none was entered.
+// beside the live rule's over the same orders, a registered one saying so, one stopped drawn no more, and none drawn where none was
+// entered.
 // see: A background variant a full family has no room for is walked each night from its live rule's own orders and registers in the first slot that frees
+// see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
 public partial class ReadSurface
 {
     internal static string[] WaitingVariantRunRows => [CheckReach.Key("15.10 Run", "Background variants waiting for a slot")];
@@ -53,6 +55,17 @@ public partial class ReadSurface
         Assert.Contains("data-registered=\"1\"", drawn, StringComparison.Ordinal);
         Assert.Contains("registered in a slot that freed", drawn, StringComparison.Ordinal);
         Assert.Contains("none it bought has ended, the live rule none ended of the same orders", drawn, StringComparison.Ordinal);
+        Assert.Contains("<h3>Tests waiting for your yes</h3><p>", drawn, StringComparison.Ordinal);
+        Assert.Contains("None of them starts as a test until you say yes, and no test is stopped to make room for one.</p>", drawn, StringComparison.Ordinal);
+
+        // Stopped as it waited, the drift rule's is drawn no more, and its row and its three orders stand as they were walked.
+        store.Execute("INSERT INTO waiting_variant_stop (waiting_id, stopped_at, by_itself, why, run_id) VALUES (1, '2026-12-31T21:00:00Z', 0, 'It changes almost nothing.', 'r');");
+
+        var left = await ApiOf(store).WaitingVariantsAsync();
+
+        Assert.Equal(["the breakout rule, not bought on an open more than 2 typical days under its price"], left.Select(row => row.Candidate));
+        Assert.Contains("data-waiting=\"0\"", MarkRenderer.WaitingVariants(left), StringComparison.Ordinal);
+        Assert.Equal(["2|3"], Query(store, "SELECT (SELECT COUNT(*) FROM waiting_variant) || '|' || COUNT(*) FROM waiting_variant_trade;"));
     }
 
     // Two ideas of the drift rule and one of the breakout, on the night a new version takes the drift rule's place: its two are drawn no

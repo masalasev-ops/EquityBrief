@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Families;
+using EquityBrief.Core.Loop;
 using EquityBrief.Core.Paper;
 using EquityBrief.Web.Marks;
 using static System.FormattableString;
@@ -9,7 +10,7 @@ using static System.FormattableString;
 namespace EquityBrief.Web.App;
 
 // Everything running, under Paper trading: one strategy at a time and one index at a time inside it, each test beside what its rule does,
-// with the shared accounts and the tests waiting for a place among the choices. Each choice is an address of the page, so its index and
+// with the shared accounts and what waits for the operator's yes among the choices. Each choice is an address of the page, so its index and
 // the one in the bar's menu are one.
 // see: Everything running lists each test as what its rule does and what the test does instead
 public sealed partial class SinglePageApp
@@ -55,10 +56,10 @@ public sealed partial class SinglePageApp
         var html = new StringBuilder();
         var heading = PaperMenu + ", " + RunningEntry;
 
-        html.Append(Invariant($"<section class=\"everything-running\" data-index=\"{Escaped(chosen.Code)}\" data-running-of=\"{Escaped(view.Picked)}\" data-running-paper=\"{view.OnPaper}\" data-running-accounts=\"{view.Accounts}\" data-running-shared=\"{view.Shared.Count}\" data-running-tests=\"{view.Tests}\" data-running-waiting=\"{view.Waiting.Count}\">"));
+        html.Append(Invariant($"<section class=\"everything-running\" data-index=\"{Escaped(chosen.Code)}\" data-running-of=\"{Escaped(view.Picked)}\" data-running-paper=\"{view.OnPaper}\" data-running-accounts=\"{view.Accounts}\" data-running-shared=\"{view.Shared.Count}\" data-running-tests=\"{view.Tests}\" data-running-waiting=\"{view.Waits}\">"));
         html.Append(Cards.Masthead(heading, $"<span class=\"m-screen\">{Escaped(heading)}</span>", view.Night is { } on ? "What runs on paper now, its money at the close of " + on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "No night is stored yet"));
         html.Append(selector);
-        html.Append(Invariant($"<div class=\"ap-title\"><div><div class=\"lbl\">{PaperMenu}</div><h1>{RunningEntry}</h1><p class=\"er-sum\"><b>{view.OnPaper:#,0} on paper:</b> {MarkRenderer.Many(view.Accounts, "main account", "main accounts")}, {MarkRenderer.Many(view.Shared.Count, "shared account", "shared accounts")}, {RunningTests(view.Tests)} and {view.Waiting.Count:#,0} waiting. A test is a copy of a rule with something changed. It has its own paper money and replaces the rule only on your word.</p></div></div>"));
+        html.Append(Invariant($"<div class=\"ap-title\"><div><div class=\"lbl\">{PaperMenu}</div><h1>{RunningEntry}</h1><p class=\"er-sum\"><b>{view.OnPaper:#,0} on paper:</b> {MarkRenderer.Many(view.Accounts, "main account", "main accounts")}, {MarkRenderer.Many(view.Shared.Count, "shared account", "shared accounts")}, {RunningTests(view.Tests)} and {view.Waits:#,0} waiting. A test is a copy of a rule with something changed. It has its own paper money, starts only when you say yes and replaces the rule only on your word.</p></div></div>"));
         html.Append("<div class=\"er-lay\"><nav class=\"er-rail\" aria-label=\"Choose a strategy\">");
 
         foreach (var strategy in view.Strategies)
@@ -67,7 +68,7 @@ public sealed partial class SinglePageApp
         }
 
         html.Append(RunningPick(view, chosen, EverythingRunningView.TheShared, "Shared accounts", view.Night >= SharedPaper.Opens ? MarkRenderer.Many(view.Shared.Count, "account", "accounts") : Invariant($"open {SharedPaper.Opens:d MMM}")));
-        html.Append(RunningPick(view, chosen, EverythingRunningView.TheWaiting, "Waiting for a place", RunningTests(view.Waiting.Count)));
+        html.Append(view.Waits == 0 ? string.Empty : RunningPick(view, chosen, EverythingRunningView.TheWaiting, RunningWaits, RunningTests(view.Waits)));
         html.Append(Invariant($"</nav><section class=\"er-panel\" style=\"--f:{RunningColour(view.Picked)}\">"));
         html.Append(view.Picked switch
         {
@@ -175,23 +176,72 @@ public sealed partial class SinglePageApp
         return html.Append("</tbody></table>").ToString();
     }
 
+    public const string RunningWaits = "Waiting for your yes";
+
+    // What waits for the operator's yes: the tests followed beside a rule, each told against it, and what else could become a test.
+    // see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
     static string RunningWaitingPanel(EverythingRunningView view)
     {
-        var room = Invariant($"<h2>Waiting for a place</h2><p class=\"er-say\">A strategy has room for {EverythingRunning.Places} tests on an index.");
+        var html = new StringBuilder(Invariant($"<h2>{RunningWaits}</h2><p class=\"er-say\">No test starts by itself. Each one here is only followed until you say yes, and holds no account. A strategy has room for {EverythingRunning.Places} tests on an index.</p>"));
 
-        if (view.Waiting.Count == 0)
+        if (view.Waiting.Count > 0)
         {
-            return room + " None is waiting for a place.</p>";
+            html.Append(Invariant($"<table class=\"er-table\" data-running-rows=\"{view.Waiting.Count}\"><thead><tr><th class=\"er-does\">Strategy and index</th><th class=\"er-does\">The rule does this</th><th class=\"er-does\">The test does this instead</th><th>Followed since</th></tr></thead><tbody>"));
+
+            foreach (var test in view.Waiting)
+            {
+                html.Append(Invariant($"<tr data-running-waits=\"{Escaped(test.Strategy)} {Escaped(test.Index)}\" data-changes=\"{test.Line.Changes}\"><td class=\"nm\">{RunningWhere(test.Strategy, test.Index)}<small>{Escaped(test.Line.Name)}</small>{RunningMoreThanOne(test.Line)}</td>{RunningTwoSides(test.Line)}<td class=\"nw\" data-l=\"Followed since\">{test.From:d MMM}</td></tr>"));
+            }
+
+            html.Append("</tbody></table>");
         }
 
-        var (these, hold) = view.Waiting.Count == 1 ? ("This one is", "holds") : (Invariant($"These {view.Waiting.Count:#,0} are"), "hold");
-        var html = new StringBuilder(room).Append(Invariant($" {these} followed in the background until a place frees up, and {hold} no account.</p><table class=\"er-table\" data-running-rows=\"{view.Waiting.Count}\"><thead><tr><th class=\"er-does\">Strategy and index</th><th class=\"er-does\">The rule does this</th><th class=\"er-does\">The test does this instead</th><th>Followed since</th></tr></thead><tbody>"));
+        WaitingIdea[] told = [.. view.Ideas.Where(idea => idea.Line is not null)];
+        WaitingIdea[] others = [.. view.Ideas.Where(idea => idea.Line is null)];
 
-        foreach (var test in view.Waiting)
+        html.Append(RunningNotYet(view.Ideas));
+
+        if (told.Length > 0)
         {
-            html.Append(Invariant($"<tr data-running-waits=\"{Escaped(test.Strategy)} {Escaped(test.Index)}\" data-changes=\"{test.Line.Changes}\"><td class=\"nm\"><b>{Escaped(RunningName(test.Strategy))}, {Escaped((Universes.ByCode(test.Index) ?? Universes.Large).Name)}</b><small>{Escaped(test.Line.Name)}</small>{RunningMoreThanOne(test.Line)}</td>{RunningTwoSides(test.Line)}<td class=\"nw\" data-l=\"Followed since\">{test.From:d MMM}</td></tr>"));
+            html.Append(Invariant($"<table class=\"er-table\" data-running-ideas=\"{told.Length}\"><thead><tr><th class=\"er-does\">Strategy and index</th><th class=\"er-does\">The rule does this</th><th class=\"er-does\">The test does this instead</th><th>Waiting since</th></tr></thead><tbody>"));
+
+            foreach (var idea in told)
+            {
+                html.Append(Invariant($"<tr data-running-waits=\"{Escaped(idea.Key)}\" data-idea-of=\"{Escaped(idea.Strategy)} {Escaped(idea.Index)}\" data-changes=\"{idea.Line!.Changes}\"><td class=\"nm\">{RunningWhere(idea.Strategy, idea.Index)}<small>{Escaped(idea.Line.Name)}</small>{RunningMoreThanOne(idea.Line)}</td>{RunningTwoSides(idea.Line)}<td class=\"nw\" data-l=\"Waiting since\">{idea.Since:d MMM}</td></tr>"));
+            }
+
+            html.Append("</tbody></table>");
         }
 
-        return html.Append("</tbody></table>").ToString();
+        if (others.Length > 0)
+        {
+            html.Append(Invariant($"<table class=\"er-table\" data-running-ideas=\"{others.Length}\"><thead><tr><th class=\"er-does\">Strategy and index</th><th class=\"er-does\">What it would do</th><th>Waiting since</th></tr></thead><tbody>"));
+
+            foreach (var idea in others)
+            {
+                html.Append(Invariant($"<tr data-running-waits=\"{Escaped(idea.Key)}\"><td class=\"nm\">{RunningWhere(idea.Strategy, idea.Index)}</td><td class=\"ch\" data-l=\"What it would do\">{RunningSaid(idea.Says)}</td><td class=\"nw\" data-l=\"Waiting since\">{idea.Since:d MMM}</td></tr>"));
+            }
+
+            html.Append("</tbody></table>");
+        }
+
+        return html.ToString();
     }
+
+    // How many of the ideas waiting could not start even on a yes, and why, those whose result leaves out checks their rule makes told
+    // apart from those asking what no test does.
+    static string RunningNotYet(IReadOnlyList<WaitingIdea> ideas)
+    {
+        IdeaLine[] held = [.. ideas.Select(idea => idea.Idea).OfType<IdeaLine>().Where(line => Survivors.CannotRunYet(line) is not null)];
+        var without = held.Count(Survivors.LeavesChecksOut);
+
+        string Said(int count, string one, string many) => count == 0 ? string.Empty
+            : Invariant($"<p class=\"er-note\" data-running-not-yet=\"{count}\">{count:#,0} of these can't start yet, even with your yes. {(count == 1 ? one : many)}</p>");
+
+        return Said(without, "Its result on past prices leaves out checks its rule makes, and a test can't leave those out yet.", "Their results on past prices leave out checks their rule makes, and a test can't leave those out yet.")
+            + Said(held.Length - without, "It asks for something a test can't do yet.", "They ask for something a test can't do yet.");
+    }
+
+    static string RunningWhere(string strategy, string index) =>
+        $"<b>{Escaped(RunningName(strategy))}, {Escaped((Universes.ByCode(index) ?? Universes.Large).Name)}</b>";
 }

@@ -35,7 +35,7 @@ public partial class NightlyRun
             Texts(store, "SELECT stage FROM run_log WHERE run_id LIKE 'night-%' AND instr(run_id, '-queue-') = 0 ORDER BY rowid DESC LIMIT 6;").Reverse());
         Assert.Equal("no survivor queued", Texts(store, $"SELECT detail FROM run_log WHERE stage = '{EquityBrief.Worker.Loop.SurvivorDesk.Stage}';").Single());
         Assert.Equal(0, Scalar(store, $"SELECT model_calls + network_requests FROM run_log WHERE stage = '{EquityBrief.Worker.Loop.SurvivorDesk.Stage}';"));
-        Assert.Equal("no background variant waiting for a slot", Texts(store, $"SELECT detail FROM run_log WHERE stage = '{EquityBrief.Worker.Loop.WaitingVariants.Stage}';").Single());
+        Assert.Equal("no test waiting for a place", Texts(store, $"SELECT detail FROM run_log WHERE stage = '{EquityBrief.Worker.Loop.WaitingVariants.Stage}';").Single());
         Assert.Equal(0, Scalar(store, $"SELECT model_calls + network_requests FROM run_log WHERE stage = '{EquityBrief.Worker.Loop.WaitingVariants.Stage}';"));
         Assert.Equal("after-night", EquityBrief.Worker.Judge.JudgePicker.NightStage);
         Assert.Equal(1, launcher.AfterNightStarts);

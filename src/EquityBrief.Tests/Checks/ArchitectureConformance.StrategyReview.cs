@@ -35,6 +35,9 @@ public partial class ArchitectureConformance
         .. FixtureExpectations.OlderVersionClaims,
         .. FixtureExpectations.EverythingRunningClaims,
 
+        // The store of the tests stopped while they waited for a place.
+        .. SchemaColumns.WaitingVariantStopStoreRows,
+
         // The store of what an order opened outside its range did in it.
         .. SchemaColumns.RangeFillStoreRows,
 

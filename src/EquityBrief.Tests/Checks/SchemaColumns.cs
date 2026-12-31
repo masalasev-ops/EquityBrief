@@ -221,6 +221,9 @@ public class SchemaColumns
     // The 24.19 correction's background variants waiting for a slot and their live rules' orders walked under each floor.
     internal static string[] WaitingVariantStoreRows => [.. new[] { "Waiting variants", "Waiting variant trades" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
 
+    // Each of those the operator stopped before it had a slot.
+    internal static string[] WaitingVariantStopStoreRows => [CheckReach.Key(Scope.StoresTable, "Waiting variant stops")];
+
     // 24.30's reading recipes, their runs, their figures and the data they asked for that the store lacks.
     internal static string[] RecipeStoreRows => [.. new[] { "Reading recipes", "Recipe runs", "Recipe readings", "Data requests" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
 
@@ -471,6 +474,7 @@ public class SchemaColumns
             .. SurvivorBookStoreRows,
             .. FilingTextStoreRows,
             .. WaitingVariantStoreRows,
+            .. WaitingVariantStopStoreRows,
             .. RecipeStoreRows,
             .. PartnerStoreRows,
             .. PartnerPickStoreRows,

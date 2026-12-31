@@ -43,7 +43,7 @@ public partial class ReadSurface
 
         // The stored word of the third says it came near the bar, and it fell short of two checks, so it is counted as failed.
         // see: A near miss is exactly one check short, read off the stored checks and worded alike on every page
-        const string Counts = "4 ideas on the S&P 600: 1 passed (1 of them the kind that runs by itself), 2 came one check short, 1 failed.";
+        const string Counts = "4 ideas on the S&P 600: 1 passed (1 of them the kind that could become a test), 2 came one check short, 1 failed.";
 
         Assert.Contains(Counts, whole, StringComparison.Ordinal);
         Assert.Equal(["Hold it longer.", "A closer stop on high volume.", "A later sale after earnings.", "Only where volume runs high."], Ideas(whole));

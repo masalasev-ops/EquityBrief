@@ -852,7 +852,35 @@ public static class SchemaMigrations
         new Migration(229, "add to verdict_account the session each half's first trade was bought on and how the trades its record counts were held; no row moves", AddVerdictHeld),
         new Migration(230, "add to range_fill and account_fill the close that decided a sale the next open makes, the one that decided its half's and what that half sold at, and to range_fill what such a trade made beside the index's other stocks; no row moves", AddNextOpenSales),
         new Migration(231, "create stock_deal: the day each stock's company was first read as being bought out and the day it no longer was", CreateStockDeal),
+        new Migration(232, "create waiting_variant_stop: each test that waited for a place in its family and was stopped before it had one", CreateWaitingVariantStop),
+        new Migration(233, "add to picker_rule the cut points and the closed trades' results its test read, which a version started from it later runs on", AddPickerRuleTested),
     ];
+
+    // What a rule of the AI stock picker's was tested by, kept with the rule so a version can be started from it on a later day: the cut
+    // points its test read off the early years and each closed trade's result in the order it closed. A row written before holds neither.
+    // see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
+    const string AddPickerRuleTested = @"
+        ALTER TABLE picker_rule ADD COLUMN cuts TEXT;
+        ALTER TABLE picker_rule ADD COLUMN tested TEXT;
+    ";
+
+    // A test that waited for a place in its family and was stopped before it had one: which it was, when it was stopped, whether its
+    // own rule stopped it, and why in the words its page says. Its row and its orders stay as they were walked. It takes inserts alone.
+    // see: A test the operator stops leaves every page but the older versions, its trades sold at the next open and every row of it kept
+    const string CreateWaitingVariantStop = @"
+        CREATE TABLE waiting_variant_stop (
+            waiting_id  INTEGER NOT NULL PRIMARY KEY,
+            stopped_at  TEXT    NOT NULL,
+            by_itself   INTEGER NOT NULL CHECK (by_itself IN (0, 1)),
+            why         TEXT    NOT NULL,
+            run_id      TEXT    NOT NULL
+        ) STRICT;
+
+        CREATE TRIGGER waiting_variant_stop_takes_inserts_alone_on_change BEFORE UPDATE ON waiting_variant_stop
+        BEGIN SELECT RAISE(ABORT, 'waiting_variant_stop takes inserts alone.'); END;
+        CREATE TRIGGER waiting_variant_stop_takes_inserts_alone_on_removal BEFORE DELETE ON waiting_variant_stop
+        BEGIN SELECT RAISE(ABORT, 'waiting_variant_stop takes inserts alone.'); END;
+    ";
 
     // The day from which a stock's company was read as being bought out, with the filing and the sentence that said so, and the day
     // from which it was read as being so no longer. A row is written only where a read before a buy finds something else than the

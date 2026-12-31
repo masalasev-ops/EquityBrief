@@ -238,10 +238,10 @@ public partial class FixtureExpectations
             store.Execute($"INSERT INTO indicator (ticker, session_date, name, value, bar_count) VALUES ('{ticker}', '{Night}', 'atr14', 2.0, 14);");
         }
 
-        var desk = new SurvivorDesk(FixedClock.At(new DateTimeOffset(2026, 12, 5, 1, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile, store.Root);
+        var desk = new SurvivorDesk(FixedClock.At(new DateTimeOffset(2026, 12, 5, 1, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile);
 
         Assert.Equal(Survivors.Queued, (await desk.AdmitAsync(1, line, new Dictionary<string, double[]>(), new DateOnly(2026, 12, 3), "admit")).Outcome);
-        Assert.Equal("1 survivor(s) queued walked, 1 pick(s) stored among no buys, 0 registered", await desk.NightAsync("night"));
+        Assert.Equal("1 survivor(s) queued walked, 1 pick(s) stored among no buys", await desk.NightAsync("night"));
         Assert.Equal(["PASS"], Query(store, "SELECT ticker FROM survivor_pick;"));
 
         var walked = new System.Collections.Concurrent.ConcurrentBag<string>();

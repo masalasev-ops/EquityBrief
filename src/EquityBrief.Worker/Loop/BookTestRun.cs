@@ -280,10 +280,9 @@ public sealed class BookTestRun(IClock clock, string databaseFile, string dataRo
             await transaction.CommitAsync(cancellation);
         }
 
-        // Each book that passed admitted: registered on its index's Quality step where the family has room, or queued and run by
-        // itself on paper from that night.
-        // see: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues
-        var desk = new SurvivorDesk(clock, databaseFile, dataRoot);
+        // Each book that passed runs by itself on paper from that night, and starts as a test on the operator's yes alone.
+        // see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
+        var desk = new SurvivorDesk(clock, databaseFile);
 
         for (var at = 0; at < walked.Count; at++)
         {

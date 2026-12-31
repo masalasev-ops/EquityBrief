@@ -103,8 +103,8 @@ public sealed partial class SinglePageApp
 {
     public const int NotebookPage = 20;
 
-    // The sources whose passes run by themselves as survivors, the one tester's ideas on an event a setup walks.
-    // see: A passed idea registers by itself as its setup's variant where it has room or a variant past its minimum makes room, and queues where none can go
+    // The sources whose passes are followed as survivors and could become tests, the one tester's ideas on an event a setup walks.
+    // see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
     public static IReadOnlyList<string> SurvivorSources { get; } = ["the researcher", "a search over the long history", "the operator"];
 
     public const string NotebookLede = "Every change to a rule that anything has ever suggested, and what the test made of it: the monthly run, the AI researcher, the searches over the long history, the tests of the buy and sell points and your own ideas. Each is tested the one way, on years it was not chosen on. Use it to see what has been tried before trying it again, and which ideas keep coming close. Nothing is ever deleted from it.";
@@ -143,12 +143,12 @@ public sealed partial class SinglePageApp
             return Cards.Computed("The notebook", $"<p class=\"empty\" data-notebook=\"empty\" data-summary>{Escaped(OldResults.Or($"No idea on the {chosen.Name} is in the notebook yet."))}</p>", title: title, lede: Escaped(NotebookLede), region: "loop-notebook");
         }
 
-        // The passes counted with how many of them are the kind that runs by itself, so the count agrees with the survivors' at
+        // The passes counted with how many of them are the kind that could become a test, so the count agrees with the survivors' at
         // a glance.
         // see: The notebook's count of passes says how many of them run by themselves, as the survivors above count them
         var survivors = SurvivorSources.Sum(source => view.PassedBySource.GetValueOrDefault(source));
         var counts = string.Join(", ", NotebookVerdicts.Where(one => view.Counts.GetValueOrDefault(one.Verdict) > 0).Select(one => string.Create(CultureInfo.InvariantCulture, $"{view.Counts[one.Verdict]:N0} {one.Words}")
-            + (one.Verdict == "passed" ? string.Create(CultureInfo.InvariantCulture, $" ({(survivors == 0 ? "none" : survivors.ToString("N0", CultureInfo.InvariantCulture))} of them the kind that runs by itself)") : string.Empty)));
+            + (one.Verdict == "passed" ? string.Create(CultureInfo.InvariantCulture, $" ({(survivors == 0 ? "none" : survivors.ToString("N0", CultureInfo.InvariantCulture))} of them the kind that could become a test)") : string.Empty)));
         var indexed = view.Total - view.Unindexed - view.Nothing;
         var own = view.Unindexed == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $" and {view.Unindexed:N0} of your own that name no index yet");
         var nothing = view.Nothing == 0 ? string.Empty
@@ -291,7 +291,7 @@ public sealed partial class SinglePageApp
             ("As tested", "The line exactly as the test read it, under each idea in plain words."))
         + "</details>";
 
-    // What the notebook's passes on the index are: those that run by themselves as survivors, from the researcher, the searches
+    // What the notebook's passes on the index are: those that could become tests, from the researcher, the searches
     // over the long history and the operator, and the rest, the tests of the buy and sell points and the monthly run's changes,
     // which do not.
     public static string PassesWords(UniverseChoice chosen, IReadOnlyDictionary<string, int> passed)
@@ -318,8 +318,8 @@ public sealed partial class SinglePageApp
         }
 
         var runs = survivors == 0
-            ? $"None is an idea from the researcher, the searches over the long history or your own, the only passes that run by themselves as survivors, so none runs by itself on the {chosen.Name}."
-            : string.Create(CultureInfo.InvariantCulture, $"{survivors:N0} {(survivors == 1 ? "is an idea" : "are ideas")} from the researcher, the searches over the long history or your own, which run by themselves as survivors on the Improvement loop's own page.");
+            ? $"None is an idea from the researcher, the searches over the long history or your own, the only passes that could become tests, so none waits for your yes on the {chosen.Name}."
+            : string.Create(CultureInfo.InvariantCulture, $"{survivors:N0} {(survivors == 1 ? "is an idea" : "are ideas")} from the researcher, the searches over the long history or your own, followed on the Improvement loop's own page and started as {(survivors == 1 ? "a test" : "tests")} only when you say yes.");
 
         return passed.Values.Sum() == 0
             ? $"No idea has passed on the {chosen.Name}."

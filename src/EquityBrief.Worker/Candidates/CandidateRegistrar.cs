@@ -31,7 +31,7 @@ public sealed record RegistrationOutcome(string Outcome, long? Id, string Detail
 // anything that reaches the file without coming through here, and this holds for
 // the caller that came through the front door and gets told why.
 // see: Candidate conditions are registered before they are scored, and a candidate's picks are shown on the Run page while its outcomes wait for a look
-public sealed class CandidateRegistrar : IComponent
+public sealed partial class CandidateRegistrar : IComponent
 {
     public static ComponentAccess Access => new(
         Stores:
@@ -40,6 +40,7 @@ public sealed class CandidateRegistrar : IComponent
             new StoreTouch(Store.FilterVersion, Touch.Read),
             new StoreTouch(Store.ReadingPin, Touch.Read),
             new StoreTouch(Store.WaitingVariant, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.WaitingVariantStop, Touch.Read | Touch.Insert),
             new StoreTouch(Store.RuleNight, Touch.Read | Touch.Insert),
             new StoreTouch(Store.Bar, Touch.Read),
             new StoreTouch(Store.RunLog, Touch.Insert),
@@ -1320,17 +1321,20 @@ public sealed class CandidateRegistrar : IComponent
         INSERT INTO waiting_variant (candidate, live, evaluator, moves, walked_from, entered_at, evidence, run_id)
         VALUES ($candidate, $live, $evaluator, $moves, $walked_from, $entered_at, $evidence, $run_id);";
 
+    const string StopWaiting = @"
+        INSERT INTO waiting_variant_stop (waiting_id, stopped_at, by_itself, why, run_id)
+        VALUES ($waiting_id, $stopped_at, $by_itself, $why, $run_id);";
+
     const string WaitingNames = "SELECT candidate FROM waiting_variant;";
 
     const string NewestBar = "SELECT MAX(session_date) FROM bar;";
 
     // On the operator's answers of 2026-11-27, items 1 and 2, a background variant of a live rule: its own parameters with the
     // moves given, registered beside it where its family has room, retiring nothing; where the family holds nine, a variant
-    // moving the floor alone is entered to wait for a slot, walked each night from the live rule's own orders after the newest
-    // session stored, and any other refused. With `enter` false nothing is entered, which is how a waiting variant registers
-    // once a slot frees.
+    // moving the floor alone is entered to wait for a place, walked each night from the live rule's own orders after the newest
+    // session stored, and any other refused.
     // see: A background variant a full family has no room for is walked each night from its live rule's own orders and registers in the first slot that frees
-    public async Task<RegistrationOutcome> RegisterBackgroundAsync(string live, IReadOnlyDictionary<string, double> moves, string evidence, string runId, bool enter = true, CancellationToken cancellation = default)
+    public async Task<RegistrationOutcome> RegisterBackgroundAsync(string live, IReadOnlyDictionary<string, double> moves, string evidence, string runId, CancellationToken cancellation = default)
     {
         var startedAt = clock.UtcNow;
 
@@ -1404,13 +1408,6 @@ public sealed class CandidateRegistrar : IComponent
             return new RegistrationOutcome(Registered, null, detail);
         }
 
-        if (!enter)
-        {
-            await transaction.RollbackAsync(cancellation);
-
-            return new RegistrationOutcome(Refused, null, FormattableString.Invariant($"'{variant}' waits on: the {family} family keeps {CandidateFamily.Maximum}"));
-        }
-
         var sized = Loop.WaitingVariants.Sized(moves);
 
         if (!sized && !Loop.WaitingVariants.FloorAlone(moves) || Loop.WaitingVariants.OrdersOf(carried) is null)
@@ -1418,7 +1415,7 @@ public sealed class CandidateRegistrar : IComponent
             return await RefuseAsync(FormattableString.Invariant($"the {family} family keeps {CandidateFamily.Maximum} and '{variant}' moves more than the floor under an order at a level or its plan to the one sized to the stock, which no walk of its live rule's own orders reads, so nothing was written."));
         }
 
-        // Its full check runs when a slot frees and it registers; entered, its plan is read now so a floor no plan reads waits for
+        // Its full check runs when it registers on the operator's yes; entered, its plan is read now so a floor no plan reads waits for
         // nothing.
         try
         {
@@ -1444,7 +1441,7 @@ public sealed class CandidateRegistrar : IComponent
             {
                 if (reader.GetString(0) == variant)
                 {
-                    return await RefuseAsync($"'{variant}' waits for a slot already, so nothing was written.");
+                    return await RefuseAsync($"'{variant}' was entered to wait already, so nothing was written.");
                 }
             }
         }
@@ -1477,7 +1474,7 @@ public sealed class CandidateRegistrar : IComponent
             await command.ExecuteNonQueryAsync(cancellation);
         }
 
-        var entered = FormattableString.Invariant($"'{variant}' entered to wait for a slot, the {family} family keeping {CandidateFamily.Maximum}, walked each night from the orders of '{live}' after {from}, on the evidence: {evidence}");
+        var entered = FormattableString.Invariant($"'{variant}' entered to wait for the operator's yes, the {family} family keeping {CandidateFamily.Maximum}, walked each night from the orders of '{live}' after {from}, on the evidence: {evidence}");
 
         await RecordAsync(connection, runId, startedAt, Entered, 1, entered, cancellation);
         await transaction.CommitAsync(cancellation);

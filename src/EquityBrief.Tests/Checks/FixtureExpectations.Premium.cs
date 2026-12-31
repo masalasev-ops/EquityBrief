@@ -411,12 +411,12 @@ public partial class FixtureExpectations
         }
 
         var clock = FixedClock.At(new DateTimeOffset(2026, 1, 15, 23, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates);
-        var desk = new SurvivorDesk(clock, store.DatabaseFile, store.Root);
+        var desk = new SurvivorDesk(clock, store.DatabaseFile);
         var admitted = await desk.AdmitAsync(1, line, cuts, new DateOnly(2026, 1, 13), "test-admit");
 
         Assert.Equal(Survivors.Queued, admitted.Outcome);
         Assert.Contains("runs on test by itself", admitted.Why, StringComparison.Ordinal);
-        Assert.Equal("1 survivor(s) queued walked, 1 pick(s) stored among no buys, 0 registered", await desk.NightAsync("night-1"));
+        Assert.Equal("1 survivor(s) queued walked, 1 pick(s) stored among no buys", await desk.NightAsync("night-1"));
         Assert.Equal(["2026-01-15|AAA|100|2.0"], Query(store, "SELECT session_date || '|' || ticker || '|' || last_close || '|' || typical_move FROM survivor_pick;"));
         Assert.Equal(0L, Scalar(store, "SELECT COUNT(*) FROM candidate_register;"));
         Assert.DoesNotContain(Core.Components.Store.LongPrint, SurvivorDesk.Access.Stores.Select(touch => touch.Store));

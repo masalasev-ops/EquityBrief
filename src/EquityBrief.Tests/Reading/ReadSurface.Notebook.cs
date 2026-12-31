@@ -57,8 +57,8 @@ public partial class ReadSurface
         // The S&P 500's page draws its own idea and the operator's, and an index holding none draws only the operator's.
         var large = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500&part=notebook")), "<section class=\"card\" data-card=\"loop-notebook\">.*?</section>").Single();
 
-        // Its pass is a search's over the long history, the kind that runs by itself, and the count says so.
-        Assert.Contains("1 idea on the S&P 500 and 1 of your own that name no index yet: 1 passed (1 of them the kind that runs by itself), 1 waiting to be tested.</p>", large, StringComparison.Ordinal);
+        // Its pass is a search's over the long history, the kind that could become a test, and the count says so.
+        Assert.Contains("1 idea on the S&P 500 and 1 of your own that name no index yet: 1 passed (1 of them the kind that could become a test), 1 waiting to be tested.</p>", large, StringComparison.Ordinal);
         Assert.Contains("<span data-count-of=\"notebook\" data-count=\"2\" data-count-shown=\"2\">Showing 1 to 2 of 2</span>", large, StringComparison.Ordinal);
 
         using var empty = new TemporaryStore().Migrated();

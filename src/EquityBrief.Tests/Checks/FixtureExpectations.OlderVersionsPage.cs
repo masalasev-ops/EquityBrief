@@ -86,7 +86,7 @@ public partial class FixtureExpectations
             foreach (var nothing in new[] { pages[OlderOpened], pages["paper/older?universe=600&of=nothing"] })
             {
                 Assert.Contains("data-older=\"none\"", nothing, StringComparison.Ordinal);
-                Assert.Contains("Nothing is shown until you pick a strategy and a version.", nothing, StringComparison.Ordinal);
+                Assert.Contains("Nothing is shown until you pick a strategy, and then a version or a test.", nothing, StringComparison.Ordinal);
                 Assert.Contains("<select disabled aria-label=\"Version\"><option>Choose a strategy first</option></select>", nothing, StringComparison.Ordinal);
                 Assert.DoesNotMatch("Revision [0-9]|Closed experiment</span>|data-older-(?:now|row)|DRI[BC]", nothing);
                 Assert.Matches("<optgroup label=\"Running today\">(?:(?!</optgroup>).)*Strong earnings</option>.*</optgroup><optgroup label=\"Stopped\">(?:(?!</optgroup>).)*The AI stock picker's fixed-5 account</option></optgroup>", WebUtility.HtmlDecode(nothing));

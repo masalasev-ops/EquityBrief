@@ -5,8 +5,8 @@ using EquityBrief.Core.Paper;
 
 namespace EquityBrief.Web.Marks;
 
-// An older version's parts: when it ran, whether it made money beside the fund over the same days, what took its place and why, what it
-// ran by, and its trades. Every figure of money is marked with what it is, so the sweep holds its result to its trades.
+// An older version's parts, or a stopped test's: when it ran, whether it made money beside the fund over the same days and a test's
+// beside its rule, what took its place or why it stopped, what it ran by, and its trades. Every figure of money is marked with what it is, so the sweep holds its result to its trades.
 // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
 public sealed partial class MarkRenderer
 {
@@ -21,22 +21,77 @@ public sealed partial class MarkRenderer
 
     // A version as its choice names it.
     public static string OlderChoice(OlderVersion version) =>
-        (version.Strategy == OlderVersions.FixedFive ? "The account" : "Revision " + version.Number.ToString(Invariant)) + ", " + OlderDates(version, " to ");
+        (version.Test is { } test ? test.Line.Name : version.Strategy == OlderVersions.FixedFive ? "The account" : "Revision " + version.Number.ToString(Invariant)) + ", " + OlderDates(version, " to ");
 
     static string TradingDays(DateOnly from, DateOnly until) => Many(PaperAccount.HeldDays(from, until) ?? 0, "trading day", "trading days");
 
     public static string OlderHead(OlderVersion version, string indexName)
     {
-        var name = Escaped(OlderName(version.Strategy)).Replace("fixed-5", "<span class=\"ov-one\">fixed-5</span>", StringComparison.Ordinal)
-            + $" on the {Escaped(indexName)}" + (version.Strategy == OlderVersions.FixedFive ? string.Empty : ", revision " + version.Number.ToString(Invariant));
+        var name = version.Test is { } test ? OlderTestNamed(test.Line, version.Strategy, indexName)
+            : Escaped(OlderName(version.Strategy)).Replace("fixed-5", "<span class=\"ov-one\">fixed-5</span>", StringComparison.Ordinal)
+                + $" on the {Escaped(indexName)}" + (version.Strategy == OlderVersions.FixedFive ? string.Empty : ", revision " + version.Number.ToString(Invariant));
         var ran = version.From == version.Until ? $"It ran on {LongDay(version.From)} alone" : $"It ran from {OlderDates(version, " to ")}, {TradingDays(version.From, version.Until)}";
         var on = version.RanOn is { } beside ? $" Its settings then ran on beside the new version to {LongDay(beside.Until)}, so the two could be compared. The trades it made in those days are here too." : string.Empty;
 
         return $"<div class=\"ov-head\"><span class=\"vstate ov-closed\">Closed experiment</span><h2 class=\"ov-name\">{name}</h2><p class=\"pk-sub\">{ran}, and buys nothing now.{on}</p></div>";
     }
 
-    // Did it make money: its result first, how it got there, and the fund over the same days beside it. One that bought nothing has no
-    // result to set beside the fund.
+    // A stopped test by its name and the strategy it was a test of.
+    static string OlderTestNamed(TestLine line, string strategy, string indexName) =>
+        $"{Escaped(line.Name)}, a test of {Escaped(OlderName(strategy))} on the {Escaped(indexName)}";
+
+    // A test stopped before it ever ran, as a closed experiment is headed.
+    // see: A test the operator stops leaves every page but the older versions, its trades sold at the next open and every row of it kept
+    public static string OlderNeverRan(OlderWaited waited, string indexName) =>
+        $"<div class=\"ov-head\"><span class=\"vstate ov-closed\">Closed experiment</span><h2 class=\"ov-name\">{OlderTestNamed(waited.Line, waited.Strategy, indexName)}</h2>"
+        + $"<p class=\"pk-sub\">It never started. It waited for a place and was followed on its rule's own orders from {LongDay(waited.From)} to {LongDay(waited.Until)}, with no account and no money.</p></div>";
+
+    // What a test that never ran came to on its rule's own orders, beside the rule over the same ones: the average trade of each in risks,
+    // which is what it was followed in, since it held no account.
+    public static string OlderFollowed(OlderWaited waited)
+    {
+        if (waited.Result is not { } own || waited.RuleResult is not { } rule)
+        {
+            return "<h2 class=\"pk-verdict\" data-summary>There is nothing to compare</h2><p class=\"pk-sub\">"
+                + (waited.Ended == 0 ? "None of its rule's orders ended while it was followed." : $"{Many(waited.Ended, "order", "orders")} of its rule ended while it was followed, and it bought none of them that has been sold.") + "</p>";
+        }
+
+        var apart = Math.Round(own, 2) - Math.Round(rule, 2);
+        var title = Math.Abs(apart) < 0.005 ? "It did the same as its rule" : apart > 0 ? "It did better than its rule" : "It did worse than its rule";
+        var kept = waited.UnderFloor == 0 ? string.Empty : $" It left out {Many(waited.UnderFloor, "stock", "stocks")} the rule bought, because each opened too far under the price it would pay.";
+
+        return $"<h2 class=\"pk-verdict\" data-summary>{title}</h2>"
+            + FormattableString.Invariant($"<p class=\"pk-sub\">For each $1 it would have risked, its {Many(waited.Filled, "trade", "trades")} came to {Core.SignedFigure.Of(own, Core.SignedFigure.Cents)} on average. The rule's {Many(waited.RuleFilled, "trade", "trades")} on the same orders came to {Core.SignedFigure.Of(rule, Core.SignedFigure.Cents)}.{kept}</p>");
+    }
+
+    // What a stopped test changed and why it stopped, and what became of what it held where it ran.
+    public static string OlderChanged(TestLine line, string why, OlderVersion? version = null, DateOnly? night = null)
+    {
+        var html = new StringBuilder("<div class=\"plan-box\">");
+
+        void Row(string label, string said) => html.Append($"<div class=\"k\">{Escaped(label)}</div><div class=\"v\">{Escaped(said)}</div>");
+
+        static string Sentences(IReadOnlyList<string> said) => string.Join(". ", said.Select(one => one.TrimEnd('.'))) + ".";
+
+        Row("What the rule did", Sentences(line.RuleSays));
+        Row("What this test did instead", Sentences(line.SaysWhole));
+        Row("Why it stopped", why);
+
+        if (version?.ClosedAt is { } closed)
+        {
+            var are = night is { } on && on < closed ? "are" : "were";
+
+            Row("What it held", $"Its trades {are} sold at the open on {LongDay(closed)}, and its waiting orders {are} cancelled.");
+        }
+
+        return html.Append("</div>").Append(OlderExplained(string.Join(" ", line.Rule, line.Test, why))).ToString();
+    }
+
+    public static string OlderStoppedBy(bool byItself, DateOnly? stopped) =>
+        (byItself ? "It stopped by itself" : "You stopped it") + (stopped is { } day ? $" on {LongDay(day)}" : string.Empty);
+
+    // Did it make money: its result first, how it got there, and the fund over the same days beside it, with its rule where it was a test
+    // of one. One that bought nothing has no result to set beside the fund.
     public static string OlderMoney(OlderAccount account)
     {
         var (version, statement) = (account.Version, account.Statement);
@@ -66,13 +121,21 @@ public sealed partial class MarkRenderer
         html.Append($"<dt>Started with<small>on {LongDay(version.From)}</small></dt><dd data-older-started=\"{Cents(statement.Started)}\">{Whole(statement.Started)}</dd>");
         html.Append($"<dt>Its trades<small>{(sold == 0 ? "none sold yet" : FormattableString.Invariant($"{sold:#,0} sold, {gained:#,0} of them for a gain"))}{(open > 0 ? FormattableString.Invariant($", {open:#,0} still open") : string.Empty)}</small></dt><dd data-older-made=\"{Cents(statement.Made)}\">{SignedMoney(statement.Made)}</dd>");
         html.Append($"<dt class=\"sum\">{(open > 0 ? "Worth now" : "Ended with")}</dt><dd class=\"sum\" data-older-now=\"{Cents(statement.Now)}\">{Whole(statement.Now)}</dd></dl></div>");
-        html.Append("<div><h3 class=\"pk-h\">Beside the fund, over the same days</h3>");
+        html.Append($"<div><h3 class=\"pk-h\">Beside {(version.Test is null ? "the fund" : account.RuleMade is not null && account.FundMade is null ? "its rule" : "its rule and the fund")}, over the same days</h3>");
 
-        if (account.FundMade is { } fundMade)
+        if (account.FundMade is not null || account.RuleMade is not null)
         {
+            // A rule that began after its test is counted from its own first day, and its row says so.
+            string Its(decimal made) =>
+                $"<tr><td>Its rule{(account.RuleFrom > version.From ? $", from {ShortDay(account.RuleFrom.Value)}" : string.Empty)}</td><td class=\"r num\" data-older-rule=\"{Cents(statement.Started + made)}\">{Whole(statement.Started + made)}</td><td class=\"r num\">{OfStart(made, statement.Started)}</td></tr>";
+
             html.Append($"<div class=\"tbl-wrap\"><table class=\"list-table ov-fund\"><thead><tr><th>From {(version.From.Year == account.Through.Year ? ShortDay(version.From) : LongDay(version.From))} to {through}</th><th class=\"r\">{Whole(statement.Started)} became</th><th class=\"r\">Up or down</th></tr></thead><tbody>");
-            html.Append($"<tr class=\"me\"><td>This version</td><td class=\"r num\">{Whole(statement.Now)}</td><td class=\"r num\">{OfStart(statement.Made, statement.Started)}</td></tr>");
-            html.Append($"<tr><td>Just holding the index, <span class=\"fund\">{Escaped(PaperBooks.Fund(version.Index))}</span></td><td class=\"r num\" data-older-fund=\"{Cents(statement.Started + fundMade)}\">{Whole(statement.Started + fundMade)}</td><td class=\"r num\">{OfStart(fundMade, statement.Started)}</td></tr></tbody></table></div>");
+            html.Append($"<tr class=\"me\"><td>This {(version.Test is null ? "version" : "test")}</td><td class=\"r num\">{Whole(statement.Now)}</td><td class=\"r num\">{OfStart(statement.Made, statement.Started)}</td></tr>");
+            html.Append(account.RuleMade is { } its ? Its(its) : string.Empty);
+            html.Append(account.FundMade is { } fundMade
+                ? $"<tr><td>Just holding the index, <span class=\"fund\">{Escaped(PaperBooks.Fund(version.Index))}</span></td><td class=\"r num\" data-older-fund=\"{Cents(statement.Started + fundMade)}\">{Whole(statement.Started + fundMade)}</td><td class=\"r num\">{OfStart(fundMade, statement.Started)}</td></tr>"
+                : string.Empty);
+            html.Append("</tbody></table></div>");
         }
 
         var last = version.RanOn?.Until ?? version.Until;
@@ -171,7 +234,8 @@ public sealed partial class MarkRenderer
         var (trade, own) = (line.Stated, line.Stated.Trade.AsSold());
         var by = trade.Open ? view.Account!.Through : own.Ended!.Value;
         var why = trade.Open ? "Still open"
-            : line.ByItsEnd ? view.Account!.Version.Next is not null ? "Closed because its version was replaced, sold at the open"
+            : line.ByItsEnd ? view.Account!.Version.Test is { } test ? $"Closed because {(test.ByItself ? "the test stopped by itself" : "you stopped the test")}, sold at the open"
+                : view.Account.Version.Next is not null ? "Closed because its version was replaced, sold at the open"
                 : view.Account.Version.Strategy == OlderVersions.FixedFive ? "Closed because you stopped the account, sold at the open" : "Closed because you stopped the strategy, sold at the open"
             : WhySold(trade.Trade, line.Why, line.AtItsLastClose);
         var ended = trade.Open ? trade.Marked ? $"last close {DollarsOf(trade.Price)}" : "its last close not read" : $"sold {ShortDay(by)} at {DollarsOf(PartSales.RestOf(own) ?? trade.Price)}";
@@ -190,7 +254,7 @@ public sealed partial class MarkRenderer
     static string OlderUnbought(OlderAccount account)
     {
         var said = new List<string>();
-        var ended = account.Version.Next is not null ? "it was replaced" : "you stopped it";
+        var ended = account.Version.Next is not null ? "it was replaced" : account.Version.Test is { ByItself: true } ? "it stopped by itself" : "you stopped it";
 
         if (account.Cancelled.Count > 0)
         {

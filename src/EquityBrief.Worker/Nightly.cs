@@ -1078,18 +1078,18 @@ public static class Nightly
                 return said;
             }),
             // Section 14's step after the store copy's row. Each queued survivor walked to the night's setups its line keeps,
-            // which the ledger wrote earlier in the night, its picks drawn among no buys, and admitted again where a slot has
-            // opened; a night with none queued writes the step's row saying so. It is handed no token from the night's deadline,
-            // which bounds the arithmetic, and walks the nights an earlier night's step did not.
+            // which the ledger wrote earlier in the night, its picks drawn among no buys, and none started; a night with none
+            // queued writes the step's row saying so. It is handed no token from the night's deadline, which bounds the
+            // arithmetic, and walks the nights an earlier night's step did not.
             // see: A survivor that has to queue is walked each night as a record drawn among no buys and carries it when a slot opens
+            // see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
             // see: No step after the night's close carries the night's deadline, and a queued survivor is walked to every night its step missed
             new("survivors", async () =>
-                await new EquityBrief.Worker.Loop.SurvivorDesk(clock, store.DatabaseFile, store.DataRoot).NightAsync(runId),
+                await new EquityBrief.Worker.Loop.SurvivorDesk(clock, store.DatabaseFile).NightAsync(runId),
                 [EquityBrief.Worker.Loop.SurvivorDesk.Stage]),
-            // Section 14's step after the survivors' row. Each background variant waiting for a slot registered where its family
-            // has one, the first entered first, and every other one walked from its live rule's orders the families' steps
-            // wrote earlier in the night; a night with none waiting writes the step's row saying so. It is handed no token from the
-            // night's deadline, as the survivors' step is not.
+            // Section 14's step after the survivors' row. Each test waiting for a place walked from its live rule's orders the
+            // families' steps wrote earlier in the night, and none started; a night with none waiting writes the step's row saying
+            // so. It is handed no token from the night's deadline, as the survivors' step is not.
             // see: A background variant a full family has no room for is walked each night from its live rule's own orders and registers in the first slot that frees
             new("waiting-variants", async () =>
                 await new EquityBrief.Worker.Loop.WaitingVariants(clock, store.DatabaseFile).NightAsync(runId),

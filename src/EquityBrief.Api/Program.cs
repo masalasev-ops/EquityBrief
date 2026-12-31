@@ -5424,7 +5424,7 @@ app.MapGet(SinglePageApp.OlderScreen, async (HttpRequest request, ReadApi read) 
     var night = await read.NewestNightAsync();
     var strategy = request.Query[SinglePageApp.OlderOfKey].FirstOrDefault();
     var number = int.TryParse(request.Query[SinglePageApp.OlderVersionKey].FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out var asked) ? asked : (int?)null;
-    var view = await read.OlderVersionsAsync(within, strategy, number, night, StatusSettings());
+    var view = await read.OlderVersionsAsync(within, strategy, number, night, StatusSettings(), request.Query[SinglePageApp.OlderTestKey].FirstOrDefault());
     var selector = night is { } counted ? Cards.Universe(within, await read.MembersByIndexAsync(counted), SinglePageApp.OlderIndexRoute(view.Strategy)) : string.Empty;
 
     return Results.Content(SinglePageApp.OlderVersionsRegion(view, within, selector, copying), "text/html; charset=utf-8");

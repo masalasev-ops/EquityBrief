@@ -262,7 +262,7 @@ public partial class FixtureExpectations
         {
             tested.Add((index, rules));
 
-            return Task.FromResult<IReadOnlyList<PickerRuleTested>>([.. rules.Select(rule => new PickerRuleTested(rule, 77L, new IdeaVerdict(null, IdeaTester.Bar, IdeaTester.Failed, "w"), new PickerRuleFigures(0, null, 0, null, null), new Dictionary<string, double[]>(), new DateOnly(2026, 11, 27)))]);
+            return Task.FromResult<IReadOnlyList<PickerRuleTested>>([.. rules.Select(rule => new PickerRuleTested(rule, 77L, new IdeaVerdict(null, IdeaTester.Bar, IdeaTester.Failed, "w"), new PickerRuleFigures(0, null, 0, null, null), new Dictionary<string, double[]> { ["strength"] = [0.1, 0.4] }, new DateOnly(2026, 11, 27)) { Tested = [1.5, -1.0] })]);
         }
 
         // The S&P 500's partner fit: beta ranked 1st of the readings that mattered most, strength 2nd and rsi 5th, and a grid of
@@ -296,6 +296,12 @@ public partial class FixtureExpectations
             [$"1|refused|a variant of a rule running on paper with one setting changed: {running.Canonical}|", $"2|tested||77", "3|held|the notebook holds this line already|"],
             Query(store, "SELECT ask || '|' || outcome || '|' || COALESCE(why, '') || '|' || COALESCE(notebook_id, '') FROM picker_rule ORDER BY ask;"));
         Assert.Equal(("GSPC", fresh.Canonical), (tested.Single().Index, tested.Single().Rules.Single().Canonical));
+
+        // The one tested keeps the values its test measured by and what each of its trades made, which starting it later needs; the
+        // refused one and the held one were tested by nothing here and keep neither.
+        Assert.Equal(
+            ["1|none|none", "2|{\"strength\":[0.1,0.4]}|[1.5,-1]", "3|none|none"],
+            Query(store, "SELECT ask || '|' || COALESCE(cuts, 'none') || '|' || COALESCE(tested, 'none') FROM picker_rule ORDER BY ask;"));
         Assert.Contains("1 of 3 indices asked, 3 of 3 asks answered, 1 rule(s) tested, 0 passed, 1 refused, 1 the notebook held", Query(store, $"SELECT detail FROM run_log WHERE stage = '{PickerRuleDesk.Stage}';").Single(), StringComparison.Ordinal);
 
         foreach (var write in new[] { "UPDATE picker_rule SET outcome = 'tested';", "DELETE FROM picker_rule;", "UPDATE picker_rule_ask SET outcome = 'answered';", "DELETE FROM picker_rule_ask;" })
@@ -305,6 +311,67 @@ public partial class FixtureExpectations
 
         Assert.Equal([Feed.LocalModel], PickerRuleDesk.Access.Feeds);
         Assert.DoesNotContain(Feed.ResearchModel, IdeaTestRun.Access.Feeds);
+    }
+
+    // One of the picker's own rules starts on the operator's yes alone. Four are refused, each with why, and leave no version: one no
+    // row holds, one that failed its test, one that passed before the values it needs were kept, and one that runs already. Without
+    // the word the fifth says what it would start and starts nothing. With it, it makes the index's next version from the values its
+    // own test left, following the newest version made from a rule and not the one made from lessons after it, stands on paper from
+    // that day, and leaves the S&P 400 as it was.
+    // see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
+    [Fact]
+    public async Task OneOfThePickersOwnRulesStartsOnTheOperatorsYesAloneAndFourAreRefusedWithWhy()
+    {
+        using var store = new TemporaryStore().Migrated();
+        var clock = FixedClock.At(new DateTimeOffset(2027, 1, 11, 19, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates);
+        var line = Rule("GSPC", "strength", 8, 10, "rsi", false).Canonical;
+
+        foreach (var (id, verdict) in new[] { (61, "failed"), (62, "passed"), (63, "passed"), (64, "passed") })
+        {
+            store.Execute(FormattableString.Invariant($"INSERT INTO notebook (id, entered_at, source, index_code, family, words, line, verdict, why, tested_on, run_id) VALUES ({id}, '2027-01-10T00:00:00Z', '{PickerRules.Source}', 'GSPC', '{PickerRules.Family}', 'w', 'line {id}', '{verdict}', 'y', '2027-01-08', 'r');"));
+        }
+
+        void Written(int id, int notebook, string? cuts, string? tested) =>
+            store.Execute(FormattableString.Invariant($"INSERT INTO picker_rule (id, run_id, index_code, ask, line, words, reason, outcome, notebook_id, written_at, cuts, tested) VALUES ({id}, 'r', 'GSPC', {id}, '{line}', 'w', 'y', 'tested', {notebook}, '2027-01-10T00:00:00Z', {(cuts is null ? "NULL" : $"'{cuts}'")}, {(tested is null ? "NULL" : $"'{tested}'")});"));
+
+        Written(1, 61, "{}", "[1]");
+        Written(2, 62, null, null);
+        Written(3, 63, "{\"strength\":[0.1,0.4]}", "[1.5,-1]");
+        Written(4, 64, "{}", "[2]");
+        store.Execute(
+            "INSERT INTO picker_version (id, index_code, made, rule_line, cuts, tested, made_from, notebook_id, made_on, run_id, written_at) VALUES "
+            + $"(11, 'GSPC', 1, '{line}', '{{}}', '[2]', 'rule', 64, '2026-12-06', 'r', '2026-12-06T00:00:00Z'), (12, 'GSPC', 2, NULL, NULL, NULL, 'lessons', NULL, '2026-12-07', 'r', '2026-12-07T00:00:00Z');");
+
+        var desk = new Worker.Judge.JudgeVersionDesk(clock, store.DatabaseFile);
+
+        async Task<(int Code, string Said)> Start(long rule, bool word)
+        {
+            var output = new StringWriter();
+            var code = await desk.StartRuleAsync(rule, word, output);
+
+            return (code, output.ToString().ReplaceLineEndings("\n"));
+        }
+
+        Assert.Equal((1, "picker-versions: no rule 9 is stored, so nothing is started\n"), await Start(9, true));
+        Assert.Equal((1, "picker-versions: rule 1 did not pass its test, so nothing is started\n"), await Start(1, true));
+        Assert.Equal((1, "picker-versions: rule 2 was tested before the values it needs were kept, so it has to be tested again first, so nothing is started\n"), await Start(2, true));
+        Assert.Equal((1, "picker-versions: rule 4 runs as version 1 already, so nothing is started\n"), await Start(4, true));
+        Assert.Equal(
+            (0, $"picker-versions: the GSPC index's version on the picker's own rule 3, to start on paper from 2027-01-11: {line}\npicker-versions: nothing written; give '--word', which is your yes to starting it\n"),
+            await Start(3, false));
+        Assert.Equal(2L, Scalar(store, "SELECT COUNT(*) FROM picker_version;"));
+        Assert.Empty(Query(store, "SELECT run_id FROM run_log;"));
+
+        Assert.Equal(
+            (0, $"picker-versions: the GSPC index's version on the picker's own rule 3, started on paper from 2027-01-11: {line}\npicker-versions: version 3 of the GSPC index stands on paper from 2027-01-11\n"),
+            await Start(3, true));
+        Assert.Equal(
+            [$"GSPC|3|{line}|{{\"strength\":[0.1,0.4]}}|[1.5,-1]|11|rule|63|2027-01-11"],
+            Query(store, "SELECT index_code || '|' || made || '|' || rule_line || '|' || cuts || '|' || tested || '|' || parent_id || '|' || made_from || '|' || notebook_id || '|' || made_on FROM picker_version WHERE made > 2 OR index_code <> 'GSPC';"));
+        Assert.Equal(
+            ["picker-versions|ok|1|GSPC version 3 made from the picker's own rule 3, on the operator's yes"],
+            Query(store, "SELECT stage || '|' || outcome || '|' || rows_written || '|' || detail FROM run_log;"));
+        Assert.Equal((1, "picker-versions: rule 3 runs as version 3 already, so nothing is started\n"), await Start(3, true));
     }
 
     // The one tester takes one index's rules alone, a rule for another index refused before it walks anything; and the notebook

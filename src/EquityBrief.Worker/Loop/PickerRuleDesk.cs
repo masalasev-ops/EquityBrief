@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using EquityBrief.Core.Components;
 using EquityBrief.Core.Configuration;
 using EquityBrief.Core.Loop;
@@ -99,8 +100,8 @@ public sealed class PickerRuleDesk(
         VALUES ($run_id, $index_code, 1, $ask, $prompt_key, $pin, $version, $prompt, $outcome, $cause, $answer, $seconds, $asked_at);";
 
     const string InsertRule = @"
-        INSERT INTO picker_rule (run_id, index_code, ask, line, words, reason, wants, outcome, why, notebook_id, written_at, findings, review_ask_id)
-        VALUES ($run_id, $index_code, $ask, $line, $words, $reason, $wants, $outcome, $why, $notebook_id, $written_at, $findings, $review_ask_id);";
+        INSERT INTO picker_rule (run_id, index_code, ask, line, words, reason, wants, outcome, why, notebook_id, written_at, findings, review_ask_id, cuts, tested)
+        VALUES ($run_id, $index_code, $ask, $line, $words, $reason, $wants, $outcome, $why, $notebook_id, $written_at, $findings, $review_ask_id, $cuts, $tested);";
 
     const string GridPairs = @"
         SELECT reading, second FROM partner_cell
@@ -150,9 +151,8 @@ public sealed class PickerRuleDesk(
 
         var (outcome, asked) = await AskAllAsync(inputs, cancellation);
         var placed = Place(asked, await RunningAsync(cancellation), await HeldAsync(cancellation));
-        var tested = new Dictionary<(string Index, string Line), long>();
+        var tested = new Dictionary<(string Index, string Line), PickerRuleTested>();
         var verdicts = new List<string>();
-        var every = new List<PickerRuleTested>();
 
         foreach (var index in placed.Where(one => one.Outcome == Tested).Select(one => one.Index).Distinct(StringComparer.Ordinal))
         {
@@ -162,11 +162,9 @@ public sealed class PickerRuleDesk(
 
             foreach (var one in results)
             {
-                tested[(index, one.Rule.Canonical)] = one.Notebook;
+                tested[(index, one.Rule.Canonical)] = one;
                 verdicts.Add(one.Verdict.Verdict);
             }
-
-            every.AddRange(results);
         }
 
         foreach (var wanted in placed.Where(one => one.Answer.Wants is not null).Select(one => one.Answer).DistinctBy(one => one.Wants))
@@ -179,10 +177,13 @@ public sealed class PickerRuleDesk(
         await WriteAsync(runId, started, asked, placed, tested, outcome, detail, cancellation, inputs);
         await output.WriteLineAsync($"{Kind}: {detail}");
 
-        // From 24.33 each index's rule that passed ranked best on 2005 to 2018 makes its new version, by the picker's own desk.
-        foreach (var (index, version, rule) in await new Judge.JudgeVersionDesk(clock, databaseFile).MakeAsync(every, runId, cancellation))
+        // A rule that passed starts nothing: it waits for the operator's yes, the index's best over the early years named first.
+        // see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
+        foreach (var index in tested.Values.Where(one => one.Verdict.Verdict == IdeaTester.Passed).GroupBy(one => one.Rule.Index, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal))
         {
-            await output.WriteLineAsync(FormattableString.Invariant($"{Kind}: version {version} for the {IdeaGrammar.IndexWords(index)} on its rule, on paper from the next night: {rule}"));
+            var best = Judge.JudgeVersionDesk.NamedFirst(index.Select(one => (one.Rule.Canonical, one.Figures.EarlyEdge)));
+
+            await output.WriteLineAsync(FormattableString.Invariant($"{Kind}: {index.Count()} rule(s) for the {IdeaGrammar.IndexWords(index.Key)} passed and wait for your yes, started by 'picker-start --rule <its row> --word'{(best is null ? string.Empty : "; the best on 2005 to 2018 is " + best)}"));
         }
 
         return outcome;
@@ -530,7 +531,7 @@ public sealed class PickerRuleDesk(
     }
 
     // The asks, the rules placed with the notebook's row of each tested and the run's row, written in one transaction.
-    async Task WriteAsync(string runId, DateTimeOffset started, IReadOnlyList<Asked> asked, IReadOnlyList<Placed> placed, IReadOnlyDictionary<(string Index, string Line), long> tested, LocalRunOutcome outcome, string detail, CancellationToken cancellation, IReadOnlyList<PickerRuleInput> inputs)
+    async Task WriteAsync(string runId, DateTimeOffset started, IReadOnlyList<Asked> asked, IReadOnlyList<Placed> placed, IReadOnlyDictionary<(string Index, string Line), PickerRuleTested> tested, LocalRunOutcome outcome, string detail, CancellationToken cancellation, IReadOnlyList<PickerRuleInput> inputs)
     {
         // The ask of the AI judge's review a rule answers: the one at its ask's place.
         long? Answering(Placed one) =>
@@ -575,6 +576,8 @@ public sealed class PickerRuleDesk(
 
         foreach (var one in placed)
         {
+            var own = tested.GetValueOrDefault((one.Index, one.Answer.Rule.Canonical));
+
             await using var command = connection.CreateCommand();
 
             command.Transaction = transaction;
@@ -588,7 +591,9 @@ public sealed class PickerRuleDesk(
             command.Parameters.AddWithValue("$wants", (object?)one.Answer.Wants ?? DBNull.Value);
             command.Parameters.AddWithValue("$outcome", one.Outcome);
             command.Parameters.AddWithValue("$why", (object?)one.Why ?? DBNull.Value);
-            command.Parameters.AddWithValue("$notebook_id", tested.TryGetValue((one.Index, one.Answer.Rule.Canonical), out var row) ? row : DBNull.Value);
+            command.Parameters.AddWithValue("$notebook_id", own is null ? DBNull.Value : own.Notebook);
+            command.Parameters.AddWithValue("$cuts", own is null ? DBNull.Value : JsonSerializer.Serialize(own.Cuts));
+            command.Parameters.AddWithValue("$tested", own is null ? DBNull.Value : JsonSerializer.Serialize(own.Tested));
             command.Parameters.AddWithValue("$written_at", at);
             command.Parameters.AddWithValue("$findings", partner.TryGetValue(one.Index, out var found) && found.Ranked.Count > 0 ? PickerRules.Findings(one.Answer.Rule, found.Ranked, found.Grids) : DBNull.Value);
             command.Parameters.AddWithValue("$review_ask_id", Answering(one) is { } answering ? answering : DBNull.Value);

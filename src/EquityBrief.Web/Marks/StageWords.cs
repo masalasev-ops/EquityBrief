@@ -79,7 +79,8 @@ public static class StageWords
         ["label-news"] = "The news labels asked for",
         ["backup"] = "The store's copy asked for",
         ["survivors"] = "Changes that passed, followed each night",
-        ["waiting-variants"] = "Variants waiting for a slot",
+        ["waiting-variants"] = "Tests waiting for your yes, followed each night",
+        ["tests-end"] = "Each test read against its rule, and stopped once it is done",
         ["after-night"] = "The AI stock picker asked for",
 
         // The AI stock picker.

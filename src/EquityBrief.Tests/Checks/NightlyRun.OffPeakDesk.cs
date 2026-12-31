@@ -26,7 +26,7 @@ public partial class NightlyRun
     {
         Assert.Equal(
             [
-                "order-changes --missing", "late-bars --live", "label-news", "analysts-refresh", "short-interest", "names", "drain", "review --pending --word",
+                "order-changes --missing", "late-bars --live", "tests-end --word", "label-news","analysts-refresh", "short-interest", "names", "drain", "review --pending --word",
             ],
             OffPeakSteps.All.Select(step => string.Join(' ', step.Arguments)));
 
@@ -39,7 +39,7 @@ public partial class NightlyRun
     }
 
     // Constructed: the run starts at 15:00:00 UTC and each step takes ten seconds. The late bars' ask ends with 4 and the short
-    // interest's process does not start; the other six run as they should, and the drain ends with 7, which the run answers.
+    // interest's process does not start; the other seven run as they should, and the drain ends with 7, which the run answers.
     [Fact]
     public async Task AStepThatStopsLeavesTheRestToRunAndEveryLineIsKeptWithItsTime()
     {
@@ -73,33 +73,34 @@ public partial class NightlyRun
         Assert.Equal(7, await desk.RunAsync());
         Assert.Equal(OffPeakSteps.All.Select(step => step.Name), ran);
 
-        // Read while the third step ran: going, on that step, the two before it ended and the five after it not started.
+        // Read while the fourth step ran: going, on that step, the three before it ended and the five after it not started.
         Assert.NotNull(during);
         Assert.True(during.Going);
         Assert.Null(during.Ended);
         Assert.Equal("label-news", during.Now!.Step.Name);
-        Assert.Equal([0, 4, null, null, null, null, null, null], during.Steps.Select(step => step.ExitCode));
+        Assert.Equal([0, 4, 0, null, null, null, null, null, null], during.Steps.Select(step => step.ExitCode));
 
-        // Read after it: ended 70 seconds on, seven steps of ten seconds and one that never started.
+        // Read after it: ended 80 seconds on, eight steps of ten seconds and one that never started.
         var after = OffPeakLog.Newest(root.Path)!;
 
         Assert.False(after.Going);
         Assert.Null(after.Now);
-        Assert.Equal((new DateTimeOffset(2026, 12, 4, 15, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 4, 15, 1, 10, TimeSpan.Zero)), (after.Started, after.Ended!.Value));
-        Assert.Equal([0, 4, 0, 0, 1, 0, 7, 0], after.Steps.Select(step => step.ExitCode));
+        Assert.Equal((new DateTimeOffset(2026, 12, 4, 15, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 4, 15, 1, 20, TimeSpan.Zero)), (after.Started, after.Ended!.Value));
+        Assert.Equal([0, 4, 0, 0, 0, 1, 0, 7, 0], after.Steps.Select(step => step.ExitCode));
         Assert.Equal(
             [
                 "15:00:00 order-changes: began",
                 "15:00:10 late-bars: began",
                 "15:00:20 off-peak: late-bars stopped with 4, and the rest runs",
-                "15:00:20 label-news: began",
-                "15:00:30 analysts-refresh: began",
-                "15:00:40 short-interest: its process did not start: no such program",
-                "15:00:40 off-peak: short-interest stopped with 1, and the rest runs",
-                "15:00:40 names: began",
-                "15:00:50 drain: began",
-                "15:01:00 off-peak: drain stopped with 7, and the rest runs",
-                "15:01:00 review: began",
+                "15:00:20 tests-end: began",
+                "15:00:30 label-news: began",
+                "15:00:40 analysts-refresh: began",
+                "15:00:50 short-interest: its process did not start: no such program",
+                "15:00:50 off-peak: short-interest stopped with 1, and the rest runs",
+                "15:00:50 names: began",
+                "15:01:00 drain: began",
+                "15:01:10 off-peak: drain stopped with 7, and the rest runs",
+                "15:01:10 review: began",
             ],
             after.Lines.Select(line => line.At.ToString("HH:mm:ss ", System.Globalization.CultureInfo.InvariantCulture) + line.Text));
 

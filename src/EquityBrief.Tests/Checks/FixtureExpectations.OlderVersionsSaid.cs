@@ -113,7 +113,7 @@ public partial class FixtureExpectations
             ["Reached its time limit, sold at that close", "Reached its time limit, sold at the next open"],
             new[] { true, false }.Select(close => Regex.Match(OlderDrawn(AccountOf(stopped, -506m, 0m, loss with { Why = "its time limit", ByItsEnd = false, AtItsLastClose = close })), "role=\"cell\"><b>([^<]+)</b>").Groups[1].Value));
 
-        Assert.Contains("Strong earnings has no older version on the S&P 400.", SpacedText(OlderDrawn(null)), StringComparison.Ordinal);
+        Assert.Contains("Strong earnings has no older version and no stopped test on the S&P 400.", SpacedText(OlderDrawn(null)), StringComparison.Ordinal);
 
         var copy = OlderDrawn(null, copying: true, SecondOfDrift);
 

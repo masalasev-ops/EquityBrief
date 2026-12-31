@@ -33,13 +33,13 @@ public partial class FixtureExpectations
         }
 
         var clock = FixedClock.At(new DateTimeOffset(2026, 11, 24, 23, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates);
-        var desk = new SurvivorDesk(clock, store.DatabaseFile, store.Root);
+        var desk = new SurvivorDesk(clock, store.DatabaseFile);
 
         Assert.Equal(Survivors.Queued, (await desk.AdmitAsync(1, line, cuts, new DateOnly(2026, 11, 20), "test-admit")).Outcome);
         Assert.Equal(Survivors.Queued, (await desk.AdmitAsync(2, line, cuts, new DateOnly(2026, 11, 20), "test-admit")).Outcome);
 
         // Both walked to AAA on 24 Nov, its volume 2.6 times above the 8th cut point of 2.0.
-        Assert.Equal("2 survivor(s) queued walked, 2 pick(s) stored among no buys, 0 registered", await desk.NightAsync("night-1"));
+        Assert.Equal("2 survivor(s) queued walked, 2 pick(s) stored among no buys", await desk.NightAsync("night-1"));
 
         var said = new StringWriter();
         var states = () => Query(store, "SELECT survivor_id || '|' || state || '|' || COALESCE(candidate, '-') || '|' || why FROM survivor_state ORDER BY rowid;");
@@ -66,7 +66,7 @@ public partial class FixtureExpectations
         store.Execute("INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at) VALUES ('AAA', '2026-11-25', '100', '100', '100', '100', 1000, 'eod', '2026-11-25T22:00:00Z');");
         store.Execute("INSERT INTO indicator (ticker, session_date, name, value, bar_count) VALUES ('AAA', '2026-11-25', 'atr14', 1.0, 14);");
 
-        Assert.Equal("1 survivor(s) queued walked, 1 pick(s) stored among no buys, 0 registered", await desk.NightAsync("night-2"));
+        Assert.Equal("1 survivor(s) queued walked, 1 pick(s) stored among no buys", await desk.NightAsync("night-2"));
         Assert.Equal(["1|2026-11-24", "1|2026-11-25", "2|2026-11-24"], Query(store, "SELECT survivor_id || '|' || session_date FROM survivor_pick ORDER BY survivor_id, session_date;"));
     }
 }

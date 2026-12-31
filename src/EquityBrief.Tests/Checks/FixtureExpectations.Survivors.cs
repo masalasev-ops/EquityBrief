@@ -6,21 +6,20 @@ using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Tests.Checks;
 
-// fixture-expectations: a survivor registers as its setup's variant where it can run there and has room, the variant with
-// the lowest result per $1 risked past the minimum making room and never the running revision, worked by hand on both sides
-// of the minimum; queues where its setup cannot yet run a part of its line, or where none can go; is walked each night it
-// queues, its picks stored among no buys, its record carried across its registration as one record, worked by hand.
-// see: A passed idea registers by itself as its setup's variant where it has room or a variant past its minimum makes room, and queues where none can go
+// fixture-expectations: a survivor waits for the operator's yes, or for a part its setup cannot yet run, and registers on neither
+// by itself however much room its setup has; started by hand it registers as its setup's variant where the setup holds fewer than
+// nine rules and is refused where it holds nine, no test stopped for it; it is walked each night it queues, its picks stored among
+// no buys, its record carried across its registration as one record, worked by hand.
+// see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
 // see: A survivor that has to queue is walked each night as a record drawn among no buys and carries it when a slot opens
 public partial class FixtureExpectations
 {
     // The night's step that walks the queued survivors, as section 14 states it.
     internal const string SurvivorStep =
         "From 24.27, walk each queued survivor to the night's setups its line keeps, storing its picks with the night's close and typical move and " +
-        "drawing them among no buys, and admit it again, so a slot that has opened registers it as its setup's variant; from 24.37b walk each queued book idea that passed " +
-        "on an account of its own and store the night's worth and leaders, from 24.37 admitting it again, so a slot that has opened registers it as a version on its " +
-        "index's Quality step; arithmetic over the night's " +
-        "stored rows, calling no model and asking nothing of a network (see: A survivor that has to queue is walked each night as a record drawn " +
+        "drawing them among no buys; from 24.37b walk each queued book idea that passed on an account of its own and store the night's worth and leaders; from 28.5c " +
+        "register none of either, writing what each waits for where that changed (see: No test starts by itself, and each new one waits for the operator's yes with its " +
+        "result on past prices); arithmetic over the night's stored rows, calling no model and asking nothing of a network (see: A survivor that has to queue is walked each night as a record drawn " +
         "among no buys and carries it when a slot opens) (see: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues).";
 
     internal static readonly string[] SurvivorClaims =
@@ -37,7 +36,7 @@ public partial class FixtureExpectations
     const string Runs = "event breakout(500) · if volume_ratio above tenth 8 · buy next open · stop 2 typical days · take profit whole at 2 risks · sell after 63 sessions · cap 5 a night by strength highest";
 
     [Fact]
-    public void ASurvivorRegistersWhereItCanRunAndHasRoomTheWorstPastTheMinimumMakingRoomAndQueuesOtherwise()
+    public void ASurvivorWaitsForTheOperatorsYesOrForAPartItsSetupCannotRunAndNoneMakesRoomForAnother()
     {
         // From the January pin move its setup runs a time limit and a cap a night of its own; it cannot run every setup it keeps
         // or a loose event, and each of those queues and says why.
@@ -49,38 +48,23 @@ public partial class FixtureExpectations
         Assert.Equal(60, IdeaGrammar.FamilyTimeLimit("drift"));
         Assert.Contains(60, IdeaGrammar.SessionLimits);
 
-        // Room: a setup holding fewer than nine registers it in a free slot.
-        SurvivorSlot Slot(string name, int nights, double? made) => new(name, false, nights, made);
-        var running = new SurvivorSlot("the live breakout", true, int.MaxValue, -9.0);
+        // One its setup can run waits for the operator's yes, whatever room the setup has, and one it cannot says the part.
+        Assert.Equal(new SurvivorAdmission(Survivors.Queued, "It passed its test on past prices. It starts as a test only when you say yes."), Survivors.Waits(Survivor(Runs)));
+        Assert.Equal(
+            new SurvivorAdmission(Survivors.Queued, "Its setup's variants buy only what its live setting passes, and the line reads every setup its loose gates pass."),
+            Survivors.Waits(Survivor(Runs.Replace("breakout(500)", "breakout(500) loose", StringComparison.Ordinal))));
 
-        Assert.Equal((Survivors.Registered, (string?)null), Admitted([running, Slot("a", 70, 0.1)]));
+        // Room: a setup holding eight rules takes a ninth, and one holding nine takes none, saying one of its eight tests is stopped first.
+        Assert.Equal(9, Survivors.Room);
+        Assert.Null(Survivors.NoPlace(8));
+        Assert.Equal("Its strategy runs all 8 tests it has room for, so one has to be stopped first.", Survivors.NoPlace(9));
 
-        // A setup holding nine: of those past 63 nights with a closed trade, the lowest per $1 risked makes room, never the
-        // running revision however low its own, and never one under the minimum however low. By hand: d at 63 nights and
-        // -0.20 goes, before e at 62 nights and -0.50.
-        SurvivorSlot[] full = [running, Slot("a", 100, 0.30), Slot("b", 90, 0.10), Slot("c", 80, null), Slot("d", 63, -0.20), Slot("e", 62, -0.50), Slot("f", 70, 0.00), Slot("g", 64, 0.05), Slot("h", 200, 0.40)];
-
-        Assert.Equal((Survivors.Registered, (string?)"d"), Admitted(full));
-
-        // One night younger, d is under the minimum too, and f at 0.00 goes.
-        full[4] = Slot("d", 62, -0.20);
-        Assert.Equal((Survivors.Registered, (string?)"f"), Admitted(full));
-
-        // None past the minimum: it queues, naming the nearest at 62 of the 63.
-        SurvivorSlot[] young = [running, .. Enumerable.Range(0, 8).Select(at => Slot(((char)('a' + at)).ToString(), 62 - at, -1.0))];
-        var queued = Survivors.Admit(Survivor(Runs), young);
-
-        Assert.Equal((Survivors.Queued, (string?)null), (queued.Outcome, queued.Retires));
-        Assert.Equal("All 9 slots held; none can make room yet, the nearest having run 62 of the 63 nights.", queued.Why);
-
-        // A name that is the running revision's is never written or retired.
+        // A name that is the running revision's is never written.
         Assert.True(Survivors.TouchesRunning("the live breakout", "the live breakout"));
         Assert.True(Survivors.TouchesRunning("the live pullback", "the live breakout"));
         Assert.False(Survivors.TouchesRunning(SurvivorDesk.NameOf("breakout", 4), "the live breakout"));
         Assert.Equal(4L, SurvivorDesk.SurvivorOf(SurvivorDesk.NameOf("breakout", 4), "breakout"));
         Assert.Null(SurvivorDesk.SurvivorOf("the live breakout", "breakout"));
-
-        (string, string?) Admitted(IReadOnlyList<SurvivorSlot> slots) => Survivors.Admit(Survivor(Runs), slots) is var one ? (one.Outcome, one.Retires) : default;
     }
 
     [Fact]
@@ -138,18 +122,18 @@ public partial class FixtureExpectations
         }
 
         var clock = FixedClock.At(new DateTimeOffset(2026, 11, 23, 23, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates);
-        var desk = new SurvivorDesk(clock, store.DatabaseFile, store.Root);
+        var desk = new SurvivorDesk(clock, store.DatabaseFile);
         var admitted = await desk.AdmitAsync(1, line, cuts, new DateOnly(2026, 11, 20), "test-admit");
 
         Assert.Equal(Survivors.Queued, admitted.Outcome);
         Assert.StartsWith("Its setup lists at most a number a night in an order", admitted.Why, StringComparison.Ordinal);
 
         // The night of 24 Nov, the newest the ledger wrote: AAA's volume, 2.6 times, stands above the 8th cut point of 2.0.
-        Assert.Equal("1 survivor(s) queued walked, 1 pick(s) stored among no buys, 0 registered", await desk.NightAsync("night-1"));
+        Assert.Equal("1 survivor(s) queued walked, 1 pick(s) stored among no buys", await desk.NightAsync("night-1"));
         Assert.Equal(["2026-11-24|AAA|100"], Query(store, "SELECT session_date || '|' || ticker || '|' || last_close FROM survivor_pick;"));
 
         // Run again, it stores nothing twice and writes no second state for the same reason; each walk writes the step's row.
-        Assert.Equal("1 survivor(s) queued walked, 0 pick(s) stored among no buys, 0 registered", await desk.NightAsync("night-2"));
+        Assert.Equal("1 survivor(s) queued walked, 0 pick(s) stored among no buys", await desk.NightAsync("night-2"));
         Assert.Single(Query(store, "SELECT ticker FROM survivor_pick;"));
         Assert.Equal(["queued"], Query(store, "SELECT state FROM survivor_state;"));
         Assert.Equal(["night-1|1", "night-2|0"], Query(store, $"SELECT run_id || '|' || rows_written FROM run_log WHERE stage = '{SurvivorDesk.Stage}' ORDER BY rowid;"));
@@ -202,19 +186,19 @@ public partial class FixtureExpectations
             store.Execute($"INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES ('{run}', '{SurvivorDesk.Stage}', '{at}', '{at}', '{outcome}', 0, 0, 0, '0', 'd');");
         }
 
-        var desk = new SurvivorDesk(FixedClock.At(new DateTimeOffset(2026, 11, 27, 1, 10, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile, store.Root);
+        var desk = new SurvivorDesk(FixedClock.At(new DateTimeOffset(2026, 11, 27, 1, 10, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile);
 
         // One that passed on 20 Nov, and one that passed on the 24th, whose own nights start at the 25th.
         Assert.Equal(Survivors.Queued, (await desk.AdmitAsync(1, line, cuts, new DateOnly(2026, 11, 20), "test-admit")).Outcome);
         Assert.Equal(Survivors.Queued, (await desk.AdmitAsync(2, line, cuts, new DateOnly(2026, 11, 24), "test-admit-2")).Outcome);
 
-        Assert.Equal("2 survivor(s) queued walked, 7 pick(s) stored among no buys, 0 registered", await desk.NightAsync("night-26"));
+        Assert.Equal("2 survivor(s) queued walked, 7 pick(s) stored among no buys", await desk.NightAsync("night-26"));
         Assert.Equal(
             ["1|2026-11-24|DDD", "1|2026-11-25|EEE", "1|2026-11-25|FFF", "1|2026-11-26|GGG", "2|2026-11-25|EEE", "2|2026-11-25|FFF", "2|2026-11-26|GGG"],
             Query(store, "SELECT survivor_id || '|' || session_date || '|' || ticker FROM survivor_pick ORDER BY survivor_id, session_date, ticker;"));
 
         // The next evening finds nothing missed and stores nothing twice.
-        Assert.Equal("2 survivor(s) queued walked, 0 pick(s) stored among no buys, 0 registered", await desk.NightAsync("night-26-again"));
+        Assert.Equal("2 survivor(s) queued walked, 0 pick(s) stored among no buys", await desk.NightAsync("night-26-again"));
     }
 
     // A step that began past midnight, a night's fourth try, is the evening's it belongs to: one that finished at 12:30 am on
@@ -238,7 +222,7 @@ public partial class FixtureExpectations
 
         store.Execute($"INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES ('night-24-try-4', '{SurvivorDesk.Stage}', '2026-11-25T05:30:00Z', '2026-11-25T05:30:00Z', 'ok', 0, 0, 0, '0', 'd');");
 
-        var desk = new SurvivorDesk(FixedClock.At(new DateTimeOffset(2026, 11, 27, 1, 10, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile, store.Root);
+        var desk = new SurvivorDesk(FixedClock.At(new DateTimeOffset(2026, 11, 27, 1, 10, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile);
 
         await desk.AdmitAsync(1, line, cuts, new DateOnly(2026, 11, 20), "test-admit");
         await desk.NightAsync("night-26");

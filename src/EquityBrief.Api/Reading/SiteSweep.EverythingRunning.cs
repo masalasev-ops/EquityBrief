@@ -28,11 +28,11 @@ public static partial class SiteSweep
 
         var stored = new (string Mark, string Named, int Held)[]
         {
-            ("paper", "on paper", held.Accounts + held.Shared.Count + held.Tests + held.Waiting.Count),
+            ("paper", "on paper", held.Accounts + held.Shared.Count + held.Tests + held.Waits),
             ("accounts", "main accounts", held.Accounts),
             ("shared", "shared accounts", held.Shared.Count),
             ("tests", "tests", held.Tests),
-            ("waiting", "waiting", held.Waiting.Count),
+            ("waiting", "waiting", held.Waits),
         };
 
         foreach (var (mark, named, holds) in stored.Where(one => Marked(one.Mark) != one.Held))
@@ -78,7 +78,12 @@ public static partial class SiteSweep
             yield return $"its list of strategies names {RunningNamed(strategy)}, which does not run";
         }
 
-        foreach (var (key, holds) in strategies.Select(strategy => (strategy, Universes.Offered.Sum(index => TestsOf(strategy, index.Code).Count))).Append((EverythingRunningView.TheWaiting, held.Waiting.Count)))
+        if (picks[EverythingRunningView.TheWaiting].Any() != held.Waits > 0)
+        {
+            yield return held.Waits > 0 ? $"its list leaves out {RunningNamed(EverythingRunningView.TheWaiting)}, and the store holds {held.Waits}" : $"its list names {RunningNamed(EverythingRunningView.TheWaiting)}, and none waits";
+        }
+
+        foreach (var (key, holds) in strategies.Select(strategy => (strategy, Universes.Offered.Sum(index => TestsOf(strategy, index.Code).Count))).Append((EverythingRunningView.TheWaiting, held.Waits)))
         {
             foreach (var count in picks[key].Where(count => count != RunningMany(holds, "test")))
             {
@@ -114,7 +119,7 @@ public static partial class SiteSweep
         var (drawn, kept) = picked switch
         {
             EverythingRunningView.TheShared => (Keys(RunningSharedRow().Matches(html)), held.Shared),
-            EverythingRunningView.TheWaiting => (Keys(RunningWaitingRow().Matches(html)), (IReadOnlyList<string>)[.. held.Waiting.Select(one => one.Strategy + " " + one.Index)]),
+            EverythingRunningView.TheWaiting => (Keys(RunningWaitingRow().Matches(html)), (IReadOnlyList<string>)[.. held.Waiting.Select(one => one.Strategy + " " + one.Index), .. held.Ideas]),
             _ => (Keys(RunningTestRow().Matches(html)), TestsOf(picked, shown)),
         };
 

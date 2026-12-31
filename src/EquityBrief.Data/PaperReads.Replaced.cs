@@ -56,11 +56,33 @@ public sealed partial class PaperReads
     // now are all an earlier setting's, and one of a night since says so in its own words.
     const string ToldChanges = "order_change";
 
-    // The one table each rule of the S&P 400 and 600 keeps its own list of trades in, by the rule's name.
-    const string RulesOwnTrades = "index_rule_trade";
-
-    // Every rule of every strategy by its name, with when it was registered and when it was stopped.
-    const string Register = "candidate_register";
+    // Every table holding what a rule picked, ordered, bought, held or answered or came to when tested, by the name it was registered
+    // under, with the column that names it, and the register itself.
+    public static IReadOnlyDictionary<string, string> NamesItsRule { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["account_fill"] = "owner",
+        ["candidate_register"] = "candidate",
+        ["dip_trade"] = "rule",
+        ["family_trade"] = "candidate",
+        ["heavyweight_rule_holding"] = "candidate",
+        ["heavyweight_rule_night"] = "candidate",
+        ["improving_night"] = "rule",
+        ["improving_result"] = "rule",
+        ["improving_trade"] = "rule",
+        ["index_heavyweight_rule_holding"] = "candidate",
+        ["index_heavyweight_rule_night"] = "candidate",
+        ["index_rule_trade"] = "candidate",
+        ["loop_rule"] = "rule",
+        ["loop_rule_unit"] = "rule",
+        ["loop_rule_year"] = "rule",
+        ["quality_holding"] = "rule",
+        ["quality_night"] = "rule",
+        ["quality_result"] = "rule",
+        ["range_fill"] = "owner",
+        ["rule_night"] = "rule",
+        ["rule_pick"] = "rule",
+        ["trade_fill"] = "owner",
+    };
 
     // The sums' own line on a strategy's paper account since it started running, stored beside its halves over past years: of the
     // settings running now where the sums that worked it started once those had begun.
@@ -152,9 +174,10 @@ public sealed partial class PaperReads
         // A version that ran on beside the one in its place listed trades of its own after that one began, under a name of its own, and
         // stood on the register as a variant does, which a page of a night before it was stopped would still draw it as.
         // see: A version replaced on the operator's approval runs no more, its trades closed at the next open and its orders cancelled
-        if (table is RulesOwnTrades or Register && running.Select(one => one.RanOn?.Candidate).OfType<string>().ToArray() is { Length: > 0 } ran)
+        // see: A test the operator stops leaves every page but the older versions, its trades sold at the next open and every row of it kept
+        if (NamesItsRule.TryGetValue(table, out var named) && running.SelectMany(one => one.NoLongerDrawn).ToArray() is { Length: > 0 } gone)
         {
-            yield return $"candidate NOT IN ({string.Join(", ", ran.Select(name => $"'{name.Replace("'", "''", StringComparison.Ordinal)}'"))})";
+            yield return $"IFNULL({named}, '') NOT IN ({string.Join(", ", gone.Select(name => $"'{name.Replace("'", "''", StringComparison.Ordinal)}'"))})";
         }
 
         if (OfItsAccount.Contains(table))

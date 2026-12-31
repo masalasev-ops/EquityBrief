@@ -132,6 +132,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `survivor_pick` | SurvivorDesk | none | none |
 | `survivor_book_night` | SurvivorDesk | none | none |
 | `waiting_variant` | CandidateRegistrar | none | none |
+| `waiting_variant_stop` | CandidateRegistrar | none | none |
 | `waiting_variant_trade` | WaitingVariants | none | none |
 | `recipe` | RecipeDesk | none | none |
 | `recipe_run` | RecipeDesk | none | none |
@@ -3928,7 +3929,7 @@ Grain: one row per survivor, session and stock it was walked to while it queued,
 
 Primary key: `survivor_id`, `session_date`, `ticker`.
 
-**Inserted by the survivors' desk alone, and never updated or deleted** (see: A survivor that has to queue is walked each night as a record drawn among no buys and carries it when a slot opens). A survivor is written when the tester passes it and admitted at once; a state is written where it differs from the survivor's last, so a survivor queued for one reason night after night holds one row for it; and a queued survivor's picks are stored each night it queues, a night the step was stopped on by the next one that finishes (see: No step after the night's close carries the night's deadline, and a queued survivor is walked to every night its step missed), its record walked from them when the page is read. From the 24.35 correction of 2026-12-06 the worker's `survivor-retire` writes a queued survivor's `retired` state by hand on the operator's word, its `candidate` null, its `why` the operator's words and its `run_id` under `survivor-retire-` and its instant; nothing else is written, its picks stay and no night walks it again (see: A queued survivor is retired by hand on the operator's word with why, its picks kept and no night walking it again). Read by the read surface for the Improvement loop page, and from 24.38 for Tonight's card of the stocks about to report, which says none of them is a buy, and drawn among no buys anywhere (see: The earnings announcement premium buys at most 5 new stocks a night on an index, ordered by how its past reports crowded its trading).
+**Inserted by the survivors' desk alone, and never updated or deleted** (see: A survivor that has to queue is walked each night as a record drawn among no buys and carries it when a slot opens). A survivor is written when the tester passes it and queued at once with what it waits for, from 28.5c registering by hand alone on the operator's word through `survivor-start`, where until then it registered at once in its setup's room (see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices); a state is written where it differs from the survivor's last, so a survivor queued for one reason night after night holds one row for it; and a queued survivor's picks are stored each night it queues, a night the step was stopped on by the next one that finishes (see: No step after the night's close carries the night's deadline, and a queued survivor is walked to every night its step missed), its record walked from them when the page is read. From the 24.35 correction of 2026-12-06 the worker's `survivor-retire` writes a queued survivor's `retired` state by hand on the operator's word, its `candidate` null, its `why` the operator's words and its `run_id` under `survivor-retire-` and its instant; nothing else is written, its picks stay and no night walks it again (see: A queued survivor is retired by hand on the operator's word with why, its picks kept and no night walking it again). Read by the read surface for the Improvement loop page, and from 24.38 for Tonight's card of the stocks about to report, which says none of them is a buy, and drawn among no buys anywhere (see: The earnings announcement premium buys at most 5 new stocks a night on an index, ordered by how its past reports crowded its trading).
 
 ### survivor_book_night
 Grain: one row per night a passed book idea ran on paper, from 24.37b.
@@ -3954,7 +3955,7 @@ Grain: one row per background variant entered to wait for a slot in a family hol
 | Column | Type | Notes |
 |---|---|---|
 | `id` | INTEGER | the variant's number, the first entered the lowest |
-| `candidate` | TEXT | the name it registers under once a slot frees, the live rule's with its moves in words |
+| `candidate` | TEXT | the name it registers under where the operator starts it, the live rule's with its moves in words |
 | `live` | TEXT | the live rule it moves from, as the register holds it |
 | `evaluator` | TEXT | the live rule's evaluator |
 | `moves` | TEXT | JSON: the settings it moves and their values, the floor under an order at a level with the ceiling off |
@@ -3965,7 +3966,22 @@ Grain: one row per background variant entered to wait for a slot in a family hol
 
 Primary key: `id`. `candidate` is unique.
 
-**Inserted by the candidate registrar alone, and never updated or deleted** (see: A background variant a full family has no room for is walked each night from its live rule's own orders and registers in the first slot that frees). `register --background` enters a variant moving the floor alone where its family holds nine; one moving anything else into a full family is refused. A variant registered since stands in `candidate_register` under the same name, and its row here stays as the record of its wait.
+**Inserted by the candidate registrar alone, and never updated or deleted** (see: A background variant a full family has no room for is walked each night from its live rule's own orders and registers in the first slot that frees). `register --background` enters a variant moving the floor alone where its family holds nine; one moving anything else into a full family is refused. Until 28.5c the night registered it once a slot freed; from then on it is walked and waits for the operator's yes (see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices). A variant registered since stands in `candidate_register` under the same name, and its row here stays as the record of its wait.
+
+### waiting_variant_stop
+Grain: one row per waiting variant stopped before it had a place, from migration 232.
+
+| Column | Type | Notes |
+|---|---|---|
+| `waiting_id` | INTEGER | the waiting variant |
+| `stopped_at` | TEXT | UTC instant it was stopped |
+| `by_itself` | INTEGER | 1 where a stated rule stopped it, 0 where the operator did |
+| `why` | TEXT | why, in the plain words the older versions page says |
+| `run_id` | TEXT | the command that stopped it |
+
+Primary key: `waiting_id`.
+
+**Inserted by the candidate registrar alone, and never updated or deleted** (see: A test the operator stops leaves every page but the older versions, its trades sold at the next open and every row of it kept). A variant stopped once is never stopped again. The waiting variants step walks none that holds a row here, no list of waiting tests draws it, and its row in `waiting_variant` and its orders in `waiting_variant_trade` stay. Read by the read surface for the older versions page alone.
 
 ### waiting_variant_trade
 Grain: one row per waiting variant and order of its live rule placed after its `walked_from`, once the order has ended under the variant's floor.
@@ -4196,6 +4212,8 @@ Grain: one row per rule the AI stock picker gave an index in a run, from 24.32.
 | `written_at` | TEXT | UTC instant it was written |
 | `findings` | TEXT | from 24.51, migration 184, the newest partner fit's findings its line reads, each `ranked:reading:rank` or `grid:reading:reading` in the partner's order joined by a semicolon, empty where it reads none and null where the index had no fit or the rule was written before (see: Each of the picker's own rules records the partner findings its line reads, worked by code from the line) |
 | `review_ask_id` | INTEGER | from 24.34, migration 191, the row of the AI judge's review ask this rule answers, its first rule the review's first ask; null where it answers none (see: The AI judge reviews the picker's closed picks in each index each Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks) |
+| `cuts` | TEXT | from migration 233, the cut points its test read over 2005 to 2018, as JSON, which a version started from it runs on; null where it was not tested or was written before (see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices) |
+| `tested` | TEXT | from migration 233, each closed trade's result per $1 risked over its tested years in the order it closed, as JSON; null where `cuts` is |
 
 Primary key: `id`.
 

@@ -132,7 +132,7 @@ public partial class FixtureExpectations
 
         var minutes = 0;
         var queued = await RunningThenStopped(() =>
-            new SurvivorDesk(FixedClock.At(new DateTimeOffset(2026, 12, 5, 1, minutes++, 0, TimeSpan.Zero), SessionZones.UnitedStates), waiting.DatabaseFile, waiting.Root).NightAsync($"night-{minutes}"));
+            new SurvivorDesk(FixedClock.At(new DateTimeOffset(2026, 12, 5, 1, minutes++, 0, TimeSpan.Zero), SessionZones.UnitedStates), waiting.DatabaseFile).NightAsync($"night-{minutes}"));
 
         Assert.StartsWith("2 survivor(s) queued walked,", queued.Running, StringComparison.Ordinal);
         Assert.StartsWith("1 survivor(s) queued walked,", queued.Stopped, StringComparison.Ordinal);
