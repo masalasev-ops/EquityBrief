@@ -347,6 +347,9 @@ public sealed partial class SinglePageApp
     {
         var chart = new StringBuilder();
 
+        // A page opened at one trade keeps that trade chosen as the interval changes.
+        kept += view.Stock is { Named: true, Chosen: { } named } ? "&" + MarkRenderer.PlanKey + "=" + Uri.EscapeDataString(named) : string.Empty;
+
         chart.Append("<div class=\"chart-controls\"><nav class=\"intervals\" aria-label=\"The chart's interval\">");
 
         foreach (var (word, label) in Intervals)
@@ -366,7 +369,18 @@ public sealed partial class SinglePageApp
             ? FormattableString.Invariant($"<p class=\"chart-reading\" aria-live=\"polite\">{MarkRenderer.ChartReading(view.Candles, view.Candles.Count - 1)}</p>")
             : string.Empty);
 
-        ChartFlag[] flags = [.. (view.Stock?.Every ?? []).Select(plan => new ChartFlag(plan.Key, plan.Listed, plan.Flag, plan.Kind, plan.Buy, plan.Stop, plan.TakeProfit, plan.Until))];
+        // The flags of one account at a time, the one whose tab is open, and a sold trade it opens on with its lines drawn.
+        // see: A stock's page gives each account that holds it or waits for it or has sold it a tab of its own
+        var tabbed = view.Stock is { Accounts.Count: > 0 } held ? held : null;
+        ChartFlag[] flags =
+        [
+            .. (view.Stock?.Flagged ?? []).Select(plan => new ChartFlag(plan.Key, plan.Listed, plan.Flag, plan.Kind, plan.Buy, plan.Stop, plan.TakeProfit, plan.Until)
+            {
+                Account = tabbed is null ? null : plan.Account,
+                Shown = tabbed is null || plan.Account == tabbed.Open,
+                Drawn = tabbed is not null && !plan.Live && plan.Key == tabbed.Chosen,
+            }),
+        ];
 
         chart.Append(flags.Length > 0 ? "<p class=\"chart-flags-said muted\">Flags: each time it was picked. Press one to draw that plan faintly.</p>" : string.Empty);
         chart.Append("<div class=\"chart-wrap\"><div class=\"fig chart-fig\">").Append(marks.CandleChart(ticker, view.Interval, view.Candles, view.Bands, view.Plans, view.Events, flags)).Append("</div><div class=\"chart-box\" hidden></div></div>");
@@ -382,7 +396,9 @@ public sealed partial class SinglePageApp
 
         var planned = view.Stock is null
             ? "Where a rule lists the stock tonight, its buy at the next open, its stop and its target are drawn across the chart with the rule's name."
-            : "The plan or trade chosen above is drawn across the chart: the price it buys or bought at, its stop and its take-profit. A flag stands on each night a rule or an account picked the stock.";
+            : tabbed is null
+                ? "A flag stands on each night a strategy or the AI stock picker picked the stock."
+                : "The trade or order chosen under Plans and trades is drawn across the chart: the price it buys or bought at, its stop and its take-profit. A flag stands on each night that account picked the stock, and no other account's is drawn.";
 
         chart.Append(Cards.Key(
             "How to read it.",

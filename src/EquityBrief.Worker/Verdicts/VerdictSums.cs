@@ -985,7 +985,7 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
     }
 
     // The AI stock picker's accounts on the index, each walked as the night works it from its first pick: its running version's,
-    // each paper version's, the trained partner's, each earlier prompt version's and the fixed 5.
+    // each paper version's, the trained partner's and each earlier prompt version's.
     async Task<List<PickerWalked>> PickersAsync(string index, DateOnly through, AccountSettings settings)
     {
         var reads = new PaperReads(databaseFile);

@@ -111,18 +111,19 @@ public partial class ReadSurface
         string Heading(string list) => Regex.Match(lists[list], "<h2[^>]*>(.*?)</h2>").Groups[1].Value;
 
         Assert.Equal(["open", "waiting", "closed"], lists.Keys);
-        Assert.Equal(("6 open trades", "0 waiting within their 2 days", "18 closed trades"), (Heading("open"), Heading("waiting"), Heading("closed")));
-        Assert.Equal(16, Regex.Count(lists["open"] + lists["waiting"] + lists["closed"], "<tr data-row data-row-of="));
+        Assert.Equal(("6 trades it still holds", "Nothing waiting", "18 trades it has sold"), (Heading("open"), Heading("waiting"), Heading("closed")));
+        Assert.Equal((6, 10), (LinesOf(lists["open"], "open").Length, LinesOf(lists["closed"], "sold").Length));
         Assert.Equal(0, Regex.Count(lists["waiting"], "no cash at the open"));
-        Assert.Equal(10, Regex.Count(lists["closed"], "<td data-why-sold data-as-worded>Reached its time limit</td>"));
-        Assert.All(Regex.Matches(lists["open"], "<td>(\\d) of 5 days</td>"), held => Assert.InRange(int.Parse(held.Groups[1].Value, CultureInfo.InvariantCulture), 1, 4));
-        Assert.Equal(6, Regex.Count(lists["open"], "<td>\\d of 5 days</td>"));
+        Assert.Equal(10, Regex.Count(lists["closed"], "<b data-why-sold data-as-worded>Reached its time limit</b>"));
+
+        // Bought on 18, 17 and 16 Nov, two a day, and each day held counted from the day it was bought to 20 Nov, that day among them.
+        Assert.Equal(["3", "3", "4", "4", "5", "5"], Regex.Matches(lists["open"], " \u00b7 day (\\d) of 5 \u00b7 ").Select(held => held.Groups[1].Value));
 
         // The account's statement row reads its walk: its six open trades; and its walk before the cap correction stands folded
         // beneath its lists, at the settings' fifth of the account, so it bought fewer of the 24 than the record's walk did.
         Assert.Contains("<span data-record-count>6 open, 18 closed</span>", page, StringComparison.Ordinal);
         Assert.Contains($"<b>{PickerAccounts.BeforeHeading}</b>", page, StringComparison.Ordinal);
-        Assert.Contains("none: " + Core.Cards.PaperAccount.UnderTheCash, Regex.Match(page, "<details class=\"card ap-before\".*?</details>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
+        Assert.Contains("none: " + Core.Cards.PaperAccount.UnderTheCash, Regex.Match(page, "<details class=\"ap-before\".*?</details>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
 
         // A list of more than ten is paged: the closed list's first ten fill its first page, and the past nights' second page
         // holds the two left, a night named in the address opening on its own page.
@@ -147,14 +148,8 @@ public partial class ReadSurface
         Assert.StartsWith("<section class=\"judge-trades\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain("folder-tabs", page, StringComparison.Ordinal);
 
-        // The picks page: the picker's own, the fixed 5's card linking to its trades and drawing no card.
-        var picks = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge"));
-        var five = Regex.Match(picks, "<section class=\"card\" data-card=\"judge-fixed-five\">.*?</section>", RegexOptions.Singleline).Value;
-
-        Assert.DoesNotContain("folder-tabs", picks, StringComparison.Ordinal);
-        Assert.Contains($"<a href=\"{SinglePageApp.PickerTradesRoute}?universe=500&account=fixed-five\">{SinglePageApp.SeeItsTrades}</a>", five, StringComparison.Ordinal);
-        Assert.DoesNotContain("<article", five, StringComparison.Ordinal);
-        Assert.DoesNotContain("<svg", five, StringComparison.Ordinal);
+        // The picks page: the picker's own, under no tab strip either.
+        Assert.DoesNotContain("folder-tabs", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge")), StringComparison.Ordinal);
     }
 
     // The trained partner as an account of its own over the twelve nights: each night its first pick the picker's own first
@@ -181,12 +176,20 @@ public partial class ReadSurface
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades"));
 
-        Assert.Contains("data-account=\"partner\" href=\"#/picker/trades?universe=500&account=partner\">The trained partner, kept on paper to compare</a>", page, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"st-rule\" href=\"#/picker/trades?universe=500&account=partner\">The trained partner, kept on paper to compare</a>", page, StringComparison.Ordinal);
+        // The page says whose picks its trades are: the local model's on the picker's own account alone.
+        Assert.Contains(SinglePageApp.PickerTradesLede, page, StringComparison.Ordinal);
+        Assert.DoesNotContain(SinglePageApp.OtherTradesLede, page, StringComparison.Ordinal);
+
+        var partners = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades?account=partner"));
+
+        Assert.Contains(SinglePageApp.OtherTradesLede, partners, StringComparison.Ordinal);
+        Assert.DoesNotContain("local model's picks", partners, StringComparison.Ordinal);
         // The partner is a row of the accounts' statement, set against the picker's beside it.
         Assert.Matches("<tr data-statement=\"The trained partner, kept on paper to compare\" data-adds=\"yes\" data-account=\"partner\">", page);
         // The partner stays as the yardstick, labelled as what it found.
         // see: What it learns says the two verdicts in plain words and marks a picker rule resting on market-wide readings alone
-        Assert.Contains("It stays as the yardstick: plain statistics, which found nothing beyond luck in choosing stocks.", page, StringComparison.Ordinal);
+        Assert.Contains("its own top 5 a night by its score. If the picker cannot beat it, the AI adds nothing over plain statistics, which found nothing beyond luck in choosing stocks</span>", page, StringComparison.Ordinal);
         // The scoreboard counts every pick whose walk has ended by the newest close of 20 Nov: the picker's week-long picks of
         // the nine nights from 2 to 12 Nov, 18, and the partner's two-week picks of the four nights from 2 to 5 Nov, 8.
         Assert.Contains(
@@ -210,19 +213,30 @@ public partial class ReadSurface
         string[] its = [.. TabNights.Select((_, night) => TabTicker(night, 1)).Concat(TabNights.Select((_, night) => TabTicker(Math.Max(0, night - 1), 2))).Distinct()];
 
         Assert.Contains("data-account=\"partner\"", partner, StringComparison.Ordinal);
-        Assert.Matches("<tr data-statement=\"The trained partner, kept on paper to compare\" data-adds=\"yes\" data-account=\"partner\">.*?aria-current=\"true\"", partner);
-        Assert.All(Regex.Matches(lists["open"] + lists["waiting"] + lists["closed"], "<a href=\"#/chart/([A-Z]+)\">"), match => Assert.Contains(match.Groups[1].Value, its));
+        Assert.Matches("<tr data-statement=\"The trained partner, kept on paper to compare\" data-adds=\"yes\" data-account=\"partner\" class=\"sel\">(?:(?!</tr>).)*?aria-current=\"true\"", partner);
+        var listed = Regex.Matches(lists["open"] + lists["waiting"] + lists["closed"], "<a (?:class=\"name-link\" )?href=\"#/chart/([A-Z]+)[?\"]");
+
+        Assert.NotEmpty(listed);
+        Assert.All(listed, match => Assert.Contains(match.Groups[1].Value, its));
         Assert.Contains("The trained partner, kept on paper to compare, its picks on their own:", partner, StringComparison.Ordinal);
 
         // LX, its first pick of 17 Nov, bought at 100.50 at the next open inside its range and stopped 4.00 under it: its risk
         // of 1% of $100,000 would buy 250 shares, so the tenth of the account caps it at 10,000 / 100.50 = 99 shares, $9,949.50,
-        // risking 99 x 4.00 = $396.00.
-        Assert.Contains("<td>17 Nov</td><td>18 Nov at $100.50</td><td data-shares data-fact=\"shares\">99</td><td class=\"r num\" data-cost=\"9949.50\" data-fact=\"cost\">$9,950</td><td>$396.00</td><td class=\"dn\" data-stands-at data-fact=\"stop\">$96.50</td><td class=\"up\" data-fact=\"take-profit\">$108.50</td>", lists["open"], StringComparison.Ordinal);
+        // risking 99 x 4.00 = $396. Its bar runs the $12.00 from $96.50 to $108.50, its buy 4.00 along it, a third of the way, and the
+        // last close of $101.00 4.50 along it, three eighths of the way.
+        // see: One bar draws a trade between its stop and its take-profit on every page that shows one
+        var lx = Assert.Single(LinesOf(lists["open"], "open"), line => line.Contains(">LX<", StringComparison.Ordinal));
+
+        Assert.Contains("<b data-fact=\"shares\">99 shares</b> bought at $100.50, last close $101.00 \u00b7 day 3 of 10 \u00b7 stop fixed \u00b7 at risk if sold at its stop $396", lx, StringComparison.Ordinal);
+        Assert.Contains("data-pk-cost=\"9949.50\" data-fact=\"cost\">$9,950</span>", lx, StringComparison.Ordinal);
+        Assert.Contains("stop <b class=\"loss\" data-fact=\"stop\">$96.50</b>", lx, StringComparison.Ordinal);
+        Assert.Contains("take-profit <b class=\"gain\" data-fact=\"take-profit\">$108.50</b>", lx, StringComparison.Ordinal);
+        Assert.Contains("<i class=\"ot-buy\" style=\"left:33.3%\"></i><i class=\"ot-now\" style=\"left:37.5%\"></i>", lx, StringComparison.Ordinal);
         Assert.DoesNotContain("rated 7 worth buying", partnerNights, StringComparison.Ordinal);
 
         // Why it picked one is code's sentence and no model's, so it is the page's own words and takes the partner's one name.
-        Assert.Contains("<td class=\"ap-named\">The trained partner scored it 1st of the index's members that night, by its fit on the index's own history.</td>", lists["open"], StringComparison.Ordinal);
-        Assert.Contains("<td class=\"ap-named\">Statistics only, no AI scored it 1st of", EquityBrief.Web.Marks.PageWords.Sent(lists["open"]), StringComparison.Ordinal);
+        Assert.Contains("Picked 17 Nov: The trained partner scored it 1st of the index's members that night, by its fit on the index's own history. <a", lx, StringComparison.Ordinal);
+        Assert.Contains("Picked 17 Nov: Statistics only, no AI scored it 1st of", EquityBrief.Web.Marks.PageWords.Sent(lx), StringComparison.Ordinal);
 
         // Its night's cards are its own, saying code worked each and no model wrote a word of it.
         Assert.Contains("<article class=\"partner-pick\" data-ticker=\"LX\" data-rank=\"1\"><p class=\"lbl\">Pick 1 of 2 on the night of 17 Nov · The trained partner</p>", partnerNights, StringComparison.Ordinal);
@@ -240,13 +254,21 @@ public partial class ReadSurface
         }
     }
 
+    // A list of more than ten is found by its rows and by its lines alike; the open trades, whole on the page however many they are, are
+    // not, and neither are the rows of the account as it stood before the cap correction, folded beneath the finished ones.
     [Fact]
     public void TheUnpagedListCheckFindsAListPastTenRows()
     {
         var rows = string.Concat(Enumerable.Repeat("<tr data-row><td>X</td></tr>", 11));
+        var lines = string.Concat(Enumerable.Repeat("<div class=\"pk-line\" role=\"row\" data-row data-row-of=\"picker-closed\"></div>", 11));
         var nights = string.Concat(Enumerable.Repeat("<details class=\"ap-night\" name=\"ap-night\" data-row data-night=\"2026-11-02\"></details>", 10));
+        var before = $"<details class=\"ap-before\" data-before><table>{rows}</table></details>";
 
-        Assert.Equal([("open", 11)], UnpagedOn($"<section class=\"card\" data-list=\"open\"><table>{rows}</table></section><section class=\"card\" data-list=\"nights\">{nights}</section>"));
+        static string List(string named, string body) => $"<section class=\"card\" data-list=\"{named}\">{body}</section>";
+
+        Assert.Equal([("waiting", 11)], UnpagedOn(List("open", rows) + List("waiting", $"<table>{rows}</table>") + List("nights", nights)));
+        Assert.Equal([("closed", 11)], UnpagedOn(List("open", lines) + List("closed", lines + before)));
+        Assert.Empty(UnpagedOn(List("open", lines) + List("closed", nights + before)));
     }
 
     // The AI stock picker's own menu sits between Paper trading and the Improvement loop with its four pages, Records holds no

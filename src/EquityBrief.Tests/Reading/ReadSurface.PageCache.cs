@@ -726,7 +726,8 @@ public partial class ReadSurface
         string[] stages =
         [
             EquityBrief.Worker.Paper.OrderChangesRun.Stage, EquityBrief.Worker.Paper.PicksProofKeeper.Stage,
-            EquityBrief.Worker.OrderNews.OrderNewsReader.Stage, EquityBrief.Worker.Paper.FillCheck.Stage, EquityBrief.Worker.Paper.SiteSweepKeeper.Stage,
+            EquityBrief.Worker.OrderNews.OrderNewsReader.Stage, EquityBrief.Worker.OrderNews.OrderNewsReader.MembersStage,
+            EquityBrief.Worker.Paper.FillCheck.Stage, EquityBrief.Worker.Paper.SiteSweepKeeper.Stage,
         ];
 
         void Row(string run, string stage) =>

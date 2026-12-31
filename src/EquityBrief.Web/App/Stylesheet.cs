@@ -164,11 +164,11 @@ code{font-size:.92em}
 .m-badge{display:inline-block;margin-left:4px;min-width:16px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:600 10.5px/16px var(--sans);text-align:center}
 .m-badge[hidden]{display:none}
 .page-head{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;padding-top:14px}
-/* on a phone the title holds one line and the date line is the night's date between its arrows; a date line
-   drawing no arrows, a screen's sentence ending on its date and a stock's masthead line with its quote and its links
-   among them, wraps whole */
+/* on a phone the title is drawn whole, a long one over two lines, and the date line is the night's date between its
+   arrows; a date line drawing no arrows, a screen's sentence ending on its date and a stock's masthead line with its
+   quote and its links among them, wraps whole */
 @media (max-width:560px){
- .page-head .m-screen{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .page-head .m-screen{max-width:100%;line-height:1.25}
  .page-head .asof-words{display:none}
  .page-head .night-picker{margin-left:0}
 }
@@ -1531,6 +1531,7 @@ nav.walk .mid{font-size:12.5px;color:var(--soft);text-align:center}
 .judge-key li::before{content:"";display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;background:var(--soft)}
 .judge-key .judge-key-0::before{background:var(--research)}
 .judge-key .judge-key-1::before{background:var(--accent)}
+.judge-key .judge-key-2::before{background:linear-gradient(90deg,var(--soft) 5px,transparent 5px 9px,var(--soft) 9px)}
 .judge-key .judge-key-3::before{background:var(--sup)}
 .home-idea.judge-card{border-left:4px solid var(--research)}
 .judge-card .home-ticker a{color:var(--ink);text-decoration:none}
@@ -1758,9 +1759,12 @@ b.probable-none,dd.probable-none{font-weight:500;color:var(--soft)}
 .ap-pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;font-size:13px;color:var(--soft);margin:0 0 8px}
 .ap-arrow{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--hair-2);background:var(--surface);color:var(--ink);font:600 16px var(--sans);text-decoration:none}
 .ap-arrow.off{opacity:.35}
-/* the shared account: its result in one line, how it got there, where its money is, and its trades a line each */
+/* an account's page, the picker's and a shared one: its result in one line, how it got there, where its money is, and its trades a line each */
+.pk-other{margin:0 0 14px;padding:10px 14px;border:1px solid var(--research);border-radius:8px;background:var(--surface);font-size:14.5px}
+.judge-trades .statement tr.sel td{background:var(--page)}
+.pk-line.sel{background:var(--page);box-shadow:inset 0 2px 0 var(--ink),inset 0 -2px 0 var(--ink)}
 .pk-doing{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px 40px;margin-top:14px}
-.shared-account .card h2.pk-verdict{font:600 32px/1.2 var(--serif);margin:4px 0 0;text-wrap:balance}
+.shared-account .card h2.pk-verdict,.judge-trades .card h2.pk-verdict{font:600 32px/1.2 var(--serif);margin:4px 0 0;text-wrap:balance}
 .pk-sub{margin:4px 0 0;color:var(--ink-2);font-size:14.5px}
 .pk-tally{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:15px}
 .pk-tally>*{margin:0;padding:9px 0;border-bottom:1px solid var(--hair)}
@@ -1798,9 +1802,9 @@ b.probable-none,dd.probable-none{font-weight:500;color:var(--soft)}
 .shared-account [data-shared-list]+[data-shared-list] .pk-h{margin-top:22px}
 @media (max-width:860px){
  .pk-doing{grid-template-columns:minmax(0,1fr)}
- .shared-account .card h2.pk-verdict{font-size:26px}
+ .shared-account .card h2.pk-verdict,.judge-trades .card h2.pk-verdict{font-size:26px}
  .pk-cols{display:none}
- .pk-line{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}
+ .pk-line{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;align-items:start}
  .pk-line .pk-stock,.pk-line .ot-track,.pk-line .pk-why,.pk-line .pk-more{grid-column:1/-1}
  .pk-line .pk-n{text-align:left}
  .pk-line .pk-n::before{content:attr(data-l);display:block;font:400 12px var(--sans);color:var(--soft)}
@@ -1815,19 +1819,20 @@ b.probable-none,dd.probable-none{font-weight:500;color:var(--soft)}
  .stack td::before{content:attr(data-l);color:var(--soft);font-size:13px;text-align:left;flex:none}
  .stack td .row-note,.stack td small{display:inline;margin-left:6px}
  .stack td .cell{min-width:0;white-space:normal}
+ .stack tr.sel{background:var(--page);box-shadow:inset 0 2px 0 var(--ink),inset 0 -2px 0 var(--ink)} .stack tr.sel td{box-shadow:none}
+ .stack tr.group-head td{display:block;text-align:left;white-space:normal}
 }
 .how{margin:0;padding-left:20px;max-width:78ch;font-size:14.5px} .how li{margin:7px 0}
 .ap-night{border:1px solid var(--hair);border-radius:8px;margin:8px 0;background:var(--surface)}
 .ap-night summary{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 12px;cursor:pointer}
 .ap-night .d{font-weight:700;min-width:90px}
-.ap-night .chips,.judge-chips{display:inline-flex;gap:6px;flex-wrap:wrap}
+.ap-night .chips{display:inline-flex;gap:6px;flex-wrap:wrap}
 .ap-night .chips i{font:600 12.5px var(--sans);font-style:normal;border:1px solid var(--hair-2);border-radius:999px;padding:1px 8px}
 .ap-night .r{color:var(--soft);font-size:13px;margin-left:auto}
 .ap-night>.judge-ideas{padding:0 12px 12px}
-.judge-chip.differ{border-style:dashed}
 .ap-tiles.four{grid-template-columns:repeat(4,minmax(0,1fr))} .ap-tiles.six{grid-template-columns:repeat(6,minmax(0,1fr))} .ap-tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:760px){.ap-tiles.two{grid-template-columns:1fr}.ap-tiles.two .t:last-child{grid-column:auto}}
-.ap-head{margin:4px 0 14px;font-size:13px}.ap-before{padding:12px 14px}.ap-before summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.ap-before summary span{font-size:13px}
+.ap-head{margin:4px 0 14px;font-size:13px}.ap-before{margin-top:14px}.ap-before summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.ap-before summary span{font-size:13px}
 .ap-tiles .t.hl{border-top-color:var(--fam-quality)}
 @media (max-width:1100px){.ap-tiles.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:760px){.ap-tiles,.ap-tiles.four,.ap-tiles.six{grid-template-columns:1fr 1fr}.ap-tiles .t:last-child{grid-column:auto}.ap-tiles:not(.four):not(.six) .t:last-child{grid-column:1/-1}.ap-night .r{margin-left:0}.imp div{grid-template-columns:1fr 56px}.imp i{grid-column:1/-1;order:3}.grid5{grid-template-columns:62px repeat(5,minmax(0,1fr));font-size:11px}.grid5 .gh{font-size:10px;padding:2px}.grid5 .c small{display:none}.ap-flow{flex-direction:column;gap:4px}.ap-flow .fl{flex:none}.ap-flow i{transform:rotate(90deg)}}
@@ -1998,7 +2003,8 @@ svg text{font-family:var(--sans)}
 .chart-box dt{color:var(--soft);font-weight:400} .chart-box dd{margin:0;text-align:right}
 @media (max-width:640px){.chart-box{top:4px;font-size:12px;line-height:1.25;padding:5px 8px} .chart-box dl{grid-template-columns:auto auto auto auto;gap:0 10px} .chart-box dt:nth-of-type(n+5){grid-column:1 / 4} .chart-box dd:nth-of-type(n+5){grid-column:4}}
 .candle-chart .vol-up{fill:var(--up)} .candle-chart .vol-down{fill:var(--down)} .candle-chart .vol-flat{fill:var(--muted)}
-.plan-set:not(.on),.pick-faint:not(.on){display:none}
+.plan-set:not(.on),.pick-faint:not(.on),.pick-faint.off,.pick-flag.off{display:none}
+.sk-tabs .rule-link{border-radius:12px;text-align:left} .sk-tabs .rule-link small{display:block;font:400 12px/1.35 var(--sans);color:var(--ink-2)}
 .pick-faint{opacity:.6} .pick-faint line{stroke-width:1.4}
 .pick-flag{cursor:pointer} .pick-flag line{stroke:var(--ink-2);stroke-width:1.2} .pick-flag path{fill:var(--ink-2)} .pick-flag-t{font:11px var(--sans);fill:var(--ink-2);paint-order:stroke;stroke:var(--surface);stroke-width:3px}
 .pick-flag[aria-pressed="true"] line{stroke:var(--ink)} .pick-flag[aria-pressed="true"] path,.pick-flag[aria-pressed="true"] .pick-flag-t{fill:var(--ink)}
@@ -2013,7 +2019,8 @@ svg text{font-family:var(--sans)}
 .sk-plan dl{display:grid;grid-template-columns:minmax(36%,1fr) fit-content(60%);gap:4px 12px;margin:8px 0;font-size:14px} .sk-plan dt{color:var(--ink-2)} .sk-plan dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .sk-shown{font-size:13px;margin-top:6px}
 .sk-made{display:block} .sk-plan p.sk-row{margin-top:6px;font-size:13px;color:var(--ink-2)}
-@media (max-width:700px){.qualified,.qualified tbody{display:block} .qualified thead{display:none} .qualified tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--hair)} .qualified td{border:0;padding:0;white-space:normal} .qualified td:nth-child(3){grid-column:1/-1;grid-row:2;color:var(--ink-2)}}
+@media (max-width:700px){.qualified,.qualified tbody{display:block} .qualified thead{display:none} .qualified tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--hair)} .qualified td{border:0;padding:0;white-space:normal} .qualified td:nth-child(3){grid-column:1/-1;grid-row:2;color:var(--ink-2)}
+ .list-table.qualified{min-width:0} .list-table.qualified td{height:auto} .qualified td:nth-child(2){grid-column:2/-1} .qualified td:nth-child(4){grid-column:1/-1;grid-row:3;text-align:left} .qualified tr.group-head td{grid-column:1/-1}}
 .own-plan{margin:8px 0 0;padding-left:18px} .chart-flags-said{font-size:13px;margin:0 0 6px}
 .candle-chart .plan-line{stroke-width:1.6} .candle-chart .plan-buy,.candle-chart .plan-target{stroke:var(--up)} .candle-chart .plan-stop{stroke:var(--down)}
 .candle-chart .plan-tick-buy,.candle-chart .plan-tick-target{fill:var(--up)} .candle-chart .plan-tick-stop{fill:var(--down)}
@@ -2292,10 +2299,6 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 .setup-record-short{margin:0;font-size:13px;line-height:1.45;color:var(--ink-2)}
 .jump{background:none;border:0;padding:0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}
 @media (max-width:600px){.rec-periods{grid-template-columns:1fr}}
-.judge-same{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--ink)}
-.judge-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
-.judge-chip{font:600 12.5px var(--sans);padding:3px 9px;border:1px solid var(--hair-2);border-radius:12px;background:var(--surface);color:var(--ink)}
-.judge-bought{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--ink-2)}
 /* setup switch: begin. Home's row of setup chips; every class it writes is selected here alone. */
 .setup-switch{display:flex;flex-direction:column;gap:12px}
 .setup-switch-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}

@@ -244,7 +244,9 @@ public static class OrderNewsWords
             said.Add(Say(NoResultsWords));
         }
 
-        if (!morning.Stops && morning.Reasons.Count > 0)
+        // A buyout stops the picker's order too: that morning, or from the next one where a check of the day was the first to find it.
+        // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
+        if (!morning.Stops && morning.Reasons.Count > 0 && !morning.StoppedByABuyout && !(morning.BoughtOut is { } found && since(found).Length > 0))
         {
             said.Add(Say(PickerWords));
         }

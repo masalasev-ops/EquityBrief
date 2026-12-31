@@ -36,13 +36,20 @@ public sealed partial class OrderNewsReader
         var stories = await StoriesOfAsync(working, known, ticker, need, at => OrderNewsDays.DayOf(at) >= need, ask: true, cancellation);
         var industry = await IndustryAsync(working, known, ticker, day, slot, cancellation);
         var freed = await FreedAsync(ticker, day, atACheck: slot is not (Morning or Hand), cancellation);
+        var boughtOut = known.DealsFrom is { } from && fetched.Deals is { } list ? await BoughtOutAsync(ticker, known.CompanyOf(ticker), from, list, day, cancellation) : null;
+
+        // A read of a day gone by tells nothing of the days to come.
+        if (fetched.Deals is not null && slot != Trade && day >= OrderNewsDays.DayOf(clock.UtcNow))
+        {
+            await KeepDealAsync(working, ticker, boughtOut, whole: fetched.FilingsCause is null, cancellation);
+        }
 
         return new StockRead(ticker, fetched.At, [.. stories.Own.Select(one => ReadAt(known, ticker, stories, one, day, fetched.At))])
         {
             NotRead = NotRead(known, fetched),
             ModelCause = working.Model.Why,
             Filer = known.Ciks.ContainsKey(ticker),
-            BoughtOut = await BoughtOutAsync(known, ticker, day, fetched, cancellation),
+            BoughtOut = boughtOut,
             Results = ResultsOf(known, stories.Kept, ticker, day, fetched.At, live: true),
             Industry = industry,
             Freed = freed,

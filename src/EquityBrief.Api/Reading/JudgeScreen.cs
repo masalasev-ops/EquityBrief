@@ -17,8 +17,8 @@ public sealed record PickerAccountNames(IReadOnlyDictionary<string, int> Numbers
 // the random accounts drawn from one seed over the same nights and members, the rules' accounts on the three indices given
 // an equal share, the three indices' funds held, the scoreboard, whether it beats random so far, where it looked against the
 // rules' picks, the newest night's cards, and a replayed night's record apart from the live one. From 24.24 it is worked for
-// one index at a time: that index's picker version and its picks, the best quarter of the marked, its variant "a fixed 5"
-// in an account of its own beside it, random picks from that index's members, that index's rules and that index's fund;
+// one index at a time: that index's picker version and its picks, the best quarter of the marked, random picks from that index's
+// members, that index's rules and that index's fund;
 // a version from before 24.24, which picked across the three indices, drawn apart under its number on each.
 // see: The AI stock picker's picks set none of Tonight's buys before the monthly run of 2027-02-06, and nothing else of the picker waits for that run
 // see: The AI stock picker picks within each index, the best quarter of the stocks it marks and at most 5
@@ -32,9 +32,8 @@ public static class JudgeScreen
     static bool Within(string? runIndex, string index) => string.Equals(runIndex, index, StringComparison.Ordinal);
 
     // The page's cards with each one's state from the one read of each order's state: the running version's picks under the
-    // picker's account, the trained partner's under its own, and from 24.54 each earlier version's and the fixed 5's under the
-    // page's own accounts the read names by their prompt version; each card's held trade read from the account's answer,
-    // bought, sold, not bought by its reason, still waiting, or not recorded yet while the night writes. A card the read holds
+    // picker's account, the trained partner's under its own, and each earlier version's under the page's own accounts the read
+    // names by their prompt version; each card's held trade read from the account's answer, bought, sold, not bought by its reason, still waiting, or not recorded yet while the night writes. A card the read holds
     // no state for, the version that picked across the three indices before 24.24 and so is no index's, keeps what its own
     // account's walk drew.
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
@@ -54,7 +53,7 @@ public static class JudgeScreen
         JudgeVersionView Own(JudgeVersionView version) =>
             version.Prompt is not { } prompt
                 ? version
-                : Version(version, version.Variant is null ? Core.Paper.OrderChanges.EarlierWho(prompt, indexName) : Core.Paper.OrderChanges.FixedFiveWho(prompt, indexName))!;
+                : Version(version, Core.Paper.OrderChanges.EarlierWho(prompt, indexName))!;
 
         // The night's picks read the account they were made in, an earlier version's its own.
         var made = view.PicksFrom?.Prompt is { } from ? Core.Paper.OrderChanges.EarlierWho(from, indexName) : running;
@@ -64,7 +63,6 @@ public static class JudgeScreen
             Picks = [.. view.Picks.Select(card => Of(card, made, view.Shown ?? view.Night))],
             PicksFrom = view.PicksFrom is { } earlier ? Own(earlier) : null,
             Record = Version(view.Record, running),
-            FixedFive = view.FixedFive is { } five ? Own(five) : null,
             Earlier = [.. view.Earlier.Select(Own)],
             Partner = Version(view.Partner, partner),
             OnPaper = [.. view.OnPaper.Select(paper => paper with { Account = Version(paper.Account, Core.Paper.OrderChanges.VersionWho(paper.Made, indexName)) })],
@@ -101,7 +99,8 @@ public static class JudgeScreen
         IReadOnlyList<PartnerPickRow>? partner = null,
         IReadOnlyDictionary<(string Index, DateOnly Night), IReadOnlyList<string>>? table = null,
         IReadOnlyDictionary<string, IReadOnlyList<double>>? splits = null,
-        IReadOnlyDictionary<string, IReadOnlyList<(DateOnly On, decimal AShare)>>? dividends = null)
+        IReadOnlyDictionary<string, IReadOnlyList<(DateOnly On, decimal AShare)>>? dividends = null,
+        IReadOnlyDictionary<string, IReadOnlyList<Core.OrderNews.DealDay>>? deals = null)
     {
         own ??= PickerVersionsRead.None;
         var everyPick = picks;
@@ -141,8 +140,7 @@ public static class JudgeScreen
 
         var started = runs.Any(run => !run.Replayed);
 
-        var ranked = picks.Where(pick => !pick.Replayed && Within(pick.RunIndex, within)).ToArray();
-        var every = ranked.Where(pick => pick.InQuarter).ToArray();
+        var every = picks.Where(pick => !pick.Replayed && Within(pick.RunIndex, within) && pick.InQuarter).ToArray();
         var versions = Versions(every, runs);
         var version = versions.Length == 0 ? string.Empty : versions.OrderByDescending(one => one.Last).ThenByDescending(one => one.First).First().Key;
         var live = every.Where(pick => KeyOf(pick) == version).ToArray();
@@ -172,7 +170,9 @@ public static class JudgeScreen
         // random picks of those nights as well, so the two are bought the same way; a pick its range did not buy keeps the
         // trade the open would have made, which its card reads its result from. The AI judge's review walks them the same way.
         // see: Every picker version buys within the approved range from the night of 2026-11-24, the picks of earlier nights bought at the open as they were
-        var walker = new PickerWalk(bars, roundTrip, splits, dividends);
+        // A stock whose company is being bought out on a morning is bought by none of them, the random picks included.
+        // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
+        var walker = new PickerWalk(bars, roundTrip, splits, dividends, deals);
 
         // Each pick bought from the first open after its run stored it, as the members it is read against that night are.
         // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
@@ -189,20 +189,20 @@ public static class JudgeScreen
         PaperOrder[] Unbought(IEnumerable<JudgePickRow> those) =>
             [.. those.Select(pick => PickerAccounts.Unbought(pick.Ticker, pick.Session, PlacedOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove, pick.BuysFrom), pick.BuysFrom)).OfType<PaperOrder>()];
 
-        // What a pick's account did with it: as its walk took it, or for a pick its range did not buy, the side it opened on
-        // with the trade the open would have made.
+        // What a pick's account did with it: as its walk took it, or for a pick its range or a buyout kept from being bought, why, with
+        // the trade the open would have made.
         JudgeHeld? HeldFor(JudgePickRow pick, PaperTrade? trade, PaperWalk walk)
         {
-            if (PlacedOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove, pick.BuysFrom).NotBought is not { } side)
+            if (PlacedOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove, pick.BuysFrom).NotBought is not { } reason)
             {
                 return HeldOf(trade, walk);
             }
 
             var open = BarsFrom(pick.Ticker, pick.Session, pick.BuysFrom) is { } held
-                ? JudgeAccounts.Trade(pick.Ticker, pick.Rank, pick.Hold, pick.Shape, pick.TypicalMove, held, buy => roundTrip(pick.Ticker, pick.Session, buy))
+                ? JudgeAccounts.Trade(pick.Ticker, pick.Rank, pick.Hold, pick.Shape, pick.TypicalMove, held with { Deals = [] }, buy => roundTrip(pick.Ticker, pick.Session, buy))
                 : null;
 
-            return new JudgeHeld(open?.Bought ?? FirstOpen(pick.Session, pick.BuysFrom), open?.Buy ?? pick.LastClose, open?.Stop, open?.Target, open?.Trail, open?.Ended, open?.Sale, open is null ? null : JudgeAccounts.ResultOf(open), NotBoughtWords(side));
+            return new JudgeHeld(open?.Bought ?? FirstOpen(pick.Session, pick.BuysFrom), open?.Buy ?? pick.LastClose, open?.Stop, open?.Target, open?.Trail, open?.Ended, open?.Sale, open is null ? null : JudgeAccounts.ResultOf(open), PickerNotBought.Why(reason));
         }
 
         // The first open the night's running picks buy from, which its random picks buy from as well.
@@ -236,18 +236,16 @@ public static class JudgeScreen
 
             var end = taken.Ended ?? rows[^1].Session;
 
-            return card with { Held = taken with { Now = Statistic.ToPrice(rows[^1].Close), Days = rows.Count(row => row.Session > taken.Bought && row.Session <= end) } };
+            return card with { Held = taken with { Now = Statistic.ToPrice(rows[^1].Close), NowOn = rows[^1].Session, Days = rows.Count(row => row.Session > taken.Bought && row.Session <= end) } };
         }
 
         // Each earlier version's account: its picks bought at the open after their night and walked under their plans from its
         // first night, the same money, sizing and costs as the record's, each card saying what its account did with it.
-        JudgeVersionView Apart((string Key, DateOnly First, DateOnly Last) one, int number, bool fixedFive = false)
-        {
-            return AccountOf([.. (fixedFive ? ranked : every).Where(pick => KeyOf(pick) == one.Key)], one, number, fixedFive);
-        }
+        JudgeVersionView Apart((string Key, DateOnly First, DateOnly Last) one, int number) =>
+            AccountOf([.. every.Where(pick => KeyOf(pick) == one.Key)], one, number);
 
         // One account walked over the picks given, from its first night.
-        JudgeVersionView AccountOf(JudgePickRow[] picked, (string Key, DateOnly First, DateOnly Last) one, int number, bool fixedFive = false)
+        JudgeVersionView AccountOf(JudgePickRow[] picked, (string Key, DateOnly First, DateOnly Last) one, int number)
         {
             var its = picked.OrderBy(pick => pick.Session).ThenBy(pick => pick.Rank).ToArray();
             var itsTrades = its.Select(pick => TradeOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove, pick.BuysFrom)).ToArray();
@@ -259,7 +257,6 @@ public static class JudgeScreen
 
             return new JudgeVersionView(number, one.First, one.Last, cards, JudgeScore.Of(results), walk.Values)
             {
-                Variant = fixedFive ? JudgeNight.FixedFive : null,
                 Prompt = one.Key.Contains(KeyMark, StringComparison.Ordinal) ? one.Key[..one.Key.LastIndexOf(KeyMark, StringComparison.Ordinal)] : null,
                 Walk = walk,
                 Before = PickerAccounts.Before(settings, [.. itsTrades.OfType<PaperTrade>()], [.. allSessions.Where(session => session >= one.First)], Close),
@@ -298,9 +295,6 @@ public static class JudgeScreen
             };
             acrossOpen = cards.Any(card => card.Held is null or { Skipped: null, Ended: null });
         }
-
-        // From 24.24 the record's version's variant "a fixed 5", every pick its second round ranked, in an account of its own.
-        var fixedFive = numbered.Where(pair => pair.One.Key == version && version.Contains(KeyMark, StringComparison.Ordinal)).Select(pair => Apart(pair.One, pair.Number, fixedFive: true)).FirstOrDefault();
 
         var judged = live.Select(pick => (Pick: pick, Trade: TradeOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove, pick.BuysFrom))).ToArray();
         var judgeWalk = PickerAccounts.Walk(settings, [.. judged.Select(one => one.Trade).OfType<PaperTrade>()], sessions, Close, Unbought(live));
@@ -503,7 +497,7 @@ public static class JudgeScreen
             : null;
 
         // From 24.24 a card of the record's its account had no cash for says it was not bought, and from the operator's answers
-        // of 2026-11-24 one its range did not buy says which side of it the stock opened on.
+        // of 2026-11-24 one its range did not buy says which side of it the stock opened on, and one a buyout stopped says so.
         JudgeCardView Tonight(JudgePickRow pick)
         {
             var card = Card(pick, tonight.Length) with { QualifiedBy = QualifiedOf(pick) };
@@ -515,7 +509,7 @@ public static class JudgeScreen
 
             var trade = judged.FirstOrDefault(one => one.Pick == pick).Trade;
 
-            return HeldFor(pick, trade, judgeWalk) is { Skipped: PaperAccount.UnderTheCash or JudgeAccounts.OpenedAbove or JudgeAccounts.OpenedBelow } skipped
+            return HeldFor(pick, trade, judgeWalk) is { Skipped: PaperAccount.UnderTheCash or JudgeAccounts.OpenedAbove or JudgeAccounts.OpenedBelow or PickerNotBought.BuyoutWhy } skipped
                 ? card with { Held = skipped }
                 : card;
         }
@@ -576,8 +570,8 @@ public static class JudgeScreen
                     ReasonByCode = true,
                     Night = pick.Session,
                     Range = JudgeAccounts.RangeOf(pick.Session, pick.LastClose, pick.TypicalMove),
-                    Held = placed[at].NotBought is { } side
-                        ? new JudgeHeld(FirstOpen(pick.Session, pick.BuysFrom), pick.LastClose, null, null, null, null, null, null, NotBoughtWords(side))
+                    Held = placed[at].NotBought is { } reason
+                        ? new JudgeHeld(FirstOpen(pick.Session, pick.BuysFrom), pick.LastClose, null, null, null, null, null, null, PickerNotBought.Why(reason))
                         : HeldOf(placed[at].Trade, partnerWalk),
                 };
 
@@ -639,7 +633,6 @@ public static class JudgeScreen
             PicksFrom = picksFrom,
             Index = within,
             Marked = newest is { Index: not null } ran && ran.Outcome is "picked" or "none" ? ran.Kept : null,
-            FixedFive = fixedFive,
             Tiles = [tile],
             Across = acrossView,
             AcrossOpen = acrossOpen,
@@ -693,9 +686,6 @@ public static class JudgeScreen
     // A partner's pick's reason, which code writes: its place among the index's members by the partner's score.
     public static string PartnerReason(int rank) =>
         string.Create(CultureInfo.InvariantCulture, $"The trained partner scored it {rank switch { 1 => "1st", 2 => "2nd", 3 => "3rd", _ => rank + "th" }} of the index's members that night, by its fit on the index's own history.");
-
-    // Why a pick its range did not buy is not bought, by the side of the range it opened on.
-    static string NotBoughtWords(string side) => side == Core.Loop.BuyRanges.Above ? JudgeAccounts.OpenedAbove : JudgeAccounts.OpenedBelow;
 
     // What sets an index's own version's key apart from one picked across the three indices.
     const string KeyMark = "|";

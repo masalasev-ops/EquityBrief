@@ -25,13 +25,14 @@ public sealed partial class ReadApi
 
     // The stages of the runs that write no table an account is worked from: the off-peak run's labeller, ratings, short interest
     // and reports, the store's copy, the read surface's own start, the local run, the live quotes, the picks proof and the site
-    // sweep that read the pages, the read of the news before a buy, whose night writes what it held, a line under a night, and the
-    // verdict sums. A row of any other stage is a run that may have changed an account.
+    // sweep that read the pages, the read of the news before a buy, whose night writes what it held, and of every member's company
+    // reports, the deals either finds read by their own rows, a line under a night, and the verdict sums. A row of any other stage is
+    // a run that may have changed an account.
     public static IReadOnlyList<string> QuietStages { get; } =
     [
         NewsLabelling.Stage, NewsLabelling.NightStage, AnalystLimits.AnalystsStage, AnalystLimits.RatingsStage, AnalystLimits.RefreshStage,
         "short-interest", "research", "store-backup", "store-backup-started", "read-api", "local-run", "quote", "picks-proof", "site-sweep",
-        "order-news", "night-note", EquityBrief.Core.Verdicts.VerdictWait.Verb,
+        "order-news", "member-deals", "night-note", EquityBrief.Core.Verdicts.VerdictWait.Verb,
     ];
 
     // The paid passes' rows, each a stage of its own under a report's run.
@@ -201,8 +202,9 @@ public sealed partial class ReadApi
             }
         }
 
-        // Each line is put on the prices its trade traded at first, and the dividends its night did not count go into its money after.
-        var now = await SaleDividends.PaidAsync(Paper, await AsTradedAsync(stored));
+        // Each line is put on the prices its trade traded at first, and the dividends its night did not count and what it charged the
+        // trade over its right round trip go into its money after.
+        var now = await SaleCharges.ReadAsync(Paper, await SaleDividends.PaidAsync(Paper, await AsTradedAsync(stored)));
 
         return
         [

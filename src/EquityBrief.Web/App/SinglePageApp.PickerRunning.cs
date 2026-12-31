@@ -46,11 +46,6 @@ public sealed partial class SinglePageApp
 
         string Account(JudgeVersionView version, string key) => OwnAccountWords(version, new JudgeTradesLink(chosen.Word, key).Href());
 
-        if (view.FixedFive is { } five)
-        {
-            rows.Add(("fixed-five", PickerNames.FixedFive(five.Number), $"Takes the first {JudgePrompt.MostPicks} stocks {NumberedVersion(five.Number).ToLowerInvariant()} ranked each night, where {NumberedVersion(five.Number).ToLowerInvariant()} takes the best quarter of those it marked.", Account(five, "fixed-five")));
-        }
-
         if (view.Partner is { } partner)
         {
             rows.Add((PartnerKey, PickerNames.Partner, $"No language model: a score fitted to the index's own past ranks every stock, and it buys the top {PartnerPicks.Count} under one plan.", Account(partner, PartnerKey)));
@@ -106,7 +101,7 @@ public sealed partial class SinglePageApp
     // The line an account's page carries where the account was walked again without a pick it never bought.
     // see: An account walked again without a pick it never bought says so on its page, and the change stays in the store
     static string CorrectedLine(JudgeView view, TradesAccount account) =>
-        PickerAccounts.CorrectedOn(view.Index, account.Key is "fixed-five" or RecordKey) is { } said
+        PickerAccounts.CorrectedOn(view.Index, account.Key == RecordKey) is { } said
             ? $"<p class=\"notice\" data-corrected>{Escaped(said)}</p>"
             : string.Empty;
 }

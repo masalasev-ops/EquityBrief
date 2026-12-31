@@ -768,8 +768,10 @@ public partial class FixtureExpectations
                 var (drawnOpen, drawnShut) = (await EveryPageAt(open, at), await EveryPageAt(shut, at));
                 var (one, other) = (ButTheSharedAccount(drawnOpen), ButTheSharedAccount(drawnShut));
 
-                // The shared account's own cash bought QUAB, so its page says it sold with the setting it came from.
+                // The shared account's own cash bought QUAB, so its page says it sold with the setting it came from, and QUAB's page
+                // draws that account and no strategy's.
                 // see: The shared account opens on paper on the S&P 400 and 600 and not on the S&P 500
+                Assert.All(new[] { drawnOpen, drawnShut }, pages => Assert.StartsWith("the-shared-account", Assert.Single(TabKeysOf(pages["chart/QUAB?universe=400"])), StringComparison.Ordinal));
                 Assert.NotEqual(drawnOpen["paper/shared?universe=400"], drawnShut["paper/shared?universe=400"]);
                 Assert.Equal(drawnOpen["paper/shared?universe=600"], drawnShut["paper/shared?universe=600"]);
 

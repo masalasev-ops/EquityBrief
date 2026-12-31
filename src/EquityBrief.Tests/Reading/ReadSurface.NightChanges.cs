@@ -502,6 +502,66 @@ public partial class ReadSurface
         }
     }
 
+    // A night gone by is drawn as it was, and its lines' links open each row where it stands since: M1, bought that night, sold after it;
+    // M2, waiting that night, bought after it; and M3, whose row the newest night no longer holds, opens nothing, as M2 opens nothing
+    // where its order ended with no buy. One of the picker's that ended so keeps its row on the picker's page. Another account's M1 and
+    // a newer order of the strategy's own for it are neither. As the newest night, it opens each where it left them.
+    // see: A trade's link opens the page of the account that holds it, at that trade
+    [Fact]
+    public async Task ANightGoneBysLinksOpenEachTradeWhereItStandsSinceAndNoneThatIsOnNoPage()
+    {
+        var who = SetupNames.WhoOf("breakout", "S&P 400");
+
+        static string[] Links(string html) =>
+            [.. Regex.Matches(html, "<div class=\"nc-line\" data-change=\"[a-z]+\" data-key=\"[^|\"]+\\|([A-Z0-9]+)\\|.*?(?=<div class=\"nc-line\"|</section>|$)", RegexOptions.Singleline)
+                .Select(line => line.Groups[1].Value + " " + string.Join(", ", Regex.Matches(line.Value, "href=\"(#/(?:paper|picker)/[a-z]+)[^\"]*trade=").Select(link => link.Groups[1].Value)))];
+
+        async Task<(string[] Rules, string[] Picker)> Drawn(string asked, params string[] later)
+        {
+            using var store = SweptNight(one =>
+            {
+                TwoNightsOfBoth(one);
+
+                if (later.Length > 0)
+                {
+                    NightStored(one, "MID", "states-third", "2026-10-06", AccountSettings.Example, later);
+                }
+            });
+            using var host = new Host(store.Root);
+            using var client = host.CreateClient();
+
+            async Task<string[]> On(string screen)
+            {
+                var html = await client.GetStringAsync(screen + "?universe=400" + asked);
+
+                Assert.DoesNotContain("href=\"\"", html, StringComparison.Ordinal);
+
+                return [.. Links(html).Order(StringComparer.Ordinal)];
+            }
+
+            return (await On(SinglePageApp.PaperChangedScreen), await On(SinglePageApp.PickerChangedScreen));
+        }
+
+        var paper = OrderChanges.VersionWho(2, "S&P 400");
+        var ended = StateWaits(5, paper, "P2", StatesDay, "30.00", null).Replace("'waiting'", "'cancelled'", StringComparison.Ordinal);
+        string[] since =
+        [
+            StateHolds(0, OrderChanges.Picker + " on the S&P 400", "M1", IndexNight, StatesDay, "48.00", "46", null),
+            StateWaits(1, who, "M1", "2026-10-06", "47.00"),
+            StateSold(2, who, "M1", IndexNight, StatesDay, "48.00", "2026-10-06", "45.90", "breakout"),
+            ended,
+        ];
+        var drawn = await Drawn(string.Empty);
+        var bought = await Drawn("&night=" + StatesDay, [.. since, StateHolds(3, who, "M2", StatesDay, "2026-10-06", "30.00", "28")]);
+        var none = await Drawn("&night=" + StatesDay, [.. since, StateWaits(3, who, "M2", StatesDay, "30.00").Replace("'waiting'", "'expired'", StringComparison.Ordinal)]);
+
+        Assert.Equal(["M1 #/paper/accounts", "M2 #/paper/rule", "M3 #/paper/accounts", "YT "], drawn.Rules);
+        Assert.Equal(["P1 #/picker/trades", "P2 #/picker/trades", "P4 #/picker/trades"], drawn.Picker);
+        Assert.Equal(["M1 #/paper/closed", "M2 #/paper/accounts", "M3 ", "YT "], bought.Rules);
+        Assert.Equal(["P1 ", "P2 #/picker/trades", "P4 "], bought.Picker);
+        Assert.Equal(["M1 #/paper/closed", "M2 ", "M3 ", "YT "], none.Rules);
+    }
+
     // The sweep opens both pages on each index and names a line no stored row holds, a buy left out, and a line of the other page's.
     // see: What changed on a night is read from what two nights stored, and the day's result from the accounts' own walks
     [Fact]

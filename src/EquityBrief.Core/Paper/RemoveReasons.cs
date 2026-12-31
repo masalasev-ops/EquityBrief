@@ -27,6 +27,7 @@ public static class RemoveReasons
         (RuleWording.BuyRanges.NotBoughtAbove, false),
         (RuleWording.BuyRanges.NotBoughtBelow, false),
         (RuleWording.BuyRanges.NotBoughtLetGo, false),
+        (Judge.PickerNotBought.BuyoutOrder, false),
         (Judge.PickerAccounts.NoCashOrder, false),
         (Judge.PickerAccounts.HeldAlreadyOrder, false),
         ("Not bought in your account: " + OrderGates.OpenedUnder, false),
@@ -78,6 +79,11 @@ public static class RemoveReasons
         if (Is(RuleWording.BuyRanges.NotBoughtLetGo))
         {
             return $"It opened above its buy range on {on}, and the rule let the stock go that night. {Cancel}";
+        }
+
+        if (Is(Judge.PickerNotBought.BuyoutOrder))
+        {
+            return $"Its company is being bought out, so the account did not buy it on {on}. {Cancel}";
         }
 
         if (Is(Judge.PickerAccounts.NoCashOrder))

@@ -53,6 +53,9 @@ public partial class ReadSurface
         return [.. found];
     }
 
+    // One per cent of cost with its words at their whole length, as two pages drawing one trade are held to each other.
+    static SiteSweep.CostShare InFull(SiteSweep.CostShare share) => share with { Words = share.InFull };
+
     // Each replay a list links to draws one per cent of cost for its trade, with the cost, buy, sale and result the list's row draws.
     static string[] RepliesHeldToTheirRows(IReadOnlyDictionary<string, SiteSweep.Drawn> pages, string list, int replays)
     {
@@ -77,7 +80,7 @@ public partial class ReadSurface
 
             var row = rows[shares[0].Key!].First();
 
-            if ((row.Result, row.Cost, row.Buy, row.Sale, row.Words) != (shares[0].Result, shares[0].Cost, shares[0].Buy, shares[0].Sale, shares[0].Words) || row.Sale is null)
+            if (InFull(row) != InFull(shares[0]) || row.Sale is null)
             {
                 missed.Add($"{page.Address} draws {shares[0]} where {list} draws {row}");
             }
@@ -141,15 +144,15 @@ public partial class ReadSurface
         }
     }
 
-    // The AI stock picker's earlier version and its fixed 5 on the S&P 500, each with a trade sold: their trades pages, each sale's
-    // replay and each stock's page draw every trade's money one way, each replay the cost, buy, sale and result its row on the
-    // picker's trades draws.
+    // The AI stock picker and its earlier version on the S&P 500, each with a trade sold: their trades pages, each sale's replay and
+    // each stock's page draw every trade's money one way, each replay the cost, buy, sale and result its row on the picker's trades
+    // draws.
     [Fact]
     public async Task APickersReplayDrawsTheCostBuySaleAndResultOfItsRowOnThePickersTrades()
     {
         using var store = PickerStatesStore();
 
-        foreach (var account in new[] { "version-2", "fixed-five" })
+        foreach (var account in new[] { "version-2", SinglePageApp.RecordKey })
         {
             var trades = $"{SinglePageApp.PickerTradesRoute}?{Universes.Query}={Universes.Large.Word}&{JudgeTradesLink.AccountKey}={account}";
             var pages = await MoneyPagesAsync(store, Universes.Large, trades);

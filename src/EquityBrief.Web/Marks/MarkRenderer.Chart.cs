@@ -24,7 +24,17 @@ public sealed record ChartPlan(string Rule, decimal Buy, decimal? Stop, decimal?
 // From 24.58 one time a rule or an account picked the stock, as the chart flags it: the word of its plan, the night, what the flag
 // says beside its day, and the lines a press draws faintly, the price it buys or bought at, its stop and its take-profit up to the
 // day it ended, or the newest candle's where it has not.
-public sealed record ChartFlag(string Key, DateOnly Session, string Words, string Kind, decimal? Buy, decimal? Stop, decimal? Target, DateOnly? Until);
+public sealed record ChartFlag(string Key, DateOnly Session, string Words, string Kind, decimal? Buy, decimal? Stop, decimal? Target, DateOnly? Until)
+{
+    // The account whose tab shows it, none where the page has no tab for it; whether that tab is the one open; and whether its plan is
+    // the one chosen, so its lines are drawn as the page opens.
+    // see: A stock's page gives each account that holds it or waits for it or has sold it a tab of its own
+    public string? Account { get; init; }
+
+    public bool Shown { get; init; } = true;
+
+    public bool Drawn { get; init; }
+}
 
 // The chart page's chart, drawn on the server as every mark is.
 // see: Marks are defined once and every screen draws from that list
@@ -374,17 +384,25 @@ public sealed partial class MarkRenderer
         {
             svg.Append(Invariant, $"<g class=\"pick-flags\" data-flags=\"{flagged.Length}\">");
 
-            var wordsAt = new List<(double X, double Y)>();
+            var wordsOf = new Dictionary<string, List<(double X, double Y)>>(StringComparer.Ordinal);
 
             foreach (var (flag, at) in flagged)
             {
+                // One account's flags stand shown at a time, so each account's words make room for its own alone.
+                if (!wordsOf.TryGetValue(flag.Account ?? string.Empty, out var wordsAt))
+                {
+                    wordsOf[flag.Account ?? string.Empty] = wordsAt = [];
+                }
+
+                var off = flag.Shown ? string.Empty : " off";
+                var whose = flag.Account is { } account ? Formatted($" data-flag-acct=\"{Escaped(account)}\"") : string.Empty;
                 var x = Centre(at);
                 var foot = At(axis, PlotValue(candles[at].High)) - 4;
                 var top = Math.Max(10, foot - 24);
                 var until = flag.Until is { } ended && IndexHolding(candles, ended) is >= 0 and var endedAt ? Math.Max(Centre(endedAt), x + slot) : Width - Margin;
                 var words = flag.Session.ToString("d MMM", Invariant) + " · " + flag.Words;
 
-                svg.Append(Invariant, $"<g class=\"pick-faint\" data-flag-lines=\"{Escaped(flag.Key)}\" clip-path=\"url(#{clip})\">");
+                svg.Append(Invariant, $"<g class=\"pick-faint{(flag.Drawn ? " on" : string.Empty)}{off}\" data-flag-lines=\"{Escaped(flag.Key)}\"{whose} clip-path=\"url(#{clip})\">");
 
                 foreach (var (kind, price) in new (string, decimal?)[] { ("buy", flag.Buy), ("stop", flag.Stop), ("target", flag.Target) })
                 {
@@ -406,7 +424,7 @@ public sealed partial class MarkRenderer
 
                 var left = x + 12 + (words.Length * LegendCharacter) > Width - Margin;
 
-                svg.Append(Invariant, $"</g><g class=\"pick-flag\" data-flag=\"{Escaped(flag.Key)}\" data-kind=\"{Escaped(flag.Kind)}\" data-session=\"{flag.Session:yyyy-MM-dd}\" data-at=\"{at}\" role=\"button\" tabindex=\"0\" aria-pressed=\"false\"><title>{Escaped(words)}. Press to draw its plan faintly.</title>");
+                svg.Append(Invariant, $"</g><g class=\"pick-flag{off}\" data-flag=\"{Escaped(flag.Key)}\"{whose} data-kind=\"{Escaped(flag.Kind)}\" data-session=\"{flag.Session:yyyy-MM-dd}\" data-at=\"{at}\" role=\"button\" tabindex=\"0\" aria-pressed=\"{(flag.Drawn ? "true" : "false")}\"><title>{Escaped(words)}. Press to draw its plan faintly.</title>");
                 svg.Append(Invariant, $"<rect class=\"pick-hit\" x=\"{Number(x - 8)}\" y=\"{Number(top - 4)}\" width=\"22\" height=\"{Number(foot - top + 8)}\" fill=\"transparent\"/>");
                 svg.Append(Invariant, $"<line x1=\"{Number(x)}\" y1=\"{Number(foot)}\" x2=\"{Number(x)}\" y2=\"{Number(top)}\"/><path d=\"M{Number(x)} {Number(top)}l9 4l-9 4z\"/>");
                 svg.Append(said ? Formatted($"<text class=\"pick-flag-t\" x=\"{Number(left ? x - 5 : x + 12)}\" y=\"{Number(top + 8)}\" text-anchor=\"{(left ? "end" : "start")}\">{Escaped(words)}</text>") : string.Empty);

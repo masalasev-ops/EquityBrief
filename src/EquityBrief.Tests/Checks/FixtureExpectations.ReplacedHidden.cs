@@ -116,7 +116,7 @@ public partial class FixtureExpectations
         using var store = new TemporaryStore().Migrated();
         var laid = new Dictionary<string, List<(string Tag, bool Kept)>>(StringComparer.Ordinal);
         var rows = new List<string> { "PRAGMA ignore_check_constraints = 1;", "PRAGMA foreign_keys = 0;", "BEGIN;" };
-        var at = 0;
+        var (at, fixedFives) = (0, 0);
 
         foreach (var table in PaperReads.OfASetting)
         {
@@ -159,6 +159,14 @@ public partial class FixtureExpectations
                 Add("of no strategy", new(2020, 1, 2), null, kept: true);
             }
 
+            // The AI stock picker's stopped fixed 5 stands in no strategy's rows, and its own are read by no page whatever day they are of.
+            if (columns.Any(column => column.Name == "who"))
+            {
+                rows.Add(AnyRow(table.Table, columns, ++at, [("ticker", "of the stopped fixed 5"), (table.Listed, "2027-01-05"), ("who", OrderChanges.FixedFiveWho("p2", "S&P 500"))]));
+                laid[table.Table].Add(("of the stopped fixed 5", false));
+                fixedFives++;
+            }
+
             // A night since that sold what an earlier setting bought says so in its words alone.
             if (table.Table == "order_change")
             {
@@ -172,6 +180,7 @@ public partial class FixtureExpectations
         store.Execute(string.Join("\n", rows));
 
         Assert.Equal(29, laid.Count);
+        Assert.True(fixedFives >= 3, $"{fixedFives} tables hold a row by its account's name, expected at least 3.");
         Assert.All(laid.Values, tags => Assert.True(tags.Count >= 2));
 
         void Holds(SqliteConnection reader, Func<(string Tag, bool Kept), bool> kept, string from = "") =>
@@ -346,9 +355,13 @@ public partial class FixtureExpectations
         return pages;
     }
 
-    // Every page but the shared account's own, and Accounts without its card.
+    // The accounts a stock's page draws, in its order, one alone standing without a row of tabs.
+    static string[] TabKeysOf(string page) =>
+        [.. Regex.Matches(page, "data-acct=\"([^\"]+)\"").Select(tab => tab.Groups[1].Value)];
+
+    // Every page but the shared account's own and a stock's page that draws it, and Accounts without its card.
     static IReadOnlyDictionary<string, string> ButTheSharedAccount(IReadOnlyDictionary<string, string> pages) =>
-        pages.Where(page => !page.Key.StartsWith("paper/shared", StringComparison.Ordinal))
+        pages.Where(page => !page.Key.StartsWith("paper/shared", StringComparison.Ordinal) && !TabKeysOf(page.Value).Any(tab => tab.StartsWith("the-shared-account", StringComparison.Ordinal)))
             .ToDictionary(page => page.Key, page => Regex.Replace(page.Value, "<section class=\"card\" data-card=\"shared-account\">.*?</section>", string.Empty, RegexOptions.Singleline), StringComparer.Ordinal);
 
     // The words about the first place two pages differ.
@@ -396,9 +409,14 @@ public partial class FixtureExpectations
             var (drawn, neverDrawn) = (await EveryPageAt(store, evening), await EveryPageAt(never, evening));
             var (hidden, without) = (ButTheSharedAccount(drawn), ButTheSharedAccount(neverDrawn));
 
-            // The shared account's one lot of cash bought QUAB, so its own page alone keeps it, on the index it was bought on.
+            // The shared account's one lot of cash bought QUAB, so its own page keeps it, on the index it was bought on, and QUAB's page
+            // draws that account and no strategy's.
             // see: The shared account opens on paper on the S&P 400 and 600 and not on the S&P 500
+            // see: A stock's page gives each account that holds it or waits for it or has sold it a tab of its own
             Assert.Contains("QUAB", drawn["paper/shared?universe=400"], StringComparison.Ordinal);
+            Assert.StartsWith("the-shared-account", Assert.Single(TabKeysOf(drawn["chart/QUAB?universe=400"])), StringComparison.Ordinal);
+            Assert.Empty(TabKeysOf(neverDrawn["chart/QUAB?universe=400"]));
+            Assert.Equal(["chart/QUAB?universe=400"], drawn.Keys.Except(hidden.Keys).Where(page => !page.StartsWith("paper/shared", StringComparison.Ordinal)));
             Assert.Equal(neverDrawn["paper/shared?universe=600"], drawn["paper/shared?universe=600"]);
             Assert.Equal(neverDrawn["paper/shared?universe=500"], drawn["paper/shared?universe=500"]);
 

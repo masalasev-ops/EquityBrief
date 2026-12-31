@@ -406,10 +406,11 @@ public sealed partial class OrderNewsReader
     // The filings of a company's over the days needed that are not kept yet, or why they could not be read, with each prospectus of
     // the days before them that a sale told of on the first of them could rest on. Each report a deal could be told from is taken
     // with them where asked for, its words fetched the once for both, and one whose words cannot be fetched leaves the filings not
-    // read only while what it reports could still be a deal.
-    async Task<(string? Cause, DealList? Deals)> FilingsAsync(string cik, DateOnly need, DateOnly through, IReadOnlySet<string> kept, List<Stored> rows, Reports? reports, CancellationToken cancellation)
+    // read only while what it reports could still be a deal. A stock whose news is not read has those reports alone taken.
+    async Task<(string? Cause, DealList? Deals)> FilingsAsync(string cik, DateOnly? need, DateOnly through, IReadOnlySet<string> kept, List<Stored> rows, Reports? reports, CancellationToken cancellation)
     {
-        var (missing, sales) = (0, OrderStoryRule.SaleDays(need).From);
+        var missing = 0;
+        var sales = need is { } first ? OrderStoryRule.SaleDays(first).From : (DateOnly?)null;
         DealList? deals = null;
 
         bool Wanted(ListedFiling filing) =>
@@ -556,7 +557,7 @@ public sealed partial class OrderNewsReader
             working.Stories++;
         }
 
-        await KeepReportsAsync(connection, working, fetched, reports, cancellation);
+        await KeepReportsAsync(connection, working, fetched.Ticker, fetched.At, reports, cancellation);
         await transaction.CommitAsync(cancellation);
     }
 

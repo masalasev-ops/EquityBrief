@@ -792,8 +792,8 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
         foreach (var code in EquityBrief.Core.Paper.AccountOrderWork.Indices)
         {
             if (Universes.ByCode(code) is { } held
-                && StockPlans.OnAStocksPage(await read.OrderStatusesAsync(code, booksOn, StatusSettings())) is var heldBook
-                && (code == indexCode || heldBook.States.Any(state => state.Ticker == ticker)))
+                && StockPlans.WithATab(await read.StatusesWithTheSharedAsync(held, booksOn, StatusSettings())) is var heldBook
+                && (code == indexCode || heldBook.WithTheShared().States.Any(state => state.Ticker == ticker)))
             {
                 plansBooks.Add((code, held, heldBook));
             }
@@ -803,7 +803,10 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
     if (night is { } plansOn && (plansBooks.FirstOrDefault(one => one.Code == indexCode) is { Book: not null } home ? home : plansBooks.FirstOrDefault()) is { Book: not null } main)
     {
         var (plansCode, plansIndex) = (main.Code, main.Index);
-        var statuses = new EquityBrief.Core.Paper.OrderStatusBook(plansOn, plansBooks.All(one => one.Book.Recorded), [.. plansBooks.SelectMany(one => one.Book.States.Where(state => state.Ticker == ticker))]);
+        var statuses = new EquityBrief.Core.Paper.OrderStatusBook(plansOn, plansBooks.All(one => one.Book.Recorded), [.. plansBooks.SelectMany(one => one.Book.States.Where(state => state.Ticker == ticker))])
+        {
+            Shared = [.. plansBooks.SelectMany(one => one.Book.Shared.Where(state => state.Ticker == ticker))],
+        };
         decimal? closedAt = bars.Count > 0 ? bars[^1].Close : null;
         var waiting = new List<WaitingOrderView>();
         var metAgain = new List<MetAgainNight>();
@@ -852,11 +855,24 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
             pickersOf[code] = SinglePageApp.PickerStatedTrades(await JudgeViewAsync(read, store, heldIndex, withRules: false));
         }
 
+        var sharedOf = new Dictionary<string, EquityBrief.Core.Paper.SharedPaper>(StringComparer.Ordinal);
+
+        foreach (var (code, heldIndex, _) in plansBooks.Where(one => statuses.Shared.Any(state => state.Index == one.Code)))
+        {
+            if (await read.SharedAsync(heldIndex, plansOn, resultSettings) is { } own)
+            {
+                sharedOf[code] = own;
+            }
+        }
+
         EquityBrief.Core.Paper.StatementTrade? StatedOf(EquityBrief.Core.Paper.OrderStatus state) =>
-            state.Family is null ? pickersOf.TryGetValue(state.Index, out var picker) ? picker(state) : null
+            EquityBrief.Core.Paper.SharedPaper.Holds(state.Who) ? sharedOf.GetValueOrDefault(state.Index)?.StatedOf(state)
+            : state.Family is null ? pickersOf.TryGetValue(state.Index, out var picker) ? picker(state) : null
             : (state.Kind == EquityBrief.Core.Paper.OrderStatus.Sold ? closedOf : openOf).TryGetValue(state.Index, out var held) ? PaperScreen.HeldTrade(held, state) : null;
 
-        var isLive = statuses.States.Any(state => state.Kind is EquityBrief.Core.Paper.OrderStatus.Waiting or EquityBrief.Core.Paper.OrderStatus.Bought or EquityBrief.Core.Paper.OrderStatus.NotRecorded);
+        // What a strategy or the running picker has live, which its coming dates, its own provisional plan and how close it came turn on.
+        // see: A stock's page gives each account that holds it or waits for it or has sold it a tab of its own
+        var isLive = StockPlans.OfItsOwn(statuses).States.Any(state => state.Kind is EquityBrief.Core.Paper.OrderStatus.Waiting or EquityBrief.Core.Paper.OrderStatus.Bought or EquityBrief.Core.Paper.OrderStatus.NotRecorded);
         var stock = StockPlans.Of(
             ticker,
             statuses,
@@ -875,12 +891,12 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
         {
             Stock = stock,
             Coming = isLive
-                ? await ComingAsync(read, plansOn, [.. plansBooks.Select(one => (one.Index, one.Book))], ticker, state => StockPlans.LimitOf(state, plannedOf, picksOf), state => StockPlans.AccountNamed(state, who => named.Select(name => name(who)).FirstOrDefault(one => one is not null))) with { Stated = StatedOf }
+                ? await ComingAsync(read, plansOn, [.. plansBooks.Select(one => (one.Index, StockPlans.OfItsOwn(one.Book)))], ticker, state => StockPlans.LimitOf(state, plannedOf, picksOf), state => StockPlans.AccountNamed(state, who => named.Select(name => name(who)).FirstOrDefault(one => one is not null))) with { Stated = StatedOf }
                 : null,
             From = from,
-            Plans = stock.Live.Count == 0
+            Plans = !stock.Accounts.Any(account => account.Live.Count > 0)
                 ? view.Plans
-                : [.. stock.Live.Where(one => one.Buy is not null).Select(one => new ChartPlan(one.Rule, one.Buy!.Value, one.Stop, one.TakeProfit) { Key = one.Key, Shown = one.Key == stock.Chosen, BuyWords = $"{one.Rule}: {one.BuyLabel.ToLowerInvariant()} {one.BuyWords}" })],
+                : [.. stock.Accounts.SelectMany(account => account.Live).Where(one => one.Buy is not null).Select(one => new ChartPlan(one.Rule, one.Buy!.Value, one.Stop, one.TakeProfit) { Key = one.Key, Shown = one.Key == stock.Chosen, BuyWords = $"{one.Rule}: {one.BuyLabel.ToLowerInvariant()} {one.BuyWords}" })],
         };
     }
 
@@ -1355,7 +1371,7 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
 
         foreach (var code in EquityBrief.Core.Paper.AccountOrderWork.Indices)
         {
-            var held = StockPlans.OnAStocksPage(await read.OrderStatusesAsync(code, tradesOn, statusSettings ?? EquityBrief.Core.Cards.AccountSettings.Example)).States.Where(state => state.Ticker == ticker).ToArray();
+            var held = StockPlans.OfItsOwn(await read.OrderStatusesAsync(code, tradesOn, statusSettings ?? EquityBrief.Core.Cards.AccountSettings.Example)).States.Where(state => state.Ticker == ticker).ToArray();
 
             if (held.Length > 0)
             {
@@ -4390,7 +4406,7 @@ async Task<IResult> ChangedPageAsync(HttpRequest request, ReadApi read, MarkRend
     var reading = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
     var nights = await read.ComparedNightsAsync(reading.Code, StatusSettings());
     var asked = DateOnly.TryParseExact(request.Query[JudgeTradesLink.NightKey].FirstOrDefault(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var named) && nights.Contains(named) ? named : (DateOnly?)null;
-    var view = nights.Count == 0 ? null : await ChangedAsync(read, store, reading, asked ?? nights[^1], pickers, asked is { } past && past != nights[^1]);
+    var view = nights.Count == 0 ? null : await ChangedAsync(read, store, reading, asked ?? nights[^1], pickers, nights[^1]);
     var selector = await read.NewestNightAsync() is { } counted ? Cards.Universe(reading, await read.MembersByIndexAsync(counted), SinglePageApp.ChangedRoute(pickers)) : string.Empty;
 
     return Results.Content(page.ChangedRegion(marks, view, reading, pickers, copying ? [] : nights, selector), "text/html; charset=utf-8");
@@ -4446,9 +4462,10 @@ async Task<IResult> ReplayPageAsync(HttpRequest request, ReadApi read, MarkRende
 // operator's own trades: the lines off the orders and trades each night stored, and the day's money off the walks of the rules'
 // accounts, each earlier revision's among them, or of the picker's running one alone. None where either night stored nothing.
 // see: What changed on a night is read from what two nights stored, and the day's result from the accounts' own walks
-async Task<NightChangesView?> ChangedAsync(ReadApi read, StoreLocation store, UniverseChoice reading, DateOnly night, bool pickers, bool past)
+async Task<NightChangesView?> ChangedAsync(ReadApi read, StoreLocation store, UniverseChoice reading, DateOnly night, bool pickers, DateOnly newest)
 {
     var settings = StatusSettings();
+    var past = night != newest;
 
     if (await read.NightBeforeAsync(reading.Code, night, settings) is not { } previous)
     {
@@ -4463,6 +4480,7 @@ async Task<NightChangesView?> ChangedAsync(ReadApi read, StoreLocation store, Un
         [.. book.States.Where(state => NightChangesScreen.OfThePickers(state) == pickers), .. NightChangesScreen.Yours(yours, reading.Code, on)];
 
     var changes = EquityBrief.Core.Paper.NightChanges.Between(Drawn(before, previous), Drawn(now, night), previous);
+    var standing = past ? (await read.OrderStatusesAsync(reading.Code, newest, settings)).States : null;
     string[] tickers = [.. changes.Select(change => change.State.Ticker).Distinct(StringComparer.Ordinal)];
     var companies = (await read.PaperStocksAsync(tickers, night)).ToDictionary(one => one.Key, one => one.Value.Company, StringComparer.Ordinal);
     var pickerNames = pickers ? JudgeScreen.VersionNumbers(reading.Code, reading.Name, await read.JudgeRunsAsync(), await read.JudgePicksAsync(), await read.PickerVersionsAsync()) : PickerAccountNames.None;
@@ -4498,7 +4516,7 @@ async Task<NightChangesView?> ChangedAsync(ReadApi read, StoreLocation store, Un
         reading.Code,
         night,
         previous,
-        NightChangesScreen.Lines(changes, Account, companies, Result),
+        NightChangesScreen.Lines(changes, Account, companies, Result, standing),
         walks.Length == 0 ? null : EquityBrief.Core.Paper.NightChanges.Day(walks, (ticker, on) => closes.TryGetValue(on, out var day) && day.TryGetValue(ticker, out var close) ? close : null, previous, night),
         moves,
         pickers);
@@ -4574,6 +4592,7 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, EquityBr
     }
 
     var dividends = await read.JudgeDividendsAsync(bars, splits, first);
+    var deals = await read.StockDealsAsync();
     var typicals = await read.JudgeTypicalsAsync(nights);
     var members = await read.JudgeMembersAsync(nights);
     var table = await read.DrawsAsync(nights);
@@ -4607,7 +4626,7 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, EquityBr
     decimal? RoundTrip(string ticker, DateOnly night, decimal buy) =>
         costs.TryGetValue((ticker, night), out var percent) ? EquityBrief.Core.Cards.PaperAccount.RoundTripOf(buy, null, null, null, percent, true, null) : null;
 
-    var view = JudgeScreen.Build(within.Code, runs, picks, bars, typicals, members, rules, ruleTrades, funds, settings, RoundTrip, drawnNight: drawnNight, own: await read.PickerVersionsAsync(), partner: await read.PartnerPicksAsync(), table: table, splits: splits, dividends: dividends);
+    var view = JudgeScreen.Build(within.Code, runs, picks, bars, typicals, members, rules, ruleTrades, funds, settings, RoundTrip, drawnNight: drawnNight, own: await read.PickerVersionsAsync(), partner: await read.PartnerPicksAsync(), table: table, splits: splits, dividends: dividends, deals: deals);
 
     // The page's three index tiles: the chosen index's from its own view, and each other index's account worked the same
     // way with no random account, rule or fund, which its tile does not draw.
@@ -4628,16 +4647,25 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, EquityBr
 
         return view with
         {
-            Tiles = [.. Universes.Offered.Select(universe => JudgeScreen.Build(universe.Code, runsThen, picksThen, barsThen, typicals, members, [], [], [], settings, RoundTrip, draws: 0, drawnNight: shown, splits: splits, dividends: dividends).Tiles[0])],
+            Tiles = [.. Universes.Offered.Select(universe => JudgeScreen.Build(universe.Code, runsThen, picksThen, barsThen, typicals, members, [], [], [], settings, RoundTrip, draws: 0, drawnNight: shown, splits: splits, dividends: dividends, deals: deals).Tiles[0])],
             RecordTile = view.Tiles[0],
         };
     }
 
+    // Each index's own accounts, worked once each, are its tile and the statements the trades page sets side by side.
+    // see: The AI stock picker's trades page opens on what its account made, and every figure beneath adds up to it
+    var partnered = await read.PartnerPicksAsync();
+    EquityBrief.Web.App.JudgeView[] each =
+    [
+        .. Universes.Offered.Select(universe => universe == within
+            ? view
+            : JudgeScreen.Build(universe.Code, runs, picks, bars, typicals, members, [], [], [], settings, RoundTrip, draws: 0, partner: partnered, splits: splits, dividends: dividends, deals: deals)),
+    ];
+
     return view with
     {
-        Tiles = [.. Universes.Offered.Select(universe => universe == within
-            ? view.Tiles[0]
-            : JudgeScreen.Build(universe.Code, runs, picks, bars, typicals, members, [], [], [], settings, RoundTrip, draws: 0, splits: splits, dividends: dividends).Tiles[0])],
+        Tiles = [.. each.Select(one => one.Tiles[0])],
+        Beside = [.. each.Select(one => new SinglePageApp.PickerBeside(one.Index, one.Record?.Statement, one.Partner?.Statement))],
     };
 }
 
@@ -6706,7 +6734,9 @@ if (copyServer is not null && sweeping)
     {
         if (!books.TryGetValue(index, out var book))
         {
-            books[index] = book = newest is { } night ? await read.OrderStatusesAsync(index, night, StatusSettings()) : null;
+            books[index] = book = newest is not { } night ? null
+                : Universes.ByCode(index) is { } size ? await read.StatusesWithTheSharedAsync(size, night, StatusSettings())
+                : await read.OrderStatusesAsync(index, night, StatusSettings());
         }
 
         return book;

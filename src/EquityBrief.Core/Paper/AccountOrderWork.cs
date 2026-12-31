@@ -227,9 +227,8 @@ public static class AccountOrderWork
         return await WalkedAsync(reads, [.. picks.Where(pick => pick.Key == live)], night, partner, settings, walks, key, walked);
     }
 
-    // From 24.54 the picker page's own accounts on the index: each earlier prompt version of its running standing, its picks in
-    // the best quarter, and the newest version's fixed 5, every pick its second round ranked; each worked by the function the
-    // running version's account is, under the settings it is sized on.
+    // The picker page's own accounts on the index: each earlier prompt version of its running standing, its picks in the best
+    // quarter, each worked by the function the running version's account is, under the settings it is sized on.
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
     public static async Task<IReadOnlyList<PickerAccountOrders>> PageAccountsAsync(IPaperReads reads, string index, string name, DateOnly night, AccountSettings settings, DateOnly? from = null, ICollection<PickerWalked>? walked = null)
     {
@@ -250,20 +249,36 @@ public static class AccountOrderWork
             accounts.Add(new PickerAccountOrders(OrderChanges.EarlierWho(earlier.Key, name), orders, settings, worth));
         }
 
-        var (five, fiveWorth) = await WalkedAsync(reads, [.. picks.Where(pick => pick.Key == newest)], night, false, settings, null, PickerWalked.FixedFive, walked);
-
-        accounts.Add(new PickerAccountOrders(OrderChanges.FixedFiveWho(newest, name), five, settings, fiveWorth));
-
         return accounts;
     }
 
-    // One picker account's picks placed and walked.
-    static async Task<(IReadOnlyList<PickerOrder> Orders, decimal? Worth)> WalkedAsync(IPaperReads reads, IReadOnlyList<StoredPick> kept, DateOnly night, bool partner, AccountSettings? settings, Action<PaperWalk, PaperWalk>? walks, string? key = null, ICollection<PickerWalked>? walked = null)
+    // The fixed 5 of the version that ran as it was stopped, every pick its second round ranked, as its stop left it: none where that
+    // version picked nothing before the session it closed on. The nightly audit reads it, and no page and no count does. It hands out
+    // its walk to a reader that asks, as each account beside it does.
+    // see: The AI stock picker's fixed-5 account is stopped, its trades sold at the next open and its orders cancelled
+    public static async Task<PickerAccountOrders?> StoppedFixedFiveAsync(IPaperReads reads, string index, string name, DateOnly night, AccountSettings settings, DateOnly? from = null, ICollection<PickerWalked>? walked = null)
+    {
+        StoredPick[] picks = [.. (await reads.PickerRankedPicksAsync(index, from ?? night.AddDays(-PickerDays), night)).Where(pick => pick.Night < StoppedFixedFive.ClosesOn)];
+
+        if (picks.Length == 0)
+        {
+            return null;
+        }
+
+        var newest = picks.OrderByDescending(pick => pick.Night).First().Key;
+        var (orders, worth) = await WalkedAsync(reads, [.. picks.Where(pick => pick.Key == newest)], night, false, settings, null, walked: walked, stopped: StoppedFixedFive.ClosesOn);
+
+        return new PickerAccountOrders(OrderChanges.FixedFiveWho(newest, name), orders, settings, worth);
+    }
+
+    // One picker account's picks placed and walked, and for one that was stopped each as its stop left it.
+    static async Task<(IReadOnlyList<PickerOrder> Orders, decimal? Worth)> WalkedAsync(IPaperReads reads, IReadOnlyList<StoredPick> kept, DateOnly night, bool partner, AccountSettings? settings, Action<PaperWalk, PaperWalk>? walks, string? key = null, ICollection<PickerWalked>? walked = null, DateOnly? stopped = null)
     {
         string[] tickers = [.. kept.Select(pick => pick.Ticker).Distinct(StringComparer.Ordinal)];
         var bars = await reads.PickerBarsAsync(tickers, kept.Min(pick => pick.Night), night);
         var costs = await reads.PickerCostsAsync(tickers, kept.Min(pick => pick.Night));
         var dividends = await reads.DividendsAsync(tickers, kept.Min(pick => pick.Night));
+        var deals = await reads.StockDealsAsync();
 
         decimal? RoundTrip(string ticker, DateOnly on, decimal buy) =>
             costs.TryGetValue((ticker, on), out var percent) ? PaperAccount.RoundTripOf(buy, null, null, null, percent, true, null) : null;
@@ -298,8 +313,11 @@ public static class AccountOrderWork
             {
                 Splits = splits,
                 Dividends = TradeDividends.OnTheNewestShares(dividends.GetValueOrDefault(pick.Ticker), [.. rows!.Select(row => row.Session)], [.. rows!.Select(row => row.Splits)]),
+                Deals = OrderNews.StockDeals.Of(deals, pick.Ticker),
             }, pick.BuysFrom);
             var placed = JudgeAccounts.Placed(pick.Ticker, pick.Rank, pick.Hold, pick.Shape, pick.Typical, held, buy => RoundTrip(pick.Ticker, pick.Night, buy), JudgeAccounts.WidthsOn(pick.Night), partner ? PartnerPicks.StopMoves : null);
+
+            placed = stopped is { } closesOn ? StoppedFixedFive.Of(placed, held, closesOn) : placed;
 
             orders.Add(new PickerOrder(pick.Ticker, pick.Night, range, placed.Trade, placed.NotBought, placed.DecidedOn) { Stop = placed.Trade?.Stop ?? stop, BuysFrom = pick.BuysFrom });
         }
@@ -340,8 +358,6 @@ public sealed record PickerWalked(string Key, IReadOnlyList<StoredPick> Picks, I
     public const string Running = "picker";
 
     public const string PartnerKey = "picker partner";
-
-    public const string FixedFive = "picker fixed 5";
 
     public static string PaperKey(int number) => FormattableString.Invariant($"picker paper {number}");
 

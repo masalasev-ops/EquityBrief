@@ -87,17 +87,28 @@ public partial class ReadSurface
         var record = new JudgeVersionView(2, listed, listed, picks, new JudgeScoreboard(0, 0, null, null, 300), []);
         var view = new JudgeView(listed, "picked", "GSPC", picks, new JudgeScoreboard(0, 0, null, null, 300), JudgeScore.NotToldApart, null, [], [], [], null, 0) { Record = record };
         var link = new JudgeTradesLink("500");
-        string[] rows = [.. Blocks(WebUtility.HtmlDecode(new SinglePageApp().JudgeTradesRegion(view, link)), "<tr data-row data-row-of=\"" + SinglePageApp.OpenCounted + "\".*?</tr>")];
+        var rows = LinesOf(WebUtility.HtmlDecode(new SinglePageApp().JudgeTradesRegion(view, link)), "open");
 
         Assert.Equal(2, rows.Length);
 
         var whole = Assert.Single(rows, row => row.Contains(">WWW</a>", StringComparison.Ordinal));
         var half = Assert.Single(rows, row => row.Contains(">HHH</a>", StringComparison.Ordinal));
 
-        Assert.Contains("<td data-shares data-fact=\"shares\">10</td><td data-fact=\"cost\">$1,010.00</td><td>$10.00</td>", whole, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"dn\" data-stands-at data-fact=\"stop\">$100.00<span class=\"row-note\">trails its highest close</span></td><td class=\"up\" data-fact=\"take-profit\">half at $107.00</td>", whole, StringComparison.Ordinal);
-        Assert.Contains("<td data-shares data-fact=\"shares\">10<span class=\"row-note\" data-part-sold>5 sold, 5 left</span></td><td data-fact=\"cost\">$1,010.00</td><td>none</td>", half, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"dn\" data-stands-at data-fact=\"stop\">$104.00<span class=\"row-note\">trails its highest close</span></td><td class=\"up\">half sold on 8 Dec at $107.50</td>", half, StringComparison.Ordinal);
+        Assert.Contains("<b data-fact=\"shares\">10 shares</b> bought at $101.00", whole, StringComparison.Ordinal);
+        Assert.Contains("stop trails its highest close \u00b7 at risk if sold at its stop $10", whole, StringComparison.Ordinal);
+        Assert.Contains("data-pk-cost=\"1010.00\"", whole, StringComparison.Ordinal);
+        Assert.Contains("stop <b class=\"loss\" data-fact=\"stop\">$100.00</b>", whole, StringComparison.Ordinal);
+        Assert.Contains("take-profit half at <b class=\"gain\" data-fact=\"take-profit\">$107.00</b>", whole, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-part-sold", whole, StringComparison.Ordinal);
+
+        // Its stop risen above the $101 it paid, the bar runs from the stop, so it draws no mark for the buy and says where that was.
+        Assert.Contains("<b data-fact=\"shares\">10 shares</b> bought at $101.00", half, StringComparison.Ordinal);
+        Assert.Contains("<span data-part-sold>half sold 8 Dec at $107.50, 5 left</span>", half, StringComparison.Ordinal);
+        Assert.Contains("stop trails its highest close \u00b7 nothing at risk now: its stop has risen above the price it paid", half, StringComparison.Ordinal);
+        Assert.Contains("stop <b class=\"loss\" data-fact=\"stop\">$104.00</b>", half, StringComparison.Ordinal);
+        Assert.Contains("no take-profit price", half, StringComparison.Ordinal);
+        Assert.Contains("bought 1 Dec at a price under its stop now", half, StringComparison.Ordinal);
+        Assert.DoesNotContain("ot-buy", half, StringComparison.Ordinal);
 
         var nights = WebUtility.HtmlDecode(new SinglePageApp().JudgeTradesRegion(view, link with { ByNight = true }));
         var plans = Blocks(nights, "<article class=\"home-idea judge-card\" data-ticker=\"[A-Z]+\">.*?</article>");

@@ -10,23 +10,29 @@ namespace EquityBrief.Tests.Checks;
 
 // rules-choose-the-stocks, the read before a buy: the local model answers one fixed question about each story of a stock an order
 // could buy, and its answers reach that read alone. The reader is no deciding component and its code sits under none of the
-// deciding folders; it writes its own eight tables and the run log alone; no other component touches the seven that hold its pin,
+// deciding folders; it writes its own nine tables and the run log alone; no other component touches the seven that hold its pin,
 // the stories, the model's answers to them and the filings a company's own sale is told from; and no source under the folders an
 // account's orders are worked, priced and filled in names where a model's output is stored. What code then gave each order that
-// morning is read by the one reader of the accounts and written by the read alone, and no source under the deciding folders names it.
+// morning, and from which day code told that a stock's company is being bought out, are read by the one reader of the accounts and
+// written by the read alone, and no source under the deciding folders names either.
 // see: A pinned local model answers one fixed question about each story before a buy, and code decides the order
 public partial class RulesChooseTheStocks
 {
     internal static readonly DataStore[] OrderNewsTables =
-        [DataStore.OrderNewsPin, DataStore.OrderNewsRead, DataStore.OrderStory, DataStore.OrderStoryAnswer, DataStore.OrderNews, DataStore.OrderAgreement, DataStore.IndustryStory, DataStore.IndustryStoryAnswer];
+        [DataStore.OrderNewsPin, DataStore.OrderNewsRead, DataStore.OrderStory, DataStore.OrderStoryAnswer, DataStore.OrderNews, DataStore.OrderAgreement, DataStore.IndustryStory, DataStore.IndustryStoryAnswer, DataStore.StockDeal];
+
+    // What code answered from them, which the accounts are worked from: each order's own answer, and the days a stock's company was
+    // being bought out.
+    // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
+    internal static readonly DataStore[] AnsweredByCode = [DataStore.OrderNews, DataStore.StockDeal];
 
     internal static readonly string[] OrderNewsFolders = ["src/EquityBrief.Core/OrderNews", "src/EquityBrief.Worker/OrderNews"];
 
-    // The components beside the read that read an order's own answer.
+    // The components beside the read that read what code answered.
     internal static readonly string[] OrderAnswerReaders = [nameof(PaperReads)];
 
-    // How a source names an order's answer or the mornings the accounts are worked over.
-    internal static readonly string[] OrderAnswerWords = ["order_news", nameof(DataStore.OrderNews), nameof(HeldMornings)];
+    // How a source names an order's answer, the mornings the accounts are worked over or the days a company was being bought out.
+    internal static readonly string[] OrderAnswerWords = ["order_news", nameof(DataStore.OrderNews), nameof(HeldMornings), "stock_deal", nameof(DataStore.StockDeal)];
 
     // The folders an account's orders are worked, priced and filled in.
     internal static readonly string[] AccountFolders =
@@ -47,12 +53,12 @@ public partial class RulesChooseTheStocks
             .Select(touch => $"{name} writes {touch.Store}"),
     ];
 
-    // Every table of the read a component touches, less an order's own answer where a reader of the answers only reads it.
+    // Every table of the read a component touches, less what code answered where a reader of the answers only reads it.
     static IReadOnlyList<string> TouchesTheRead(string name, Declared access) =>
     [
         .. OrderNewsTables
             .Where(table => access.On(table) != Touch.None)
-            .Where(table => table != DataStore.OrderNews || !OrderAnswerReaders.Contains(name) || access.On(table) != Touch.Read)
+            .Where(table => !AnsweredByCode.Contains(table) || !OrderAnswerReaders.Contains(name) || access.On(table) != Touch.Read)
             .Select(table => $"{name} touches {table}"),
     ];
 
@@ -78,7 +84,7 @@ public partial class RulesChooseTheStocks
 
         Assert.True(others.Length >= 60, $"Read {others.Length} shipped components beside the reader, expected at least 60.");
         Assert.True(touching.Length == 0, $"Of the {others.Length} components beside the reader, these touch its tables: {string.Join("; ", touching)}.");
-        Assert.All(OrderAnswerReaders, reader => Assert.Equal(Touch.Read, others.Single(component => component.Name == reader).Access.On(DataStore.OrderNews)));
+        Assert.All(OrderAnswerReaders, reader => Assert.All(AnsweredByCode, table => Assert.Equal(Touch.Read, others.Single(component => component.Name == reader).Access.On(table))));
         Assert.DoesNotContain(Deciding, one => OrderAnswerReaders.Contains(one.Name));
 
         var deciding = SourcesUnderTheFolders();
@@ -114,6 +120,13 @@ public partial class RulesChooseTheStocks
         Assert.Equal(["a filler touches OrderNews"], TouchesTheRead("a filler", answer));
         Assert.Equal(["PaperReads touches OrderNews"], TouchesTheRead(nameof(PaperReads), new Declared([new StoreTouch(DataStore.OrderNews, Touch.Read | Touch.Insert)], [])));
         Assert.Equal(["PaperReads touches OrderStoryAnswer"], TouchesTheRead(nameof(PaperReads), planted));
+
+        // And the days a stock's company was being bought out the same.
+        var deal = new Declared([new StoreTouch(DataStore.StockDeal, Touch.Read)], []);
+
+        Assert.Empty(TouchesTheRead(nameof(PaperReads), deal));
+        Assert.Equal(["a filler touches StockDeal"], TouchesTheRead("a filler", deal));
+        Assert.Equal(["FamilyLister.cs names stock_deal"], NamesAnOrdersAnswer("FamilyLister.cs", "SELECT stands FROM stock_deal WHERE ticker = $ticker;"));
         Assert.Equal(["FamilyLister.cs names order_news"], NamesAnOrdersAnswer("FamilyLister.cs", "SELECT state FROM order_news WHERE ticker = $ticker;"));
         Assert.Empty(NamesAnOrdersAnswer("Clean.cs", "SELECT close FROM bar WHERE ticker = $ticker;"));
     }

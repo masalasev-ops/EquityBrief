@@ -280,7 +280,7 @@ public partial class ReadSurface
         {
             foreach (var (page, least) in new[]
             {
-                ("/screens/judge", 4), ("/screens/judge/2026-11-20", 6), ("/screens/judge-trades", 2), ("/screens/judge-trades?account=across", 3),
+                ("/screens/judge", 4), ("/screens/judge/2026-11-20", 6), ("/screens/judge-trades", 1), ("/screens/judge-trades?account=across", 3),
                 ("/screens/judge-nights", 1), ("/screens/judge-nights?account=across", 1),
             })
             {

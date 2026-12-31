@@ -183,13 +183,12 @@ public partial class ReadSurface
         Assert.Equal("<b class=\"soft\">none</b><span>its strategy sets no amount at risk</span>", Tile(holding with { ExitStop = null }));
     }
 
-    // Worked by hand: the fixed 5 picked AAA, BBB and CCC on 24 Nov and bought BBB alone at its open of the 25th. On the 25th it
+    // Worked by hand: the picker picked AAA, BBB and CCC on 24 Nov and bought BBB alone at its open of the 25th. On the 25th it
     // picked BBB again, whose open of the 27th at $101 stands inside its range of $97 to $102, and its account holds BBB still.
-    // So of its 4 picks 1 is bought, 1 waits, and 2 are not bought, 1 above its range and 1 already held. That night it marked
-    // 24, a quarter of them 6, and picked 1, so its limit of 5 decided nothing.
+    // So of its 4 picks 1 is bought, 1 waits, and 2 are not bought, 1 above its range and 1 already held.
     // see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
     [Fact]
-    public async Task ThePickersTallyCountsThePicksItsAccountAlreadyHeldAndNamesItsLimitOnlyWhereItWasReached()
+    public async Task ThePickersListsCountThePickItsAccountAlreadyHeldAmongThoseNotBoughtAndAddUpToItsPicks()
     {
         using var store = PickerRangeStore();
 
@@ -205,14 +204,15 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        var five = Assert.Single(Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge?universe=500")), "<section class=\"card\" data-card=\"judge-fixed-five\">.*?</section>"));
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades?universe=500"));
+        var unbought = Blocks(page, "<tr data-row data-row-of=\"picker-not-bought\".*?</tr>");
 
-        Assert.Contains("Bought so far: 1 of 4. Waiting within the 2-day order: 1. Not bought: 2 (1 opened above its range, 1 because the account already held the stock).", five, StringComparison.Ordinal);
-        Assert.Contains("A quarter of 24 is 6, and it picked 1.", five, StringComparison.Ordinal);
-
-        Assert.EndsWith("A quarter of 24 is 6, so its limit of 5 decided.", SinglePageApp.FixedFiveWhy(24, 5), StringComparison.Ordinal);
-        Assert.EndsWith("A quarter of 12 is 3, so the quarter decided and it picked 3.", SinglePageApp.FixedFiveWhy(12, 3), StringComparison.Ordinal);
-        Assert.EndsWith("A quarter of 12 is 3, and it picked 2.", SinglePageApp.FixedFiveWhy(12, 2), StringComparison.Ordinal);
+        Assert.Contains("BBB", Assert.Single(LinesOf(page, "open")), StringComparison.Ordinal);
+        Assert.Contains("CCC", Assert.Single(Blocks(page, "<tr data-row data-row-of=\"picker-waiting\".*?</tr>")), StringComparison.Ordinal);
+        Assert.Equal(2, unbought.Count);
+        Assert.Contains("opened above $101.00 and did not dip back to it in time", Assert.Single(unbought, row => row.Contains(">AAA<", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.Contains("in your account: it holds this stock already.", Assert.Single(unbought, row => row.Contains(">BBB<", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.Contains("data-not-bought=\"2\"", page, StringComparison.Ordinal);
     }
 
     // Every reason an account takes none of a pick, once each and one of them twice, with a reason the tally holds no words for:
@@ -371,7 +371,7 @@ public partial class ReadSurface
         var trades = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades")), "<section class=\"card\" data-list=\"closed\">.*?</section>").Single();
         var judge = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge"));
 
-        Assert.Contains("<td class=\"up\">+$3.00</td>", trades, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"gain\">+$3.00</span> for each $1 risked", trades, StringComparison.Ordinal);
         Assert.Contains("<div class=\"tile\" data-tile=\"made\"><b>+$3.00</b> made per $1 risked</div>", judge, StringComparison.Ordinal);
         Assert.DoesNotMatch("(?<![+-])\\$3\\.00(?:</b>)? made per \\$1 risked", judge);
     }

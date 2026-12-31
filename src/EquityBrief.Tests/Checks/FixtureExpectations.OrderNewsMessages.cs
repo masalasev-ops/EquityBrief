@@ -172,7 +172,7 @@ public partial class FixtureExpectations
         static string[] Named(IEnumerable<string> said) =>
             [.. said.Where(line => line.StartsWith("- ", StringComparison.Ordinal)).SelectMany(line => line.StartsWith("- News not read: ", StringComparison.Ordinal) ? line["- News not read: ".Length..].Split(", ") : [line[2..line.IndexOf(',', StringComparison.Ordinal)]]).Order(StringComparer.Ordinal)];
 
-        string[] Drawn(string list) => [.. pages.Values.SelectMany(page => OrdersIn(TabOf(page, "rules"), list)).Select(row => row.Ticker).Order(StringComparer.Ordinal)];
+        string[] Drawn(string list) => [.. pages.Values.SelectMany(page => new[] { "rules", "picker", "partner" }.SelectMany(tab => OrdersIn(TabOf(page, tab), list))).Select(row => row.Ticker).Order(StringComparer.Ordinal)];
 
         Assert.Equal(Drawn(SinglePageApp.HeldList), Named(lines[..again]));
         Assert.Equal(Drawn(SinglePageApp.AgainList), Named(lines[again..]));

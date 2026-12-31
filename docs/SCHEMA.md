@@ -121,6 +121,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `order_story_answer` | OrderNewsReader | none | none |
 | `order_news` | OrderNewsReader | none | none |
 | `order_agreement` | OrderNewsReader | none | none |
+| `stock_deal` | OrderNewsReader | none | none |
 | `industry_story` | OrderNewsReader | none | none |
 | `industry_story_answer` | OrderNewsReader | none | none |
 | `promotion_press` | ReadApi | none | none |
@@ -1555,7 +1556,7 @@ Grain: one row per sums run, index, family, half and pick the half lists, from 2
 |---|---|---|
 | `run_id` | TEXT | the sums run that listed it |
 | `index_code` | TEXT | `GSPC`, `MID` or `SML` |
-| `family` | TEXT | the rule's family, or from 25.8 the AI stock picker's account: `picker` for its running version's, `picker paper` and its number for a paper version's, `picker partner` for the trained partner's, `picker earlier` and its prompt for an earlier prompt version's, its prompt from 25.11 and its number before, and `picker fixed 5`; or from 25.9 a change the monthly run passed, `change` with its family, its run and its proposal, and today's rule beside it, the same with `today` after it |
+| `family` | TEXT | the rule's family, or from 25.8 the AI stock picker's account: `picker` for its running version's, `picker paper` and its number for a paper version's, `picker partner` for the trained partner's, `picker earlier` and its prompt for an earlier prompt version's, its prompt from 25.11 and its number before, and `picker fixed 5` on the lines of its account written before it was stopped; or from 25.9 a change the monthly run passed, `change` with its family, its run and its proposal, and today's rule beside it, the same with `today` after it |
 | `half` | TEXT | `long` or `recent`, and from 25.8 `live` for a picker account's picks; a change and today's rule beside it `recent`, over the per-rule test's test years |
 | `ordinal` | INTEGER | its place in the half's list, from 0, as its walk lists the picks |
 | `ticker` | TEXT | the stock |
@@ -1986,11 +1987,11 @@ Grain: one row per pick of a night, up to five, from 24.4, and from 24.24 up to 
 | `target` | TEXT | the take-profit worked from the last close, a price |
 | `give_up_distance` | TEXT | how far the give-up price keeps behind the highest close, a price, null for the whole at the target |
 | `fields` | TEXT | from migration 156 the keys of the three to five facts of its sheet it named as deciding it, comma-separated in the order named, null on a pick made before the judge named its facts |
-| `in_quarter` | INTEGER | from migration 160 1 where the pick is in the best quarter of the marked its version takes, 0 where "a fixed 5" alone takes it; 1 on every pick before 24.24 |
+| `in_quarter` | INTEGER | from migration 160 1 where the pick is in the best quarter of the marked its version takes, 0 where it is one of the first 5 past that quarter, which "a fixed 5" alone took until its account was stopped and no account takes since; 1 on every pick before 24.24 |
 
 Primary key: `run_id`, `rank`, from migration 160; `session_date`, `rank` before it.
 
-**The AI stock picker's pin, runs, questions and picks, each written by the judge picker alone** (see: The AI stock picker picks straight after the night under the local model's lock, its picks stored before the next open or shown as missed). From migration 154 the picker the night starts after its last step reads the night's `judge_fact` rows under the field list's version, starts only under a passed `judge_naming` test of that version, and asks the local model under its lock and under the newest `judge_pin`, its first written from the newest `reading_pin`. A run's pin where it is the first, its questions, its picks and its row are one write under the drain's lock; a night not stored before the next open is written as `missed` with no pick, and a night holding a run `picked`, `none` or `missed` is never run again. From migration 156 a pick naming no fact of its sheet, or one its sheet lacks, is refused and named on its run's `detail` and stores no row, and a pin under an earlier prompt version the code names is followed by a pin of its own under the new version (see: Each of the picker's picks names the three to five facts that decided it, and a pick naming none or one its sheet lacks is refused). From migration 160, which rebuilds `judge_fact`, `judge_run` and `judge_pick` with their rows copied across first, the picker runs once for each index: each index's run is its own row and its own write, its round two ranking every pick "a fixed 5" takes with the best quarter its version takes marked, and a night holding a run `picked`, `none` or `missed` on an index, or one across the three indices before 24.24, is never run again there (see: The AI stock picker picks within each index, the best quarter of the stocks it marks and at most 5). Nothing updates or deletes a row, and no rule reads any of the four tables.
+**The AI stock picker's pin, runs, questions and picks, each written by the judge picker alone** (see: The AI stock picker picks straight after the night under the local model's lock, its picks stored before the next open or shown as missed). From migration 154 the picker the night starts after its last step reads the night's `judge_fact` rows under the field list's version, starts only under a passed `judge_naming` test of that version, and asks the local model under its lock and under the newest `judge_pin`, its first written from the newest `reading_pin`. A run's pin where it is the first, its questions, its picks and its row are one write under the drain's lock; a night not stored before the next open is written as `missed` with no pick, and a night holding a run `picked`, `none` or `missed` is never run again. From migration 156 a pick naming no fact of its sheet, or one its sheet lacks, is refused and named on its run's `detail` and stores no row, and a pin under an earlier prompt version the code names is followed by a pin of its own under the new version (see: Each of the picker's picks names the three to five facts that decided it, and a pick naming none or one its sheet lacks is refused). From migration 160, which rebuilds `judge_fact`, `judge_run` and `judge_pick` with their rows copied across first, the picker runs once for each index: each index's run is its own row and its own write, its round two ranking up to 5 picks with the best quarter its version takes marked, and a night holding a run `picked`, `none` or `missed` on an index, or one across the three indices before 24.24, is never run again there (see: The AI stock picker picks within each index, the best quarter of the stocks it marks and at most 5). Nothing updates or deletes a row, and no rule reads any of the four tables.
 
 ### calendar
 Grain: one row per ticker, event date and kind.
@@ -3709,7 +3710,7 @@ Grain: one row per day, time of the read, index, account, stock, night it was pi
 | `family` | TEXT | the strategy, null for the AI stock picker's and its trained partner's |
 | `last_day` | TEXT | the last trading day the order may buy on |
 | `price` | TEXT | its buy price, the most a book's order pays, null where it buys at the next open |
-| `stops` | INTEGER | 1 where a reason found keeps the order from buying, 0 for the picker's and its partner's |
+| `stops` | INTEGER | 1 where a reason found keeps the order from buying, 0 for an order of the picker's or of an account it is compared with, which a buyout alone stops, and 1 there too on a day one does |
 | `binds` | INTEGER | 1 for the read before the open, whose answer the account follows on each order it stops; 0 for a check's, one by hand and one of the trial |
 | `state` | TEXT | `clear`, `held` where a reason stops it, or `shown` where one was found on an order it does not stop |
 | `reasons` | TEXT | every reason that applies, `your-word` from 27.3i where the operator held it that day, `not-read`, `bought-out` from 27.2d where its company has agreed to be bought out and the deal stands, `bad-news`, `not-settled` where a story waits for its shares' next whole session or its filing, `bad-industry-news` from 27.3j where news of its industry holds it, and `results`, joined by commas, empty where none does |
@@ -3741,7 +3742,27 @@ Grain: one row per stock and 8-K read for whether its company has agreed to be b
 
 Primary key: `ticker`, `accession`.
 
-**Each report a company's own sale can be told from, inserted by the order news reader alone and never updated or deleted, the table's triggers refusing both** (see: A company that has agreed to be bought out is bought by no order while the deal stands). It holds every 8-K of the three years before the day that reports an agreement, one ended or a change of control, by its items 1.01, 1.02 and 5.01, and every 8-K of the days the stock's news is read whatever it reports. A report is fetched once and kept, and each morning code reads the kept words again by the rule as it stands, so no verdict is stored here. It stands apart from `order_story`, which holds what the model is asked about, since no model reads a report for this. Read by the order news reader alone.
+**Each report a company's own sale can be told from, inserted by the order news reader alone and never updated or deleted, the table's triggers refusing both** (see: A company that has agreed to be bought out is bought by no order while the deal stands). It holds every 8-K of the three years before the day that reports an agreement, one ended or a change of control, by its items 1.01, 1.02 and 5.01, and every 8-K of the days the stock's news is read whatever it reports. A report is fetched once and kept, and each morning code reads the kept words again by the rule as it stands, so no verdict is stored here. It stands apart from `order_story`, which holds what the model is asked about, since no model reads a report for this. Every member of the three indexes has its reports kept here and not only a stock with an order, since the accounts the AI stock picker is compared with may buy any member (see: A buyout stops the AI stock picker's buys and those of every account it is compared with). Read by the order news reader alone.
+
+### stock_deal
+Grain: one row per stock and day on which a read before a buy found its company newly being bought out or no longer so, from migration 231.
+
+| Column | Type | Notes |
+|---|---|---|
+| `ticker` | TEXT | the stock |
+| `from_day` | TEXT | the trading day the read was for, from whose open the row holds |
+| `stands` | INTEGER | 1 where the company is being bought out from that day, 0 where it is no longer |
+| `accession` | TEXT | the filing that told of the deal, null where it no longer stands |
+| `published_at` | TEXT | UTC instant the SEC accepted that filing, null where it no longer stands |
+| `title` | TEXT | that filing's title, null where it no longer stands |
+| `link` | TEXT | its index page at the SEC, null where it no longer stands |
+| `sentence` | TEXT | its sentence that says so, as it was filed, null where it no longer stands |
+| `read_at` | TEXT | UTC instant it was read |
+| `run_id` | TEXT | the run that read it |
+
+Primary key: `ticker`, `from_day`, `run_id`.
+
+**The days each stock's company began being bought out and stopped being so, inserted by the order news reader alone and never updated or deleted, the table's triggers refusing both** (see: A buyout stops the AI stock picker's buys and those of every account it is compared with). A row is written only where a read finds something other than the newest row of its stock holds, so what stands on a day is the newest row from that day or before it, and a stock with no row has had no deal found. A row is never dated before the day it was read for, so nothing bought before the check was live is unmade by it. A read that could not reach a company's reports writes nothing and leaves what stood standing. Paper reads hands the rows to every account of the AI stock picker's and to every account it is compared with, which is how a page, the night's order changes and the verdict sums each leave such a stock unbought on the same days. No account of the 18 strategies reads it: theirs are held by `order_news`.
 
 ### industry_story
 Grain: one row per story of the market's that is tagged with a stock an order could buy or with one of the four largest companies of its industry, from 27.3j of the stories since the last close and from 27.3k of those since half past eight in New York on the trading day before (see: The industry's news is read from the previous morning's check on, and an event the stock has settled from holds nothing).

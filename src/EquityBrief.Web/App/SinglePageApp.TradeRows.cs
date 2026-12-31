@@ -19,9 +19,18 @@ public sealed partial class SinglePageApp
 
     public const string RowOfThePickers = "Its row in the AI stock picker's trades";
 
+    public const string RowOnShared = "The shared account's page";
+
+    // One of the shared account's opens that account's page on its index, whose lists carry no key of a trade.
     public static (string Words, string Href) TradeRow(OrderStatus state)
     {
         var universe = (Universes.ByCode(state.Index) ?? Universes.Large).Word;
+
+        if (SharedPaper.Holds(state.Who))
+        {
+            return (RowOnShared, SharedRoute + "?" + Universes.Query + "=" + universe);
+        }
+
         var (words, route) = state.Family is not { } family ? (RowOfThePickers, PickerTradesRoute + "?" + Universes.Query + "=" + universe)
             : state.Kind == OrderStatus.Sold ? (RowOnClosed, Marks.MarkRenderer.ClosedAt(universe))
             : state.BoughtOn is not null ? (RowOnAccounts, new Marks.PaperLink(universe).Href)
@@ -33,15 +42,20 @@ public sealed partial class SinglePageApp
     // The page of the night that picked a trade: its index's Plans that night, or for one of the AI stock picker's its own night
     // among the nights of the account that holds it.
     // see: A link to a night opens that night, and one of the picker's opens on the account whose list holds it
-    public static string PickedNight(OrderStatus state)
-    {
-        var universe = (Universes.ByCode(state.Index) ?? Universes.Large).Word;
-        var night = state.Listed.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-
-        return state.Family is null
-            ? PickerNightsRoute + "?" + Universes.Query + "=" + universe + "&" + JudgeTradesLink.NightKey + "=" + night + "&" + TradeKey + "=" + Uri.EscapeDataString(StateKey(state.Who, state.Ticker, state.Listed))
+    public static string PickedNight(OrderStatus state) =>
+        state.Family is null
+            ? PickersNight((Universes.ByCode(state.Index) ?? Universes.Large).Word, state.Who, state.Ticker, state.Listed)
             : PlansOfNight(state.Index, state.Listed);
-    }
+
+    // A trade of an account on the AI stock picker's page at its own row among that account's trades, and the night that account
+    // picked it.
+    // see: A trade's link opens the page of the account that holds it, at that trade
+    static string PickersTrade(string universe, string who, string ticker, DateOnly listed) =>
+        PickerTradesRoute + "?" + Universes.Query + "=" + universe + "&" + TradeKey + "=" + Uri.EscapeDataString(StateKey(who, ticker, listed));
+
+    static string PickersNight(string universe, string who, string ticker, DateOnly listed) =>
+        PickerNightsRoute + "?" + Universes.Query + "=" + universe + "&" + JudgeTradesLink.NightKey + "=" + listed.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+            + "&" + TradeKey + "=" + Uri.EscapeDataString(StateKey(who, ticker, listed));
 
     // An index's Plans as a night left them.
     public static string PlansOfNight(string index, DateOnly night) =>

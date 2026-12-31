@@ -25,6 +25,12 @@ public partial class FixtureExpectations
             "Past cases most like this one: of the 48 most like it under a 2-week plan taking profit at 2 times the risk, 24 (50%) reached the take-profit before the stop; on average $0.50 made or lost per $1 risked.",
             PickerCases.Line(expected, PickerCases.PlanWords(PickerCases.Hold, PickerCases.Shape)));
 
+        // Under a plan selling half and trailing the rest, a case sold at its risen stop is among those counted, and the line says so.
+        Assert.Equal(
+            $"Past cases most like this one: of the 48 most like it under a 2-week plan taking half at 2 times the risk and the rest on a rising give-up price, 24 (50%) {Reviewer.ReachedOrTrailed}; on average $0.50 made or lost per $1 risked.",
+            PickerCases.Line(expected, PickerCases.PlanWords(PickerCases.Hold, JudgeMenu.HalfThenGiveUp)));
+        Assert.EndsWith(" or were sold at a stop that had risen", Reviewer.ReachedOrTrailed, StringComparison.Ordinal);
+
         // The candidate's own stock is left out of its cases.
         Assert.Equal(new Expectation(47, 23, 22.0 / 47), pool.Expect("C0", [0], WalkOf));
 

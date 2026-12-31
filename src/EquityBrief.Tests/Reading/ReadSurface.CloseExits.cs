@@ -7,18 +7,17 @@ using Xunit;
 namespace EquityBrief.Tests.Reading;
 
 // Every exit sells at the next open after a close past it and every page
-// says so; the same buy held by several accounts is one card naming each, every picker account named by its version; and the
-// sweep holds every stop and take-profit a page states of a trade to the exits its account's walk sells it by.
+// says so; the same buy held by several accounts is a card under each one's own tab, every picker account named by its version; and
+// the sweep holds every stop and take-profit a page states of a trade to the exits its account's walk sells it by.
 public partial class ReadSurface
 {
     static readonly DateOnly ExitsNight = new(2026, 11, 26);
 
-    // A rule and the running picker on the S&P 500 buying MO alike on 27 Nov: one card, headed by both, the picker's state, shares
-    // and money in a line of its own, and its fixed 5's the same buy in none.
-    // see: The same buy held by several accounts is one card naming each, and every picker account is named by its version
-    // see: A stock's page draws the rules' trades and the AI stock picker's running version alone
+    // A rule and the running picker on the S&P 500 buying MO alike on 27 Nov, and the picker's stopped fixed 5 holding the same buy:
+    // two tabs, the strategy's first, each with that account's own card and its shares and money, and the fixed 5 in neither.
+    // see: A stock's page gives each account that holds it or waits for it or has sold it a tab of its own
     [Fact]
-    public void TheSameBuyTwoAccountsHoldIsOneCardNamingBoth()
+    public void TheSameBuyTwoAccountsHoldIsACardUnderTheTabOfEach()
     {
         const string Running = "the AI stock picker on the S&P 500";
         var rule = SetupNames.WhoOf("breakout", "S&P 500");
@@ -27,23 +26,23 @@ public partial class ReadSurface
         var names = new PickerAccountNames(new Dictionary<string, int>(StringComparer.Ordinal) { ["p1"] = 1, ["p2"] = 2 }, "p2", "The AI stock picker, version 2, running since 23 Nov");
 
         var plans = StockPlans.Of("MO", new OrderStatusBook(ExitsNight, true, [Held(Running), Held(rule, "breakout"), Held(OrderChanges.FixedFiveWho("p2", "S&P 500"))]), 76m, [], null, null, _ => null, "500", who => StockPlans.AccountName(who, "S&P 500", names));
-        var card = Assert.Single(plans.Live);
 
-        Assert.Equal("New high, and The AI stock picker, version 2, running since 23 Nov: the same trade", card.Rule);
-        var other = Assert.Single(card.Also);
-        Assert.Equal("The AI stock picker, version 2, running since 23 Nov", other.Account);
-        Assert.Equal(OrderStatuses.Key(Running, "MO", ExitsNight), other.StatusKey);
-        Assert.Equal(OrderStatus.Bought, other.Kind);
+        Assert.Equal([("New high", false), (EquityBrief.Core.Judge.PickerNames.Running, false)], plans.Accounts.Select(account => (account.Name, account.Compared)));
+        Assert.Equal(["New high", "The AI stock picker, version 2, running since 23 Nov"], plans.Live.Select(plan => plan.Rule));
+        Assert.Equal(plans.Accounts[0].Key, plans.Open);
 
         var drawn = new EquityBrief.Web.Marks.MarkRenderer().StockPlans(plans);
+        var second = drawn[drawn.IndexOf($"<div class=\"sk-acct\" data-acct=\"{plans.Accounts[1].Key}\" hidden>", StringComparison.Ordinal)..];
+        var first = drawn[..^second.Length];
 
-        Assert.Contains($"data-state=\"bought\" data-key=\"{System.Net.WebUtility.HtmlEncode(OrderStatuses.Key(Running, "MO", ExitsNight))}\">The AI stock picker, version 2, running since 23 Nov: <span data-fact=\"money\">133 shares, $9,968, risking $499, before trading costs</span> · <a href=\"{System.Net.WebUtility.HtmlEncode(SinglePageApp.TradeRow(Held(Running)).Href)}\" data-its-row>{SinglePageApp.RowOfThePickers}</a></p>", drawn, StringComparison.Ordinal);
+        Assert.Contains($"data-key=\"{System.Net.WebUtility.HtmlEncode(OrderStatuses.Key(rule, "MO", ExitsNight))}\"", first, StringComparison.Ordinal);
+        Assert.DoesNotContain(System.Net.WebUtility.HtmlEncode(OrderStatuses.Key(Running, "MO", ExitsNight)), first, StringComparison.Ordinal);
+        Assert.Contains($"data-key=\"{System.Net.WebUtility.HtmlEncode(OrderStatuses.Key(Running, "MO", ExitsNight))}\"", second, StringComparison.Ordinal);
+
+        Assert.Contains("<span data-fact=\"money\">133 shares, $9,968, risking $499, before trading costs</span>", second, StringComparison.Ordinal);
+        Assert.Contains($"<a href=\"{System.Net.WebUtility.HtmlEncode(SinglePageApp.TradeRow(Held(Running)).Href)}\" data-its-row>{SinglePageApp.RowOfThePickers}</a></p>", second, StringComparison.Ordinal);
         Assert.DoesNotContain("fixed-5", drawn, StringComparison.Ordinal);
-
-        // A different number of shares is a different buy, each on its own card.
-        var apart = StockPlans.Of("MO", new OrderStatusBook(ExitsNight, true, [Held(Running), Held(rule, "breakout") with { Shares = 120 }]), 76m, [], null, null, _ => null, "500");
-
-        Assert.Equal(2, apart.Live.Count);
+        Assert.DoesNotContain("same trade", drawn, StringComparison.Ordinal);
     }
 
     // Each picker account by its one name: the running version by its number and since when, never marked paper only; the fixed 5

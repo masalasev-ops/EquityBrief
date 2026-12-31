@@ -17,10 +17,23 @@ namespace EquityBrief.Tests.Checks;
 // see: A shared account's short cash goes to the stock that rose most over six months first
 public partial class FixtureExpectations
 {
-    // A reader that answers with the opens and the closes it was given, each close for a stock and from a day it is asked for, and nothing
-    // else is asked of it.
+    // A reader that answers with the opens and the closes it was given, each close for a stock and from a day it is asked for, and the
+    // stored rows and plans, and nothing else is asked of it.
     class SharedReads : DispatchProxy
     {
+        internal IReadOnlyList<PaperRow> Rows = [];
+
+        internal IReadOnlyList<PlannedTradeRow> Plans = [];
+
+        internal static IPaperReads Keeping(IReadOnlyList<PaperRow> rows, IReadOnlyList<PlannedTradeRow> plans)
+        {
+            var reads = Of();
+
+            (((SharedReads)(object)reads).Rows, ((SharedReads)(object)reads).Plans) = (rows, plans);
+
+            return reads;
+        }
+
         internal IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal> Opens = new Dictionary<(string, DateOnly), decimal>();
 
         internal IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal> Closes = new Dictionary<(string, DateOnly), decimal>();
@@ -47,6 +60,8 @@ public partial class FixtureExpectations
             method?.Name switch
             {
                 nameof(IPaperReads.OpensAsync) => Task.FromResult(Opens),
+                nameof(IPaperReads.PaperRowsAsync) => Task.FromResult(Rows),
+                nameof(IPaperReads.PlannedTradesAsync) => Task.FromResult(Plans),
                 nameof(IPaperReads.ClosesAsync) => Task.FromResult<IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal>>(
                     Closes.Where(one => ((IReadOnlyList<string>)given![0]!).Contains(one.Key.Ticker) && one.Key.Session >= (DateOnly)given[1]!).ToDictionary(one => one.Key, one => one.Value)),
                 _ => throw new NotSupportedException(method?.Name),

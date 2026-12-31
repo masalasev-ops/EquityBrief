@@ -517,6 +517,17 @@ public static partial class SiteSweep
             assertions += away.Length;
         }
 
+        // see: A trade's link opens the page of the account that holds it, at that trade
+        var (unopened, tradesOpened) = await TradesOpenedAsync(order, drawn, mainPages is null, AskedAsync);
+
+        Found(unopened);
+        assertions += tradesOpened;
+
+        var (elsewhere, plansOpened) = await PlansOpenedAsync(order, drawn, mainPages is null, AskedAsync);
+
+        Found(elsewhere);
+        assertions += plansOpened;
+
         // Every record box held to its strategy's own page, once every page is drawn, so no order they are drawn in hides one.
         // see: A card draws its rule's record through the one piece its rule's page reads
         foreach (var page in order.Where(page => page.Status == 200 && DrawsRecord(page.Html)))
@@ -770,6 +781,17 @@ public static partial class SiteSweep
             made += SharedAssertions;
         }
 
+        // see: The AI stock picker's trades page opens on what its account made, and every figure beneath adds up to it
+        if (IsPickerTradesPage(page.Html))
+        {
+            foreach (var row in PickerAdds(page.Html).Concat(PickerAcross(page, drawn)))
+            {
+                Say(SiteSweepResult.Money, row);
+            }
+
+            made += PickerAssertions;
+        }
+
         if (IsRulePage(page.Html) && Universes.Offered.FirstOrDefault(one => one.Name == page.Index) is { } ruled)
         {
             foreach (var (kind, words) in SumsFaults(page.Html, sums is null ? null : await sums(ruled.Code)))
@@ -856,7 +878,9 @@ public static partial class SiteSweep
 
             if (recorded.Count > 0)
             {
-                foreach (var line in PlansDrawn(charted, page.Html, new OrderStatusBook(recorded[0].Day, recorded.All(one => one.Recorded), [.. recorded.SelectMany(one => one.States)])))
+                var kept = new OrderStatusBook(recorded[0].Day, recorded.All(one => one.Recorded), [.. recorded.SelectMany(one => one.States)]) { Shared = [.. recorded.SelectMany(one => one.Shared)] };
+
+                foreach (var line in PlansDrawn(charted, page.Html, kept))
                 {
                     Say(SiteSweepResult.States, line);
                 }
@@ -882,20 +906,23 @@ public static partial class SiteSweep
                     }
                 }
 
-                book = new OrderStatusBook(book.Day, books.All(one => one.Recorded), [.. books.SelectMany(one => one.States)]);
+                book = new OrderStatusBook(book.Day, books.All(one => one.Recorded), [.. books.SelectMany(one => one.States)]) { Shared = [.. books.SelectMany(one => one.Shared)] };
             }
 
-            foreach (var line in PicksProof.States(index.Code, [(NameOf(page.Address), page.Html)], book))
+            // What is coming up and what changed draw no order of the shared account's, so each is held to every other account's.
+            var every = book.WithTheShared();
+
+            foreach (var line in PicksProof.States(index.Code, [(NameOf(page.Address), page.Html)], every))
             {
                 Say(SiteSweepResult.States, line.Words);
             }
 
-            foreach (var unsized in Unsized(page.Html, book))
+            foreach (var unsized in Unsized(page.Html, every))
             {
                 Say(SiteSweepResult.Money, unsized);
             }
 
-            foreach (var exit in ComingHeld(page.Html, book).Concat(Exits(page.Html, book)).Concat(HalvesUnsaid(page.Html, book)).Concat(SellingNotHeld(page.Html, book)).Concat(TradeFacts(page.Html, book)).Concat(ChangesDrawn(page.Html, book)))
+            foreach (var exit in ComingHeld(page.Html, book).Concat(Exits(page.Html, every)).Concat(HalvesUnsaid(page.Html, every)).Concat(SellingNotHeld(page.Html, every)).Concat(TradeFacts(page.Html, every)).Concat(ChangesDrawn(page.Html, book)))
             {
                 Say(SiteSweepResult.States, exit);
             }

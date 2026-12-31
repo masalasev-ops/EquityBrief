@@ -60,6 +60,9 @@ public sealed record JudgeHeld(DateOnly Bought, decimal Paid, decimal? Stop, dec
     // close, which the trades tab draws.
     public decimal? Now { get; init; }
 
+    // The session of that close, which stands behind the account's own where its stock has left the index.
+    public DateOnly? NowOn { get; init; }
+
     public int? Days { get; init; }
 
     // How its walk ended, as the walk names it, none while it is open.
@@ -111,7 +114,7 @@ public sealed record JudgeHeld(DateOnly Bought, decimal Paid, decimal? Stop, dec
 // the order the versions first ran, its first and last nights, its picks' cards, its own account's scoreboard and its line.
 public sealed record JudgeVersionView(int Number, DateOnly First, DateOnly Last, IReadOnlyList<JudgeCardView> Picks, JudgeScoreboard Score, IReadOnlyList<(DateOnly Session, decimal Value)> Values)
 {
-    // From 24.24 the variant of its version it is, "a fixed 5", none where it is a version's own account.
+    // Statistics only's account by its own name, none where it is a version's own account.
     public string? Variant { get; init; }
 
     // Whether it is the early account that picked from every index's stocks at once, which is drawn by its name and by no number.
@@ -260,19 +263,20 @@ public sealed record JudgeView(
 
     public JudgeVersionView? PicksFrom { get; init; }
 
-    // From 24.24 the index the page is worked for, the count of that index's stocks the newest night marked worth buying,
-    // none before the picker picked within each index, and the record's variant "a fixed 5" in an account of its own.
+    // The index the page is worked for, and the count of that index's stocks the newest night marked worth buying, none before the
+    // picker picked within each index.
     public string Index { get; init; } = "GSPC";
 
     public int? Marked { get; init; }
-
-    public JudgeVersionView? FixedFive { get; init; }
 
     // The three indices' tiles in the selector's order, or the chosen index's alone where the page draws no tiles.
     public IReadOnlyList<JudgeTile> Tiles { get; init; } = [];
 
     // The trained partner's account on the index, its top 5 a night, none before its first night.
     public JudgeVersionView? Partner { get; init; }
+
+    // The picker's and Statistics only's accounts on each index, which the trades page sets side by side; none where it is not asked for.
+    public IReadOnlyList<SinglePageApp.PickerBeside> Beside { get; init; } = [];
 
     // The earlier version that picked across the three indices before it picked within each, in its own account, and whether
     // a trade of it is still to be bought or sold.
@@ -304,8 +308,8 @@ public sealed record JudgeView(
     // The index's own tile as the record stands, which the scoreboard and the four accounts read whatever night is drawn.
     public JudgeTile? RecordTile { get; init; }
 
-    // From 24.49 the record's own account over every night it picked, each card saying what the account did with it, which
-    // the trades tab draws beside the earlier versions, the fixed 5 and the version across the three indices; and how many
+    // The record's own account over every night it picked, each card saying what the account did with it, which
+    // the trades tab draws beside the earlier versions and the version across the three indices; and how many
     // stocks each night's run marked worth buying, by the index it ran within, none for a run across the three.
     public JudgeVersionView? Record { get; init; }
 
@@ -398,9 +402,6 @@ public sealed partial class SinglePageApp
     public const string JudgeLede =
         "Each night, straight after the night run finishes, your local model reads a short set of facts about every stock of each index in turn, with names, tickers and dates removed and each figure placed among that index's stocks. It marks every stock it rates worth buying and picks the best quarter of them, at most 5 in each index. It chooses how long to hold and how to sell from a fixed menu; code sets every price. Its picks are never the rules' buys. They trade only in each index's own account, so we can see whether it beats that index's rules and random picks from that index.";
 
-    // From 24.24 what the record's variant is.
-    public const string FixedFiveLine = "A fixed 5 takes the first 5 its version ranked each night, where the version takes the best quarter of the stocks it marked. It asks the model nothing of its own, and its picks trade in an account of their own, kept apart from the record.";
-
     // A pick its account had no cash for.
     public const string NoCashLine = Core.Judge.PickerAccounts.NoCash;
 
@@ -482,12 +483,6 @@ public sealed partial class SinglePageApp
         region.Append("<div class=\"judge-beside\">" + Cards.Computed("Scoreboard", ((view.RecordTile ?? view.Own) is { Started: false } ? EmptyRecord(view) : Scoreboard(view, tiles: EmptyRecord(view) is null)) + AcrossRecord(view), title: "How its live record stands", region: "judge-score")
             + Cards.Computed("Where the AI looked", LookedSummary(view) + Looked(view), title: "How its picks compare with the rules', since it started", region: "judge-looked") + "</div>");
         region.Append(Cards.Computed("Four accounts", (EmptyRecord(view) ?? $"<p data-summary>The picker's account beside the rules', random picks' and the index's, each from {(view.RecordNumber is { } number ? $"version {number}'s" : "the picker's")} first night.</p>" + JudgeChart(view.Lines, view.Band, "The four accounts' returns since the picker started")) + ApartCharts(view), title: "Four accounts, same money, same costs", lede: Escaped(JudgeReplayedLine), region: "judge-chart"));
-
-        if (view.FixedFive is { } five)
-        {
-            // From the operator's correction of 2026-11-24, item 7, the variant named once, in its heading.
-            region.Append(Cards.Computed("A variant of the version above", FixedFiveBody(view, five, chosen), title: VersionWords(five) + ": its own account, apart from the record", region: "judge-fixed-five"));
-        }
 
         foreach (var earlier in view.Earlier)
         {
@@ -632,6 +627,7 @@ public sealed partial class SinglePageApp
     [
         (JudgeAccounts.OpenedAbove, "opened above its range"),
         (JudgeAccounts.OpenedBelow, "opened below its range"),
+        (Core.Judge.PickerNotBought.BuyoutWhy, "because its company was being bought out"),
         (Core.Paper.OrderGates.OpenedUnder, "opened at or under its stop"),
         (Core.Paper.OrderGates.TooClose, "with its stop too close to its buy price"),
         (Core.Paper.OrderGates.BoughtTooClose, "with its stop too close to the price it would have paid"),
@@ -667,60 +663,6 @@ public sealed partial class SinglePageApp
             ? $"<div class=\"judge-apart\" data-apart=\"across\"><p class=\"judge-apart-h\"><b>{Escaped(AcrossName)}, apart from the record.</b> Its own account, the same money, sizing and costs, never added to the four above.</p>"
                 + JudgeChart([new JudgeLineView(AcrossName + ", its own account", across.Values)], [], AcrossName + ", its own account", AccountLineWaits) + "</div>"
             : string.Empty);
-
-    // From the operator's order of 2026-11-24, item 11, the fixed 5 on the night shown beside its version: where it took the
-    // same stocks, one line saying so with why its limit or the quarter decided, its account's figure and the stocks as chips;
-    // where they differ, the shared stocks as chips and only the picks that differ as cards. Then what its account did with
-    // its picks, its own chart, and the cards of its picks on the other nights.
-    // see: The AI stock picker's page draws a variant's picks as cards only where they differ from its version's that night
-    static string FixedFiveBody(JudgeView view, JudgeVersionView five, UniverseChoice chosen)
-    {
-        var html = new StringBuilder($"<p class=\"judge-version\" data-version=\"fixed-five\" data-summary>{Escaped(FixedFiveLine)}</p>");
-        JudgeCardView[] its = [.. five.Picks.Where(pick => pick.Night == view.Shown)];
-        var versions = view.Picks.Select(pick => pick.Ticker).ToHashSet(StringComparer.Ordinal);
-        JudgeCardView[] shared = [.. its.Where(pick => versions.Contains(pick.Ticker))];
-        JudgeCardView[] differ = [.. its.Where(pick => !versions.Contains(pick.Ticker))];
-
-        if (its.Length > 0)
-        {
-            html.Append(CultureInfo.InvariantCulture, $"<p class=\"judge-same\" data-same=\"{(differ.Length == 0 && shared.Length == view.Picks.Count ? "all" : shared.Length.ToString(CultureInfo.InvariantCulture))}\"><b>{Escaped(SameWords(shared.Length, differ.Length, view.Past))}</b> {Escaped(FixedFiveWhy(view.Marked, view.Picks.Count))}{(its.All(pick => pick.Range is not null) ? " Each buys within its range." : string.Empty)} {OwnAccountWords(five, new JudgeTradesLink(chosen.Word, "fixed-five").Href())}</p>");
-            // From 24.49 the night's picks as chips, each it does not share with its version marked, their cards on the trades tab.
-            html.Append("<p class=\"judge-chips\">" + string.Concat(its.Select(pick => $"<span class=\"judge-chip{(versions.Contains(pick.Ticker) ? string.Empty : " differ")}\" data-ticker=\"{Escaped(pick.Ticker)}\">{Escaped(pick.Ticker)}</span>")) + "</p>");
-        }
-
-        // From the operator's correction of 2026-11-24, item 7, the tally once, under the chips, and the sentence repeating the
-        // variant's name and the tally gone; its closed trades said where any have closed. From 24.49 its chart and every
-        // night's cards are on the trades tab, which the link opens.
-        // see: The AI stock picker's trades are drawn on Paper trading's own tab, every list paged at ten rows and one past night open at a time
-        html.Append($"<p class=\"judge-bought\" data-bought>{Escaped(BoughtSoFarWords(five.Picks) + (five.Score.Closed > 0 ? " " + ClosedWords(five.Score) : string.Empty))}</p>");
-        html.Append(TradesLink(chosen, "fixed-five"));
-
-        return html.ToString();
-    }
-
-    // "Tonight it took the same 5 picks as the version above.", or how many it shared and how many differ.
-    public static string SameWords(int shared, int differ, bool past = false) =>
-        differ == 0
-            ? string.Create(CultureInfo.InvariantCulture, $"{(past ? "That night" : "Tonight")} it took the same {shared} pick{(shared == 1 ? string.Empty : "s")} as the version above.")
-            : string.Create(CultureInfo.InvariantCulture, $"{(past ? "That night" : "Tonight")} it shared {shared} of its picks with the version above; {differ} differ{(differ == 1 ? "s" : string.Empty)}, marked among the chips below.");
-
-    // Why a fixed 5 and its version took what they took: the version takes the best quarter of what it marked and at most its
-    // limit, so where a quarter is above the limit the limit decided and the fixed 5 takes the same stocks. Neither decided a
-    // night it picked fewer than both, which says the number alone.
-    public static string FixedFiveWhy(int? marked, int picked)
-    {
-        if (marked is not { } count)
-        {
-            return string.Empty;
-        }
-
-        var quarter = (count + JudgePrompt.QuarterOf - 1) / JudgePrompt.QuarterOf;
-        var decided = picked < JudgePrompt.Quarter(count) ? string.Create(CultureInfo.InvariantCulture, $"and it picked {picked}.")
-            : quarter > JudgePrompt.MostPicks ? string.Create(CultureInfo.InvariantCulture, $"so its limit of {JudgePrompt.MostPicks} decided.")
-            : string.Create(CultureInfo.InvariantCulture, $"so the quarter decided and it picked {picked}.");
-
-        return string.Create(CultureInfo.InvariantCulture, $"The version takes the best quarter of the stocks it marked, at most {JudgePrompt.MostPicks}. A quarter of {count} is {quarter}, ") + decided;
-    }
 
     // "Its own account: 0.0% since Tue 24 Nov, 0 open, 0 closed.", its open and closed trades those its own page lists.
     public static string OwnAccountWords(JudgeVersionView version, string trades)
@@ -782,6 +724,7 @@ public sealed partial class SinglePageApp
         Core.Cards.PaperAccount.UnderTheCash => "its account had no cash to buy",
         Core.Cards.PaperAccount.HeldAlready => "its account already held",
         JudgeAccounts.OpenedAbove or JudgeAccounts.OpenedBelow => "opened outside the range its account buys in",
+        Core.Judge.PickerNotBought.BuyoutWhy => "its account did not buy because the company was being bought out",
         _ => "its account did not buy: " + why,
     };
 
@@ -852,9 +795,10 @@ public sealed partial class SinglePageApp
         {
             var unfunded = picks[at].Held is { Skipped: Core.Cards.PaperAccount.UnderTheCash };
             var outside = picks[at].Held is { Skipped: JudgeAccounts.OpenedAbove or JudgeAccounts.OpenedBelow };
-            var skipped = unfunded ? ", not bought: no cash" : outside ? ", not bought: outside its range" : string.Empty;
+            var boughtOut = picks[at].Held is { Skipped: Core.Judge.PickerNotBought.BuyoutWhy };
+            var skipped = unfunded ? ", not bought: no cash" : outside ? ", not bought: outside its range" : boughtOut ? ", not bought: being bought out" : string.Empty;
 
-            html.Append(CultureInfo.InvariantCulture, $"<label class=\"car-chip{(unfunded || outside ? " skip" : string.Empty)}\" for=\"{Slide(at)}\">{Escaped(picks[at].Ticker)}<span>{picks[at].Rank}{skipped}</span></label>");
+            html.Append(CultureInfo.InvariantCulture, $"<label class=\"car-chip{(unfunded || outside || boughtOut ? " skip" : string.Empty)}\" for=\"{Slide(at)}\">{Escaped(picks[at].Ticker)}<span>{picks[at].Rank}{skipped}</span></label>");
         }
 
         html.Append("</div><div class=\"car-navs\">");
@@ -910,6 +854,10 @@ public sealed partial class SinglePageApp
         {
             html.Append($"<p class=\"judge-since\" data-range-skip>{Escaped(RangeNotBoughtLine(outside))}</p>");
         }
+        else if (pick.Held is { Skipped: Core.Judge.PickerNotBought.BuyoutWhy } boughtOut)
+        {
+            html.Append($"<p class=\"judge-since\" data-buyout-skip>{Escaped(RangeNotBoughtLine(boughtOut))}</p>");
+        }
 
         // The shares and money its account put in, and the pick measured on its own at a tenth of the example account
         // whatever its account's cash.
@@ -951,12 +899,12 @@ public sealed partial class SinglePageApp
     }
 
     // The pick's past cases with what became of the pick itself: its result at its own exit once it closed, one its account had no
-    // cash for or held already measured on its own; and none for one its range never bought, whose record beside it holds only what
-    // buying at the open would have made.
+    // cash for or held already measured on its own; and none for one its range or a buyout kept from being bought, whose record
+    // beside it holds only what buying at the open would have made.
     // see: A card's past cases say what they were run under and how they are counted, and the pick beside them is its own account's order
     static PickReviewView AsItCame(PickReviewView cases, JudgeCardView pick) => pick switch
     {
-        { Held.Skipped: JudgeAccounts.OpenedAbove or JudgeAccounts.OpenedBelow } => cases with { Stands = PickStands.Unbought, ClosedOn = pick.Status is { Unbought: true } ended ? ended.On : null },
+        { Held.Skipped: JudgeAccounts.OpenedAbove or JudgeAccounts.OpenedBelow or Core.Judge.PickerNotBought.BuyoutWhy } => cases with { Stands = PickStands.Unbought, ClosedOn = pick.Status is { Unbought: true } ended ? ended.On : null },
         { Held: { Result: { } made, Ended: { } ended } } => cases with { Stands = PickStands.Closed, Real = made, ClosedOn = ended },
         { Held: null, Status.Kind: Core.Paper.OrderStatus.NotRecorded } => cases with { Stands = PickStands.NotRecorded },
         _ => cases with { Stands = PickStands.Open },

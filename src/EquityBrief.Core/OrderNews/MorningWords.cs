@@ -6,7 +6,8 @@ namespace EquityBrief.Core.OrderNews;
 
 // What a morning's read says once it has ended, in its one phone message and in its own row on the Run page, off the one list the
 // order changes draw: each order the news keeps from buying that day with why in a few words, each clear again, and how many could
-// not be read. Every other order stands as it was placed and neither names it, and the picker's are in no count of it.
+// not be read. Every other order stands as it was placed and neither names it, and the picker's are named only where a buyout ends
+// them and in no count of how many were read.
 // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
 public static class MorningWords
 {
@@ -62,7 +63,7 @@ public static class MorningWords
 
     static string Stocks(IReadOnlyList<MorningOrder> orders) => orders.Count == 0 ? "none" : string.Join(", ", orders.Select(one => one.Order.Ticker).Distinct(StringComparer.Ordinal));
 
-    static string Read(MorningOrders orders) => (orders.Orders, orders.Held.Count(one => one.News.Morning!.NotRead.Count > 0)) switch
+    static string Read(MorningOrders orders) => (orders.Orders, orders.Held.Count(one => OrdersToRead.Stopped(one.Order.Who) && one.News.Morning!.NotRead.Count > 0)) switch
     {
         (0, _) => "No order could buy today",
         (1, 0) => "The one order's news was read",

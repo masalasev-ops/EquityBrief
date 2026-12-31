@@ -28,6 +28,7 @@ public sealed record OrderDayNews(OrderMorning? Morning, OrderMorning? Later = n
                 NotRead = morning.NotRead,
                 OnYourWord = morning.OnYourWord,
                 BoughtOut = morning.BoughtOut ?? later.BoughtOut,
+                StoppedByABuyout = morning.StoppedByABuyout,
                 Bad = bad,
                 Freed = morning.Freed,
                 Waiting = [.. With(later.Waiting, morning.Waiting).Where(story => bad.All(one => one.Id != story.Id)).OrderByDescending(story => story.Settled)],
@@ -76,7 +77,8 @@ public sealed class OrderNewsBook(DateOnly day, bool binds, bool toCome, IReadOn
 
     public static OrderNewsBook None(DateOnly day) => new(day, false, false, new Dictionary<(string, string, string, DateOnly), OrderDayNews>());
 
-    // An order's line on the day, none for one whose news is not read: the news stops a strategy's order and none of the picker's.
+    // An order's line on the day, none for one whose news is not read: the news stops a strategy's order, and one of the picker's
+    // only where its company is being bought out.
     public OrderNewsSaid? Of(string index, string who, string ticker, DateOnly listed)
     {
         var stops = OrdersToRead.Stopped(who);

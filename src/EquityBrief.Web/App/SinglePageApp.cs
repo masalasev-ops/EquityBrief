@@ -857,7 +857,7 @@ public sealed partial class SinglePageApp : IComponent
           const changeRow = changeRows[0] || null;
           for (const row of changeRows) { for (let around = row; around; around = around.parentElement ? around.parentElement.closest('details') : null) { around.open = true; } }
           // The row of the trade the address names.
-          const tradeRow = query.get('{{{TradeKey}}}') ? screen.querySelector('tr[data-key="' + CSS.escape(query.get('{{{TradeKey}}}')) + '"]') : null;
+          const tradeRow = query.get('{{{TradeKey}}}') ? screen.querySelector(':is(tr,.pk-line)[data-key="' + CSS.escape(query.get('{{{TradeKey}}}')) + '"]') : null;
           if (tradeRow) { tradeRow.classList.add('sel'); }
           if (statusRow) { statusRow.scrollIntoView({ block: 'start' }); }
           else if (tradeRow && (fresh || scrolls[hash] == null)) { tradeRow.scrollIntoView({ block: 'center' }); }

@@ -178,8 +178,21 @@ public sealed partial class SinglePageApp
           place.innerHTML = step(stocks[at - 1], '‹ Previous') + '<span data-trail-at>' + (at + 1) + ' of ' + stocks.length + '</span>' + step(stocks[at + 1], 'Next ›');
           place.hidden = false;
         }
+        // A press on an account's tab draws that account's cards and marks its trade on the chart, with no page drawn again.
+        function showStockAccount(tab) {
+          const key = tab.getAttribute('data-acct-tab');
+          for (const one of screen.querySelectorAll('[data-acct-tab]')) { one.setAttribute('aria-pressed', one === tab ? 'true' : 'false'); }
+          for (const panel of screen.querySelectorAll('[data-acct]')) { panel.hidden = panel.getAttribute('data-acct') !== key; }
+          for (const mark of screen.querySelectorAll('[data-flag-acct]')) { mark.classList.toggle('off', mark.getAttribute('data-flag-acct') !== key); }
+          const card = screen.querySelector('[data-acct="' + CSS.escape(key) + '"] [data-plan-card]');
+          if (!card) { return; }
+          const sold = card.hasAttribute('data-plan-set') ? null : card.getAttribute('data-plan-card');
+          for (const one of screen.querySelectorAll('[data-flag]')) { one.setAttribute('aria-pressed', one.getAttribute('data-flag') === sold ? 'true' : 'false'); }
+          for (const lines of screen.querySelectorAll('[data-flag-lines]')) { lines.classList.toggle('on', lines.getAttribute('data-flag-lines') === sold); }
+          showStockPlan(card);
+        }
         function showStockPlan(card) {
-          const key = card.getAttribute('data-plan-set');
+          const key = card.getAttribute('data-plan-card');
           for (const one of screen.querySelectorAll('[data-plan-set]')) {
             const on = one === card;
             one.classList.toggle('on', on);
@@ -195,6 +208,7 @@ public sealed partial class SinglePageApp
           };
           history.replaceState(null, '', named(location.hash));
           for (const interval of screen.querySelectorAll('.intervals a')) { interval.setAttribute('href', named(interval.getAttribute('href'))); }
+          for (const part of screen.querySelectorAll('.stock-page [data-sent-from]')) { part.setAttribute('data-sent-from', named(part.getAttribute('data-sent-from'))); }
         }
         function flagStock(flag) {
           const key = flag.getAttribute('data-flag');
@@ -206,8 +220,9 @@ public sealed partial class SinglePageApp
           if (!event.target.closest || event.target.closest('a')) { return false; }
           const card = event.target.closest('[data-plan-set]');
           const flag = event.target.closest('[data-flag]');
-          if (card) { showStockPlan(card); } else if (flag) { flagStock(flag); }
-          return Boolean(card || flag);
+          const tab = event.target.closest('[data-acct-tab]');
+          if (tab) { showStockAccount(tab); } else if (card) { showStockPlan(card); } else if (flag) { flagStock(flag); }
+          return Boolean(card || flag || (tab && event.type === 'click'));
         }
         screen.addEventListener('click', pressedStock);
         screen.addEventListener('keydown', (event) => { if ((event.key === 'Enter' || event.key === ' ') && pressedStock(event)) { event.preventDefault(); } });

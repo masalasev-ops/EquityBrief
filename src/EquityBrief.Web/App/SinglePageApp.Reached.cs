@@ -402,11 +402,12 @@ public sealed partial class SinglePageApp
         return Invariant($"<td class=\"rt-rec\" data-recorded=\"{state}\" data-state=\"{Escaped(DrawnState(recorded))}\" data-key=\"{Escaped(StateKey(row.Who, row.Ticker, row.Listed))}\">{words}{otherwise}</td>");
     }
 
-    // A trade the night recorded opens Paper trading's last five trading days on the index, the picker's and the trained
-    // partner's their own trades.
+    // A trade the night recorded opens Paper trading's last five trading days on the index, and one of an account of the AI stock
+    // picker's page its own row in that account.
+    // see: A trade's link opens the page of the account that holds it, at that trade
     static string TradeLink(ReachedRowView row, UniverseChoice chosen) =>
         row.Account
-            ? PickerTradesRoute + IndexPart(chosen, '?')
+            ? PickersTrade(chosen.Word, row.Who, row.Ticker, row.Listed)
             : new PaperLink(chosen.Word) { Tab = MarkRenderer.RecentTab }.Href;
 
     static string Watching(string kind) => kind switch
@@ -508,9 +509,11 @@ public sealed partial class SinglePageApp
     static string HoldingWords(ReachedRowView row) =>
         row.Holding is { } held ? Invariant($"<small class=\"rt-holding\" data-holding>{Escaped(held)}</small>") : string.Empty;
 
-    // A live rule's order opens its plan, the picker's and the partner's their page, and a trade its stock's own page.
+    // A live rule's order opens its plan, one of an account of the AI stock picker's page the night that account picked it, and a
+    // trade its stock's own page.
+    // see: A trade's link opens the page of the account that holds it, at that trade
     static string LinkOf(ReachedRowView row, UniverseChoice chosen) =>
         row.HeldSince is not null ? MarkRenderer.WithQuery(MarkRenderer.ChartOf(row.Ticker), MarkRenderer.PlanKey, Core.Paper.OrderStatuses.PlanWord(row.Who, row.Listed))
         : row.Rule ? MarkRenderer.PlanHref(row.Ticker, chosen.Word)
-        : PickerTabRoute + "?" + Universes.Query + "=" + chosen.Word;
+        : PickersNight(chosen.Word, row.Who, row.Ticker, row.Listed);
 }

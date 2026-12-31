@@ -142,9 +142,9 @@ public static class PickerCases
         }
     }
 
-    // The line a candidate's sheet carries, which the model reads and no card draws.
+    // The line a candidate's sheet carries, which the model reads and no card draws, its cases counted as the plan it names ends them.
     public static string Line(Expectation? expectation, string planWords) =>
         expectation is not { } held
             ? Reviewer.TooFew
-            : string.Create(CultureInfo.InvariantCulture, $"Past cases most like this one: of the {held.Cases} most like it under {planWords}, {held.Reached} ({held.Share * 100:0}%) reached the take-profit before the stop; on average {SignedFigure.Loss(held.Mean, SignedFigure.Cents)} made or lost per $1 risked.");
+            : string.Create(CultureInfo.InvariantCulture, $"Past cases most like this one: of the {held.Cases} most like it under {planWords}, {held.Reached} ({held.Share * 100:0}%) {EndedWords(planWords)}; on average {SignedFigure.Loss(held.Mean, SignedFigure.Cents)} made or lost per $1 risked.");
 }

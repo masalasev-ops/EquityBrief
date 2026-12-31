@@ -191,7 +191,7 @@ public partial class FixtureExpectations
         Assert.Contains("order-news: 23 order(s) of 23 stock(s) could buy on 2027-01-05, as the night of 2027-01-04 left them; nothing is asked", listed.Said, StringComparison.Ordinal);
         Assert.Contains("  PULA   Bounce in an uptrend on the S&P 500, picked 21 Dec, buys at $50.00 to 21 Jan; news from 7 Dec\r\n".ReplaceLineEndings(), listed.Said, StringComparison.Ordinal);
         Assert.Contains("  QUAC   Quality at a fair price on the S&P 600, picked 4 Jan, buys at $101.00 or less to 6 Jan; news from 17 Dec\r\n".ReplaceLineEndings(), listed.Said, StringComparison.Ordinal);
-        Assert.Contains("; news from 17 Dec; shown, never held", Assert.Single(listed.Said.Split('\n'), line => line.StartsWith("  PICA ", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.Contains("; news from 17 Dec; held by a buyout alone", Assert.Single(listed.Said.Split('\n'), line => line.StartsWith("  PICA ", StringComparison.Ordinal)), StringComparison.Ordinal);
 
         // The morning's own read begins at 8:30 am, on a trading day.
         var early = await OrderNewsSays(store, InNewYork(OrderReadDay, 8, 29), "--word");

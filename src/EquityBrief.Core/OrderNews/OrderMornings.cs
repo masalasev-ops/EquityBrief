@@ -127,7 +127,8 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
 
     public const string HeldState = "held";
 
-    // A reason was found on an order the news does not stop, the AI stock picker's or its partner's.
+    // A reason was found on an order the news does not stop, the AI stock picker's or its partner's, whose company is not being
+    // bought out.
     public const string ShownState = "shown";
 
     public static IReadOnlyList<string> States { get; } = [ClearState, HeldState, ShownState];
@@ -156,6 +157,12 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
     // The filing its company agreed to be bought out in, which stops a buy on every day that deal stands.
     // see: A company that has agreed to be bought out is bought by no order while the deal stands
     public StoryRead? BoughtOut { get; init; }
+
+    // Whether that alone stops an order the rest of the news does not: the AI stock picker's and its partner's. Every answer written
+    // before those orders were stopped by one holds none, and stopped nothing.
+    // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool StoppedByABuyout { get; init; }
 
     // Its next results where a date or an estimate is on file and they are not out already.
     public NextResults? Results { get; init; }
@@ -228,7 +235,7 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
     ];
 
     [JsonIgnore]
-    public string State => Reasons.Count == 0 ? ClearState : Stops ? HeldState : ShownState;
+    public string State => Reasons.Count == 0 ? ClearState : Stops || StoppedByABuyout ? HeldState : ShownState;
 
     // An order's answer from what the morning's read found of its stock: the stories from the tenth trading day before its pick to
     // the read, each bad one stopping it for the 10 trading days of what it tells of, and each that waits stopping it that day. A
@@ -260,6 +267,7 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
         {
             NotRead = notRead,
             BoughtOut = stock.BoughtOut,
+            StoppedByABuyout = !order.Stops && stock.BoughtOut is not null,
             Results = stock.Results,
             ResultsIn = stock.Results is { } due ? OrderNewsDays.To(order.Day, due.On) : null,
             Bad = letGo ? [] : holds,

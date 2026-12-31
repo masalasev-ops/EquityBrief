@@ -121,6 +121,11 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
     // see: Paper trades count their dividends as the funds do
     public decimal Dividends { get; init; }
 
+    // What a sold trade was charged over its right round trip in dollars by the nights before one read it over its own rule's risk,
+    // worked as the state is read; nothing for every other state.
+    // see: A finished trade is charged its stored round trip over its own rule's risk and no share already bought changes
+    public decimal Overcharged { get; init; }
+
     // The trade as the day left it, bought and open, where its account sold it on a later day, so an earlier night's page draws
     // the trade that night held; none for every other state.
     // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
@@ -263,7 +268,7 @@ public static class OrderStatuses
 
             if (walked is not null)
             {
-                var traded = Levelled(Traded(state, walked, account!.Book, index, row.Family, day), row, day);
+                var traded = Levelled(Traded(state, walked, account!.Book, index.Raised, row.Family, day), row, day);
 
                 // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
                 states.Add(traded is { Kind: OrderStatus.NotBought, Untaken: not null } && PlannedTrades.BuysAtAPrice(row) ? traded with { ReachedOn = walked.Trade.Bought } : traded);
@@ -315,7 +320,7 @@ public static class OrderStatuses
                     },
                     walked,
                     account.Book,
-                    index,
+                    index.Raised,
                     account.Family,
                     day);
 
@@ -354,8 +359,8 @@ public static class OrderStatuses
             }
         }
 
-        // Each of the AI stock picker's accounts: a pick its account holds or waits on places no order; a pick its range did
-        // not buy; one its account had no cash for or held already; and the rest bought or sold.
+        // Each of the AI stock picker's accounts: a pick its account holds or waits on places no order; a pick its range or a buyout
+        // kept from being bought; one its account had no cash for or held already; and the rest bought or sold.
         foreach (var picker in (index.PickerAccounts ?? [new PickerAccountOrders(OrderChanges.Picker + " on the " + index.Name, index.Picker)]).Concat(index.PageAccounts))
         {
             foreach (var pick in picker.Orders.Where(pick => pick.Night <= day))
@@ -366,9 +371,9 @@ public static class OrderStatuses
                 {
                     states.Add(state with { Kind = OrderStatus.NotBought, Reason = ReasonOf(PaperAccount.HeldAlready), RawReason = PaperAccount.HeldAlready, On = pick.Night });
                 }
-                else if (pick.NotBought is { } side)
+                else if (pick.NotBought is { } reason)
                 {
-                    states.Add(state with { Kind = OrderStatus.NotBought, Reason = BuyRanges.NotBoughtWords(side), RawReason = side == BuyRanges.Above ? Judge.JudgeAccounts.OpenedAbove : Judge.JudgeAccounts.OpenedBelow, On = pick.NotBoughtOn ?? PlanOrderWords.LastDay(pick.Night, 1) });
+                    states.Add(state with { Kind = OrderStatus.NotBought, Reason = Judge.PickerNotBought.Words(reason), RawReason = Judge.PickerNotBought.Why(reason), On = pick.NotBoughtOn ?? PlanOrderWords.LastDay(pick.Night, 1) });
                 }
                 else if (pick.Trade is { } trade && trade.Bought <= day)
                 {
@@ -454,9 +459,25 @@ public static class OrderStatuses
     public static string MoneyOf(PositionPlan plan) =>
         plan.Shares.ToString("#,0", CultureInfo.InvariantCulture) + (plan.Shares == 1 ? " share, " : " shares, ") + OrderChanges.Dollars(plan.Value) + (plan.WholeAtRisk ? string.Empty : ", risking " + OrderChanges.Dollars(plan.AtRisk));
 
+    // A trade an account standing beside the strategies' own bought of one of their orders, as of a day, by its own shares: its exits
+    // those its strategy sells it by, off the plan that placed it where it has one.
+    // see: A stock's page gives each account that holds it or waits for it or has sold it a tab of its own
+    public static OrderStatus OfTaken(string index, string who, string family, PaperTaken taken, PlannedTradeRow? plan, IReadOnlyList<TrailStopRow>? raised, DateOnly day)
+    {
+        var traded = Traded(
+            new OrderStatus(index, who, taken.Trade.Ticker, taken.Trade.ListedOn, OrderStatus.Waiting) { Family = family, AddedLater = plan is null ? null : PlannedTrades.AddedSince(plan) },
+            taken,
+            HowItSells.IsBook(family),
+            raised,
+            family,
+            day);
+
+        return plan is null ? traded : Levelled(traded, plan, day);
+    }
+
     // A trade an account's walk holds: none of it bought and why, bought and open, or sold, one sold after the day kept beside
     // its sale as that day left it.
-    static OrderStatus Traded(OrderStatus state, PaperTaken walked, bool book, IndexOrders index, string? family, DateOnly day)
+    static OrderStatus Traded(OrderStatus state, PaperTaken walked, bool book, IReadOnlyList<TrailStopRow>? stops, string? family, DateOnly day)
     {
         var trade = walked.Trade;
 
@@ -467,11 +488,11 @@ public static class OrderStatuses
 
         if (trade.Ended is { } ended && trade.Sale is { } sale)
         {
-            var raised = family is null ? null : TrailStops.Before(index.Raised, family, trade, trade.FiredOn ?? ended);
+            var raised = family is null ? null : TrailStops.Before(stops, family, trade, trade.FiredOn ?? ended);
 
             // A sold trade states the exits it was bought with, which its result is measured from; its reason says where a half
             // sold first and what sold the rest.
-            return state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = ended, SoldAt = sale, Stop = trade.FirstStop ?? trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target ?? (book ? trade.HalfAim ?? trade.HalfSale : null), Reason = OrderChanges.SoldWhy(trade, book, raised), Money = OrderChanges.SoldMoney(walked.Shares, trade), Dividends = TradeDividends.Paid(trade, walked.Shares), CloseStop = CloseStopOf(trade), HeldThatDay = trade.Bought <= day && ended > day ? Held(state, HeldOn(trade, day, book, family is null ? null : TrailStops.Before(index.Raised, family, trade, day.AddDays(1)), book && state.AddedLater is not null), walked.Shares) : null };
+            return state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = ended, SoldAt = sale, Stop = trade.FirstStop ?? trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target ?? (book ? trade.HalfAim ?? trade.HalfSale : null), Reason = OrderChanges.SoldWhy(trade, book, raised), Money = OrderChanges.SoldMoney(walked.Shares, trade), Dividends = TradeDividends.Paid(trade, walked.Shares), CloseStop = CloseStopOf(trade), HeldThatDay = trade.Bought <= day && ended > day ? Held(state, HeldOn(trade, day, book, family is null ? null : TrailStops.Before(stops, family, trade, day.AddDays(1)), book && state.AddedLater is not null), walked.Shares) : null };
         }
 
         return Held(state, trade, walked.Shares);
@@ -711,6 +732,14 @@ public sealed class OrderStatusBook(DateOnly day, bool recorded, IReadOnlyList<O
     public bool Recorded { get; } = recorded;
 
     public IReadOnlyList<OrderStatus> States { get; } = states;
+
+    // What the index's shared account made of the strategies' orders, which stands apart from their states and is in no count of them;
+    // none where the reader asks for no account but the night's record's.
+    // see: A stock's page gives each account that holds it or waits for it or has sold it a tab of its own
+    public IReadOnlyList<OrderStatus> Shared { get; init; } = [];
+
+    // The two together, which a stock's page and what holds that page to its accounts read.
+    public OrderStatusBook WithTheShared() => Shared.Count == 0 ? this : new(Day, Recorded, [.. States, .. Shared]);
 
     public OrderStatus? Of(string who, string ticker, DateOnly listed) => byWho.GetValueOrDefault((who, ticker, listed));
 

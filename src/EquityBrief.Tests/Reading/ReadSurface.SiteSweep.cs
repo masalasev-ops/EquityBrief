@@ -329,9 +329,9 @@ public partial class ReadSurface
     [Fact]
     public void TheRunPageNamesEachSweptViewAndRouteInWordsAndTheSweepFailsAnAddressDrawnAsText()
     {
-        var finding = new SiteSweepFinding(SiteSweep.NameOf("#/paper/rule/drift/revision-1?page=2&tab=not-placed&universe=600"), "S&P 600", "account=fixed-five, nights=2, page=2, tab=not-placed, day=2026-12-09", SiteSweepResult.Slow, "it took 4.0 seconds");
+        var finding = new SiteSweepFinding(SiteSweep.NameOf("#/paper/rule/drift/revision-1?page=2&tab=not-placed&universe=600"), "S&P 600", "account=skipping-held, nights=2, page=2, tab=not-placed, day=2026-12-09", SiteSweepResult.Slow, "it took 4.0 seconds");
 
-        Assert.Equal("Paper trading, a rule, S&P 600, the fixed five account, nights 2, page 2, the not placed tab, the night of 9 Dec 2026: it took 4.0 seconds", SiteSweepResult.Line(finding));
+        Assert.Equal("Paper trading, a rule, S&P 600, the skipping held account, nights 2, page 2, the not placed tab, the night of 9 Dec 2026: it took 4.0 seconds", SiteSweepResult.Line(finding));
 
         var card = MarkRenderer.SweepCard([new SiteSweepResult(new DateOnly(2026, 12, 10), DateTimeOffset.UnixEpoch, SiteSweepResult.Found, 10, 10, [finding])]);
         var line = Regex.Match(card, "<li data-kind=\"time\"[^>]*>(?<line>.*?)</li>", RegexOptions.Singleline).Groups["line"].Value;

@@ -16,9 +16,10 @@ public sealed partial class SinglePageApp
 
     public const string ReplayWords = "Day by day";
 
-    // The address a trade is replayed at on its own index; none for one not sold and for the operator's own.
+    // The address a trade is replayed at on its own index; none for one not sold, for the operator's own and for the shared account's,
+    // which the strategies' own trades are replayed from.
     public static string? ReplayHref(OrderStatus? state) =>
-        state is { Kind: OrderStatus.Sold, BoughtOn: not null, On: not null } && state.Who != MarkRenderer.YourOwnTrade
+        state is { Kind: OrderStatus.Sold, BoughtOn: not null, On: not null } && state.Who != MarkRenderer.YourOwnTrade && !SharedPaper.Holds(state.Who)
             ? ReplayRoute + Uri.EscapeDataString(StateKey(state.Who, state.Ticker, state.Listed)) + "?" + Universes.Query + "=" + (Universes.ByCode(state.Index) ?? Universes.Large).Word
             : null;
 

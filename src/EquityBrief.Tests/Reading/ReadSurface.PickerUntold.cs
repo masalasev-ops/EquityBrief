@@ -44,7 +44,9 @@ public partial class ReadSurface
         var record = new JudgeVersionView(2, new DateOnly(2026, 11, 20), listed, picks, new JudgeScoreboard(1, 1, 2.0, 2.0, 300), []);
         var view = new JudgeView(listed, "picked", "GSPC", picks, new JudgeScoreboard(1, 1, 2.0, 2.0, 300), JudgeScore.NotToldApart, null, [], [], [], null, 0) { Record = record, Untold = untold };
         var page = WebUtility.HtmlDecode(new SinglePageApp().JudgeTradesRegion(view, new JudgeTradesLink("500", null, 1, 1, 1, 1, null)));
-        var marked = Blocks(page, "<tr[^>]*>(?:(?!</tr>).)*data-untold(?:(?!</tr>).)*</tr>");
+        string[] marked = [.. LinesOf(page).Where(line => line.Contains("data-untold", StringComparison.Ordinal))];
+
+        Assert.Equal(3, LinesOf(page).Length);
 
         Assert.Contains("BBB", Assert.Single(marked), StringComparison.Ordinal);
         Assert.Contains($"<span class=\"pill pb-untold\" data-untold>{OrderChanges.Untold}</span>", marked[0], StringComparison.Ordinal);

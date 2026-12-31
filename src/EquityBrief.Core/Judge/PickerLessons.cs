@@ -72,13 +72,14 @@ public static class PickerLessons
     static string PerDollar(double? mean) => mean is { } held ? SignedFigure.Of(held, SignedFigure.Cents) : "no figure";
 
     // The prompt an index makes: its closed picks, the newest first and at most the cap, each in words and figures code
-    // worked. No ticker, no name and no date stands in it.
+    // worked. A pick's result is what it sold at beside what it was bought at, before trading costs, and what history expected
+    // of it is after them. No ticker, no name and no date stands in it.
     public static string For(string indexName, IReadOnlyList<LessonPick> picks)
     {
         var text = new StringBuilder();
         var won = picks.Count(pick => pick.Result > 0);
 
-        text.Append(CultureInfo.InvariantCulture, $"Index: the {indexName}. Closed picks read: {picks.Count}, of which {won} made money; together {PerDollar(picks.Count == 0 ? null : picks.Average(pick => pick.Result))} per $1 risked, after costs.\n\nEach closed pick:\n");
+        text.Append(CultureInfo.InvariantCulture, $"Index: the {indexName}. Closed picks read: {picks.Count}, of which {won} made money; together {PerDollar(picks.Count == 0 ? null : picks.Average(pick => pick.Result))} per $1 risked, before trading costs.\n\nEach closed pick, what history expected of it after trading costs and what it came to before them:\n");
 
         foreach (var pick in picks.Take(MostPicks))
         {

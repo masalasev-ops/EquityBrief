@@ -720,7 +720,8 @@ public sealed partial class PaperReads
 
     // What the accounts were last written by: the newest run log row of a run that can change one, the newest fill, the newest an
     // account bought after its news held it, the newest its range moved and the newest order change, which say whether a night has
-    // finished writing, the trades taken as the pages record and forget them, and the promotions pressed.
+    // finished writing, the newest day a company was told as being bought out or no longer so, the trades taken as the pages record
+    // and forget them, and the promotions pressed.
     const string AccountsWritten = @"
         SELECT (SELECT rowid FROM run_log
                 WHERE stage NOT IN (SELECT value FROM json_each($quiet))
@@ -728,6 +729,7 @@ public sealed partial class PaperReads
                 ORDER BY rowid DESC LIMIT 1),
                (SELECT IFNULL(MAX(rowid), 0) FROM trade_fill) || '.' || (SELECT IFNULL(MAX(rowid), 0) FROM account_fill) || '.' ||
                (SELECT IFNULL(MAX(rowid), 0) FROM range_fill) || '.' || (SELECT IFNULL(MAX(rowid), 0) FROM main.order_change) || '.' ||
+               (SELECT IFNULL(MAX(rowid), 0) FROM stock_deal) || '.' ||
                (SELECT COUNT(*) || '.' || IFNULL(MAX(rowid), 0) || '.' || COUNT(exit_price) FROM taken_trade),
                (SELECT IFNULL(MAX(rowid), 0) FROM promotion_press);";
 

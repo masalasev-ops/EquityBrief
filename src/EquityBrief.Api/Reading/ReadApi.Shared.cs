@@ -8,6 +8,15 @@ namespace EquityBrief.Api.Reading;
 // see: The shared account opens on paper on the S&P 400 and 600 and not on the S&P 500
 public sealed partial class ReadApi
 {
+    // An index's order states with what its shared account made of them beside, which a stock's page draws and the sweep holds it to.
+    // see: A stock's page gives each account that holds it or waits for it or has sold it a tab of its own
+    public async Task<OrderStatusBook> StatusesWithTheSharedAsync(UniverseChoice size, DateOnly night, AccountSettings settings)
+    {
+        var book = await OrderStatusesAsync(size.Code, night, settings);
+
+        return await SharedAsync(size, night, settings) is { } shared ? new OrderStatusBook(book.Day, book.Recorded, book.States) { Shared = shared.States } : book;
+    }
+
     // Every setting a strategy ran since the account opened is read, one replaced since among them: the account's one lot of cash bought
     // what that setting picked, so what it made stays in the account though it stands on no page of the strategy's own. None on an index
     // the account does not run on, and none before it opens.

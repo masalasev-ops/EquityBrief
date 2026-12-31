@@ -7,8 +7,9 @@ namespace EquityBrief.Core.OrderNews;
 // and its buy price, none where it buys at the next open.
 public sealed record OrderToRead(string Index, string Who, string? Family, string Ticker, DateOnly Listed, DateOnly Day, DateOnly LastDay, decimal? Price, bool Ranged = false)
 {
-    // Whether what the read finds keeps it from buying: every order of the seven strategies, and none of the picker's, whose
-    // rules and dates stand and whose rows show the same line.
+    // Whether whatever the read finds keeps it from buying: every order of the seven strategies, and none of the picker's, which a
+    // buyout alone stops and whose rows show the same line.
+    // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
     // see: The hold on rule changes no longer covers the seven strategies, and stays for the AI stock picker
     public bool Stops => Family is not null;
 }
@@ -39,10 +40,10 @@ public static class OrdersToRead
     // Whether an order as the night before a day left it could buy on that day.
     public static bool CouldBuyOn(OrderStatus state, DateOnly day) => state.Kind == OrderStatus.Waiting && state.Listed < day && state.LastDay >= day;
 
-    // Whether the news stops an order, by who placed it: a strategy's, and none of the picker's.
+    // Whether any of the news stops an order, by who placed it: a strategy's, and none of the picker's.
     public static bool Stopped(string who) => OrderChanges.AccountOf(who) == OrderChanges.RulesHeading;
 
-    // Whether an order's news is read and shown and stops nothing: the picker's running account's and its trained partner's. The
+    // Whether an order's news is read and shown and stops nothing but a buyout: the picker's running account's and its trained partner's. The
     // picker's paper versions and its page's own accounts place no order anybody follows, so theirs is not read.
     public static bool ShownAlone(string who) => OrderChanges.AccountOf(who) switch
     {

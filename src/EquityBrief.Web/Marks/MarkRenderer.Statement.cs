@@ -129,9 +129,20 @@ public sealed partial class MarkRenderer
 
     // A trade's per cent of its cost, "so far" while it is held, marked with the money, cost, buy and sale it is worked from and
     // the key of the trade, so the sweep holds the per cent to its money and each figure to every other page drawing the trade.
-    public static string OfCost(StatementTrade trade, string? key, string classes = "row-note") =>
+    public static string OfCost(StatementTrade trade, string? key, string classes = "row-note") => OfCost(trade, key, classes, OfCostSaid(trade));
+
+    // The same on a line whose own heading says what the money is, so its per cent says "of cost" and no more, and still that it is before
+    // trading costs where its account charged it none.
+    public static string OfCostShort(StatementTrade trade, string? key) =>
+        OfCost(trade, key, string.Empty, trade.Trade.RoundTrip is null ? OfCostBeforeWords : OfCostWords[..OfCostWords.IndexOf(',', StringComparison.Ordinal)]);
+
+    // The same beside a heading that says "So far" itself.
+    static string OfCostHeaded(StatementTrade trade, string? key, string classes) =>
+        OfCost(trade, key, classes, trade.Trade.RoundTrip is null ? OfCostBeforeWords : OfCostWords);
+
+    static string OfCost(StatementTrade trade, string? key, string classes, string said) =>
         trade.Fraction is not { } share ? string.Empty
-        : FormattableString.Invariant($"<span{(classes.Length == 0 ? string.Empty : FormattableString.Invariant($" class=\"{classes}\""))} data-oc{(key is null ? string.Empty : FormattableString.Invariant($" data-oc-key=\"{Escaped(key)}\""))} data-oc-result=\"{trade.Result.ToString("0.00", Invariant)}\" data-oc-cost=\"{trade.Cost.ToString("0.00", Invariant)}\" data-oc-buy=\"{trade.Trade.Buy.ToString("0.00", Invariant)}\"{(trade.Open ? string.Empty : FormattableString.Invariant($" data-oc-sale=\"{trade.Price.ToString("0.00", Invariant)}\""))}>{PaperPercent(share)} {OfCostSaid(trade)}</span>");
+        : FormattableString.Invariant($"<span{(classes.Length == 0 ? string.Empty : FormattableString.Invariant($" class=\"{classes}\""))} data-oc{(key is null ? string.Empty : FormattableString.Invariant($" data-oc-key=\"{Escaped(key)}\""))} data-oc-result=\"{trade.Result.ToString("0.00", Invariant)}\" data-oc-cost=\"{trade.Cost.ToString("0.00", Invariant)}\" data-oc-buy=\"{trade.Trade.Buy.ToString("0.00", Invariant)}\"{(trade.Open ? string.Empty : FormattableString.Invariant($" data-oc-sale=\"{trade.Price.ToString("0.00", Invariant)}\""))}>{PaperPercent(share)} {said}</span>");
 
     // The key one trade's figures are held under on every page: its account's, its stock's and its listing night's.
     public static string? OfCostKey(OrderStatus? state) => state is null ? null : OrderStatuses.Key(state.Who, state.Ticker, state.Listed);
@@ -329,7 +340,7 @@ public sealed partial class MarkRenderer
                 var drawn = DrawnOf(page, row, trade) is { } found ? Stated(page, found) : null;
 
                 html.Append(FormattableString.Invariant($"<tr class=\"st-trade\"{part} data-ticker=\"{Escaped(trade.Trade.Ticker)}\" data-family=\"{Escaped(row.Family)}\" data-listed=\"{trade.Trade.ListedOn:yyyy-MM-dd}\"{RunningFlag(trade)}{HalvedFlag(trade)}{(drawn is null ? string.Empty : App.SinglePageApp.StateMarks(drawn.Status is { Kind: OrderStatus.NotRecorded } ? OrderStatus.NotRecorded : OrderStatus.Bought, drawn.Status) + (drawn.Status is { } walked ? App.SinglePageApp.ExitMarks(App.SinglePageApp.StateKey(walked.Who, walked.Ticker, walked.Listed), drawn.Stop, drawn.Target) : string.Empty))} data-row-of=\"{StatementOpenCounted} {RowOf(row, StatementOpenCounted)}\">"));
-                html.Append(StockTd(trade.Trade.Ticker, drawn?.Company).Replace("</td>", HalvedMark(trade) + (trade.Version is { } version ? FormattableString.Invariant($"<span class=\"row-note\">{Escaped(version == PaperBooks.BeforeRegistration ? "bought " + version : version.ToLowerInvariant())}</span>") : string.Empty) + AgainNote(drawn?.Status?.AgainNote) + "</td>", StringComparison.Ordinal));
+                html.Append(StockTd(trade.Trade.Ticker, drawn?.Company, drawn?.Status).Replace("</td>", HalvedMark(trade) + (trade.Version is { } version ? FormattableString.Invariant($"<span class=\"row-note\">{Escaped(version == PaperBooks.BeforeRegistration ? "bought " + version : version.ToLowerInvariant())}</span>") : string.Empty) + AgainNote(drawn?.Status?.AgainNote) + "</td>", StringComparison.Ordinal));
                 html.Append(MoneyTd(trade.Trade.Buy, trade.Trade.Bought.ToString("d MMM", Invariant)));
                 html.Append(FormattableString.Invariant($"<td class=\"r num\" data-shares=\"{trade.Shares}\"{App.SinglePageApp.FactMark(App.SinglePageApp.SharesFact)}>{trade.Shares:#,0}{(OrderStatuses.HalfLeft(trade.Trade, trade.Shares) is { } left ? FormattableString.Invariant($"<span class=\"row-note\" data-half-left>{Escaped(left)}</span>") : string.Empty)}</td>"));
                 html.Append(CostCell(trade));
@@ -400,7 +411,7 @@ public sealed partial class MarkRenderer
             var revision = trade.Version is { } version ? (version == PaperBooks.BeforeRegistration ? "before its first registration" : version.ToLowerInvariant()) : row.Covers;
 
             html.Append(FormattableString.Invariant($"<tr class=\"st-trade\" data-ticker=\"{Escaped(trade.Trade.Ticker)}\" data-family=\"{Escaped(row.Family)}\" data-listed=\"{trade.Trade.ListedOn:yyyy-MM-dd}\"{RunningFlag(trade)}{HalvedFlag(trade)}{(drawn?.Status is { Kind: OrderStatus.Sold } sale ? App.SinglePageApp.StateMarks(OrderStatus.Sold, sale) : string.Empty)} data-row-of=\"{StatementClosedCounted} {RowOf(row, StatementClosedCounted)}\">"));
-            html.Append(StockTd(trade.Trade.Ticker, drawn?.Company).Replace("</td>", HalvedMark(trade) + (trade.LeftOut ? AgainNote(Core.Paper.OrderStatuses.AgainLeftOut) : string.Empty) + "</td>", StringComparison.Ordinal));
+            html.Append(StockTd(trade.Trade.Ticker, drawn?.Company, drawn?.Status).Replace("</td>", HalvedMark(trade) + (trade.LeftOut ? AgainNote(Core.Paper.OrderStatuses.AgainLeftOut) : string.Empty) + "</td>", StringComparison.Ordinal));
             html.Append(FormattableString.Invariant($"<td>{Escaped(FamilyName(row.Family))}{(plain ? string.Empty : FormattableString.Invariant($"<span class=\"row-note\">{Escaped(revision)}</span>"))}</td>"));
             html.Append(MoneyTd(trade.Trade.Buy, trade.Trade.Bought.ToString("d MMM", Invariant)));
             html.Append(MoneyTd(trade.Price, trade.Trade.Ended?.ToString("d MMM", Invariant)));

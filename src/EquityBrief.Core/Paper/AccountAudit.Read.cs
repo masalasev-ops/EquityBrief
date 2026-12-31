@@ -6,8 +6,8 @@ namespace EquityBrief.Core.Paper;
 
 // Every account the pages draw on the three indices, read through the one reader the pages, the order changes and the picks
 // proof read: each rule's and book's live or provisional account, each variant, each earlier revision walked as its own account,
-// the shared account, and each of the AI stock picker's accounts, its running version's, each paper and earlier version's, its fixed 5 and the
-// trained partner's. The operator's own trades are not an account the system places.
+// the shared account, and each of the AI stock picker's accounts, its running version's, each paper and earlier version's, the fixed 5 that was
+// stopped and the trained partner's. The operator's own trades are not an account the system places.
 // see: Every account is audited from its first day against each sizing and gate rule from the day it began, and a new breach fails the night's proof
 public static partial class AccountAudit
 {
@@ -49,6 +49,7 @@ public static partial class AccountAudit
             [
                 .. await AccountOrderWork.PickerAccountsAsync(reads, index, name, night, settings),
                 .. await AccountOrderWork.PageAccountsAsync(reads, index, name, night, settings),
+                .. await AccountOrderWork.StoppedFixedFiveAsync(reads, index, name, night, settings) is { } stopped ? [stopped] : Array.Empty<PickerAccountOrders>(),
             ];
 
             foreach (var picker in pickers)

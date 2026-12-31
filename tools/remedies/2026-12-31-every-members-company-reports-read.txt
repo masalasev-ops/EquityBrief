@@ -1,0 +1,10 @@
+# The operator's answer of 2026-12-29: a buyout stops the AI stock picker's buys, and those of the accounts it is compared with. The
+# paper versions and the random picks buy stocks no order names, so the company reports of every stock in the three indexes are read.
+#
+# One line: the reports of the last three years of every member, asked of the SEC, free, and kept, with each company being bought out
+# written from the next session that opens. It asks no model and stops no strategy's order. Measured on 2026-12-30 over 1,505
+# companies and 6,520 reports at 10 requests a second: about 38 minutes. A run cut short keeps what it read and the next asks for the
+# rest alone. Once it has been through every member each trading morning reads what is new after its orders' own read, and until then
+# none does. Run it from main after the merge and its migration, while nothing scheduled is running.
+# see: A buyout stops the AI stock picker's buys and those of every account it is compared with
+order-news --members --word

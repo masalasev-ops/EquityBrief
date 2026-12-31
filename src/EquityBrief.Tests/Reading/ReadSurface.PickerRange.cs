@@ -56,12 +56,10 @@ public partial class ReadSurface
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge"));
 
-        // The range in the operator's words, worked from the last close, on the night's three cards. Its variant "a fixed 5" took
-        // the same three, so from the operator's order of 2026-11-24, item 11, it draws them as chips under one line and no
-        // card, and item 13's tally reads what its account did, worked by hand: BBB bought inside its range at its open of
-        // 100.5, CCC still to open within its order, AAA above its range and not bought.
-        // From the operator's order of 2026-11-28, item 6, the three cases in plain words with the last close on the row's first
-        // line, the floor of $96.00 under the stop of $98.00 so an open below it is skipped as too far below the buy.
+        // The range in plain words, worked from the last close, on the night's three cards: BBB bought inside its range at its open
+        // of 100.5, CCC still to open within its order, AAA above its range and not bought. The three cases stand with the last
+        // close on the row's first line, the floor of $96.00 under the stop of $98.00 so an open below it is skipped as too far
+        // below the buy.
         Assert.Equal(3, CountOf(page, "<span>Buys between $96.00 and $101.00</span><b class=\"judge-close\">Last close $100.00</b><span class=\"sale-note judge-buy\"><span class=\"judge-case\">Opens in that range: bought at the open.</span><span class=\"judge-case\">Opens higher than $101.00: waits up to 2 days for the price to dip back to $101.00 and buys there; otherwise skipped.</span><span class=\"judge-case\">Opens lower than $96.00: skipped, since it opened too far below the buy.</span></span>"));
         Assert.Equal(3, CountOf(page, "<p class=\"facts-h\">The plan</p>"));
         Assert.DoesNotContain("The plan code set", page, StringComparison.Ordinal);
@@ -72,27 +70,7 @@ public partial class ReadSurface
             SinglePageApp.BuyCases(new Core.Loop.BuyRange(101, 98), 98m)[2]);
         Assert.Equal(2, SinglePageApp.BuyCases(new Core.Loop.BuyRange(101, null), 98m).Count);
 
-        var five = System.Text.RegularExpressions.Regex.Match(page, "<section class=\"card\" data-card=\"judge-fixed-five\">.*?</section>", System.Text.RegularExpressions.RegexOptions.Singleline).Value;
-
-        Assert.Contains("Tonight it took the same 3 picks as the version above.", five, StringComparison.Ordinal);
-        Assert.Equal(["AAA", "BBB", "CCC"], System.Text.RegularExpressions.Regex.Matches(five, "<span class=\"judge-chip\" data-ticker=\"([A-Z]+)\">").Select(match => match.Groups[1].Value));
-        Assert.DoesNotContain("<article", five, StringComparison.Ordinal);
-        Assert.Contains("Each buys within its range.", five, StringComparison.Ordinal);
-
-        // From the operator's correction of 2026-11-24, item 7: the tally once, under the chips, and the variant named once, in
-        // its heading, the sentence repeating both gone.
-        var chipsAt = five.IndexOf("class=\"judge-chips\"", StringComparison.Ordinal);
-        var tallyAt = five.IndexOf("Bought so far: 1 of 3. Waiting within the 2-day order: 1. Not bought: 1 (1 opened above its range).", StringComparison.Ordinal);
-
-        Assert.True(chipsAt >= 0 && tallyAt > chipsAt, "The tally is not under the chips.");
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(five, "Bought so far: "));
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(five, "A fixed 5, version \\d+'s variant"));
-        Assert.DoesNotContain("in this version's own account and walked to their exits", five, StringComparison.Ordinal);
-
-        // Its account's figure: BBB's small move rounds to nothing, read as 0.0% and never as -0.0%.
-        Assert.Contains("Its own account: 0.0% since Wed 25 Nov, 1 open, 0 closed.", CountMarks.Off(five), StringComparison.Ordinal);
-
-        // From item 12, a variant's card waiting to buy says how it buys in the approved words: within its range from the range's
+        // A version's card waiting to buy says how it buys in the approved words: within its range from the range's
         // first night, at the open before it.
         var version = new JudgeVersionView(1, new DateOnly(2026, 11, 24), new DateOnly(2026, 11, 24), [], new JudgeScoreboard(0, 0, null, null, 300), []);
         var waiting = new JudgeCardView(3, 3, "CCC", null, null, null, "A third reason.", 100m, 98m, 104m, null, "1 week", JudgeMenu.Whole) { Range = JudgeAccounts.RangeOf(new DateOnly(2026, 11, 24), 100m, 2.0) };

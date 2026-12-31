@@ -19,8 +19,8 @@ public sealed partial class OrderNewsReader
     sealed record DealList(FilerNames Names, IReadOnlyList<DateOnly> Papers);
 
     // The reports one read of a stock keeps for telling a deal by: those of the days its news is read and, back to a first day, those
-    // under an item a deal is reported under, each not kept already.
-    sealed class Reports(DateOnly from, DateOnly need, IReadOnlySet<string> kept)
+    // under an item a deal is reported under, each not kept already. A stock whose news is not read has those of the second kind alone.
+    sealed class Reports(DateOnly from, DateOnly? need, IReadOnlySet<string> kept)
     {
         public List<Stored> Rows { get; } = [];
 
@@ -87,7 +87,7 @@ public sealed partial class OrderNewsReader
         return reports;
     }
 
-    async Task KeepReportsAsync(SqliteConnection connection, Working working, Fetched fetched, IReadOnlyList<Stored> reports, CancellationToken cancellation)
+    async Task KeepReportsAsync(SqliteConnection connection, Working working, string ticker, DateTimeOffset at, IReadOnlyList<Stored> reports, CancellationToken cancellation)
     {
         foreach (var report in reports)
         {
@@ -96,7 +96,7 @@ public sealed partial class OrderNewsReader
             await using var insert = connection.CreateCommand();
 
             insert.CommandText = InsertAgreement;
-            insert.Parameters.AddWithValue("$ticker", fetched.Ticker);
+            insert.Parameters.AddWithValue("$ticker", ticker);
             insert.Parameters.AddWithValue("$accession", report.Id);
             insert.Parameters.AddWithValue("$form", report.Form);
             insert.Parameters.AddWithValue("$items", report.Items.Count == 0 ? DBNull.Value : string.Join(',', report.Items));
@@ -106,7 +106,7 @@ public sealed partial class OrderNewsReader
             insert.Parameters.AddWithValue("$text", text.Gzip);
             insert.Parameters.AddWithValue("$sha256", text.Sha256);
             insert.Parameters.AddWithValue("$characters", text.Length);
-            insert.Parameters.AddWithValue("$at", Instant(fetched.At));
+            insert.Parameters.AddWithValue("$at", Instant(at));
             insert.Parameters.AddWithValue("$run_id", working.RunId);
 
             working.Rows += await insert.ExecuteNonQueryAsync(cancellation);
@@ -114,24 +114,80 @@ public sealed partial class OrderNewsReader
         }
     }
 
-    // The filing under which a stock's company is being bought out on a day with the sentence that says so, none where no deal stands.
-    // A list that could not be read says nothing of one, and its orders are not read that morning whatever its kept reports say.
-    async Task<StoryRead?> BoughtOutAsync(Known known, string ticker, DateOnly day, Fetched fetched, CancellationToken cancellation)
-    {
-        if (known.DealsFrom is not { } from || fetched.Deals is not { } list)
-        {
-            return null;
-        }
-
-        return BuyoutRule.Standing(
+    // The filing under which a stock's company is being bought out on a day with the sentence that says so, none where no deal stands,
+    // off its reports kept from a first day on and what the SEC's list of the day says of it.
+    async Task<StoryRead?> BoughtOutAsync(string ticker, string? company, DateOnly from, DealList list, DateOnly day, CancellationToken cancellation) =>
+        BuyoutRule.Standing(
             (await ReportsAsync(ticker, from, cancellation)).Select(report =>
             {
                 var on = OrderNewsDays.DayOf(report.At);
-                var read = BuyoutRule.Of(report.Text, report.Items, list.Names.On(on, known.CompanyOf(ticker)), on);
+                var read = BuyoutRule.Of(report.Text, report.Items, list.Names.On(on, company), on);
 
                 return (new StoryRead(report.Id, report.At, report.Title, report.Link, report.Site, StoryRead.Agreed, Sentence: read.Sentence), report.At, read);
             }),
             list.Papers,
             day);
+
+    const string NewestDeal = "SELECT stands, accession FROM stock_deal WHERE ticker = $ticker ORDER BY from_day DESC, rowid DESC LIMIT 1;";
+
+    // What a read found of whether a stock's company is being bought out, kept from the first session that opens after it was told
+    // where the newest row holds something else, so no account's past day is worked again by it. A deal is kept however much else of
+    // the company could not be read, and that none stands only where everything was. Whether a row was written.
+    // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
+    async Task<bool> KeepDealAsync(Working working, string ticker, StoryRead? deal, bool whole, CancellationToken cancellation)
+    {
+        if (deal is null && !whole)
+        {
+            return false;
+        }
+
+        working.DealsTold.Add(ticker);
+
+        await using var connection = await OpenAsync(cancellation);
+        await using var transaction = await connection.BeginTransactionAsync(cancellation);
+
+        (bool Stands, string? Accession) newest = (false, null);
+
+        await using (var select = connection.CreateCommand())
+        {
+            select.CommandText = NewestDeal;
+            select.Parameters.AddWithValue("$ticker", ticker);
+
+            await using var row = await select.ExecuteReaderAsync(cancellation);
+
+            if (await row.ReadAsync(cancellation))
+            {
+                newest = (row.GetInt32(0) == 1, row.IsDBNull(1) ? null : row.GetString(1));
+            }
+        }
+
+        if (newest == (deal is not null, deal?.Id))
+        {
+            return false;
+        }
+
+        var at = clock.UtcNow;
+
+        await using (var insert = connection.CreateCommand())
+        {
+            insert.CommandText = InsertDeal;
+            insert.Parameters.AddWithValue("$ticker", ticker);
+            insert.Parameters.AddWithValue("$from", Text(OrderNewsDays.FirstWhole(at)));
+            insert.Parameters.AddWithValue("$stands", deal is null ? 0 : 1);
+            insert.Parameters.AddWithValue("$accession", (object?)deal?.Id ?? DBNull.Value);
+            insert.Parameters.AddWithValue("$published", deal is null ? DBNull.Value : Instant(deal.At));
+            insert.Parameters.AddWithValue("$title", (object?)deal?.Title ?? DBNull.Value);
+            insert.Parameters.AddWithValue("$link", (object?)deal?.Link ?? DBNull.Value);
+            insert.Parameters.AddWithValue("$sentence", (object?)deal?.Sentence ?? DBNull.Value);
+            insert.Parameters.AddWithValue("$at", Instant(at));
+            insert.Parameters.AddWithValue("$run_id", working.RunId);
+
+            working.Rows += await insert.ExecuteNonQueryAsync(cancellation);
+            working.DealsKept++;
+        }
+
+        await transaction.CommitAsync(cancellation);
+
+        return true;
     }
 }

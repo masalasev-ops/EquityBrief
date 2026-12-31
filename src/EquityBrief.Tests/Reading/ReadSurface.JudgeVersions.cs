@@ -131,7 +131,7 @@ public partial class ReadSurface
         // saying what its account did, and every pick stored is drawn.
         // From 24.49 tonight's card stands on the picks tab and the earlier version's on its trades tab.
         var since = cards.Where(card => card.Contains("data-since", StringComparison.Ordinal)).ToArray();
-        var tonightCards = Blocks(System.Text.RegularExpressions.Regex.Replace(drawn, "<section class=\"card\" data-card=\"judge-fixed-five\">.*?</section>", string.Empty, System.Text.RegularExpressions.RegexOptions.Singleline), "<article class=\"home-idea judge-card\" data-ticker=\"[A-Z]+\">.*?</article>");
+        var tonightCards = Blocks(drawn, "<article class=\"home-idea judge-card\" data-ticker=\"[A-Z]+\">.*?</article>");
 
         Assert.Equal(2, cards.Count);
         Assert.Equal(2, since.Length);
@@ -159,7 +159,7 @@ public partial class ReadSurface
         using var client = host.CreateClient();
 
         static string[] CardsOf(string page) =>
-            [.. Blocks(System.Text.RegularExpressions.Regex.Replace(page, "<section class=\"card\" data-card=\"judge-fixed-five\">.*?</section>", string.Empty, System.Text.RegularExpressions.RegexOptions.Singleline), "<article class=\"home-idea judge-card\" data-ticker=\"[A-Z]+\">.*?</article>")];
+            [.. Blocks(page, "<article class=\"home-idea judge-card\" data-ticker=\"[A-Z]+\">.*?</article>")];
 
         var past = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge/2026-11-19"));
         var its = CardsOf(past);
