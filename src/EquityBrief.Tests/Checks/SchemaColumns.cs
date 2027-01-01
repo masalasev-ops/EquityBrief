@@ -227,6 +227,9 @@ public class SchemaColumns
     // Each of those the operator stopped before it had a slot.
     internal static string[] WaitingVariantStopStoreRows => [CheckReach.Key(Scope.StoresTable, "Waiting variant stops")];
 
+    // Each month's ten stocks that rose most and the one reason for each.
+    internal static string[] MonthWinnerStoreRows => [CheckReach.Key(Scope.StoresTable, "Month winners")];
+
     // 24.30's reading recipes, their runs, their figures and the data they asked for that the store lacks.
     internal static string[] RecipeStoreRows => [.. new[] { "Reading recipes", "Recipe runs", "Recipe readings", "Data requests" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
 
@@ -479,6 +482,7 @@ public class SchemaColumns
             .. FilingTextStoreRows,
             .. WaitingVariantStoreRows,
             .. WaitingVariantStopStoreRows,
+            .. MonthWinnerStoreRows,
             .. RecipeStoreRows,
             .. PartnerStoreRows,
             .. PartnerPickStoreRows,

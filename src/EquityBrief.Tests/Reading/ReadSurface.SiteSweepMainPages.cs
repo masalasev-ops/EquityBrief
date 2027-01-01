@@ -18,11 +18,12 @@ public partial class ReadSurface
     // The S&P 400's accounts over the last 30 days, which the accounts link and no main page is.
     const string FilteredView = "#/paper/accounts?span=30&universe=400";
 
-    // Every screen of the order, written by hand: nineteen on each index and ten drawn once.
+    // Every screen of the order, written by hand: twenty on each index and ten drawn once.
     static readonly string[] IndexScreensByHand =
     [
         "#/", "#/plans", "#/reached", "#/paper/orders", "#/paper/changed", "#/paper/accounts", "#/paper/shared", "#/paper/running", "#/paper/closed", "#/paper/rule/pullback", "#/paper/mine", "#/paper/older",
         "#/researched", "#/universe", "#/picker", "#/picker/trades", "#/picker/changed", "#/picker/nights", "#/picker/learns",
+        "#/winners",
     ];
 
     static readonly string[] SharedScreensByHand = ["#/run/", "#/queue", "#/watch", "#/history", "#/ledger", "#/loop", "#/loop/review", "#/loop/case", "#/marking", "#/paper/worth"];
@@ -47,10 +48,10 @@ public partial class ReadSurface
             expected.AddRange(Regex.Matches(linked, "data-family=\"([^\"]+)\"").Select(rule => rule.Groups[1].Value).Where(rule => rule != "pullback").Select(rule => "#/paper/rule/" + rule + query));
         }
 
-        Assert.True(expected.Count > 67,$"{expected.Count} pages, so no rule but the first runs on an index");
+        Assert.True(expected.Count > 70,$"{expected.Count} pages, so no rule but the first runs on an index");
         Assert.Equal(expected.Order(StringComparer.Ordinal), sweep.Pages.Select(page => page.Address).Order(StringComparer.Ordinal));
         Assert.All(sweep.Pages, page => Assert.Equal(200, page.Status));
-        Assert.Equal(67, SiteSweep.MainPagesDrawnFirst.Count);
+        Assert.Equal(70, SiteSweep.MainPagesDrawnFirst.Count);
 
         // Nothing wrong on any of them, and what their links and counts lead to said as not checked.
         Assert.DoesNotContain(sweep.Findings, finding => !OfItsTime(finding) && finding.Kind != SiteSweepResult.NotChecked);

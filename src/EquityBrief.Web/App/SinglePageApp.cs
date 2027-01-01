@@ -499,7 +499,7 @@ public sealed partial class SinglePageApp : IComponent
         + MenuGroup("picker", PickerMenu, $"<a href=\"{PickerTabRoute}\" data-view=\"picker\">{PickerPicksEntry}</a><a href=\"{PickerTradesRoute}\" data-view=\"picker-trades\">{PickerTradesEntry}</a><a href=\"{PickerChangedRoute}\" data-view=\"picker-changed\">{ChangedEntry}</a><a href=\"{PickerNightsRoute}\" data-view=\"picker-nights\">{PickerNightsEntry}</a><a href=\"{PickerLearnsRoute}\" data-view=\"picker-learns\">{PickerLearnsEntry}</a>")
         + MenuGroup("loop", MarkRenderer.CheckUpName, $"<a href=\"{LoopRoute}\" data-view=\"loop\">{MonthEntry}<span class=\"m-badge\" id=\"loop-badge\" data-put=\"0\" hidden></span></a><a href=\"{LoopRoute}?strategy={LoopFamilies[0]}\" data-view=\"loop-strategy\">{StrategyEntry}</a>{string.Concat(LoopPages.Select(one => $"<a href=\"{LoopRoute}?part={one.Part}\" data-view=\"loop-{one.Part}\">{Escaped(one.Name)}</a>"))}<a href=\"{CaseRoute}\" data-view=\"case\">{CaseName}</a><a href=\"{ReviewRoute}\" data-view=\"review\">{ReviewName}</a><a href=\"{LoopRoute}?part={LoopDecisionsPart}\" data-view=\"loop-{LoopDecisionsPart}\">{DecisionsEntry}</a><a href=\"{LoopRoute}?part={LoopAlarmPart}\" data-view=\"loop-{LoopAlarmPart}\">{AlarmEntry}</a>")
         + MenuGroup("research", "Research", $"<a href=\"{ResearchedRoute}\" data-view=\"researched\">Researched</a><a href=\"{QueueRoute}\" data-view=\"queue\">{QueueEntry}</a><a href=\"{WatchRoute}\" data-view=\"watch\">Watch list</a>" + LaneSwitch(lane))
-        + MenuGroup("records", "Records", $"<a href=\"{RunRoute}\" data-view=\"run\">{RunEntry}</a><a href=\"{LedgerRoute}\" data-view=\"ledger\">{LedgerEntry}</a><a href=\"{HistoryRoute}\" data-view=\"history\">History</a>")
+        + MenuGroup("records", "Records", $"<a href=\"{RunRoute}\" data-view=\"run\">{RunEntry}</a><a href=\"{LedgerRoute}\" data-view=\"ledger\">{LedgerEntry}</a><a href=\"{HistoryRoute}\" data-view=\"history\">History</a><a href=\"{WinnersRoute}\" data-view=\"winners\">{WinnersEntry}</a>")
         + "</nav>";
 
     public string Shell(string title, string lane = PaidLane) =>
@@ -691,6 +691,10 @@ public sealed partial class SinglePageApp : IComponent
             view = 'history';
             const history = await fetch('/screens/history' + (query ? '?' + query : ''));
             screen.innerHTML = await history.text();
+          } else if (path === '{{{WinnersRoute}}}') {
+            view = 'winners';
+            const winners = await fetch('{{{WinnersScreen}}}' + (query ? '?' + query : ''));
+            screen.innerHTML = await winners.text();
           } else if (path === '{{{MarkingRoute}}}') {
             view = 'marking';
             const marking = await fetch('/screens/marking');

@@ -858,7 +858,69 @@ public static class SchemaMigrations
         new Migration(235, "create news_press: each press of Wrong story and each one taken back, with the story as it stood", CreateNewsPress),
         new Migration(236, "create news_test_story and news_test_run: the stories marked by hand, and each reading of them by the news question and its model", CreateNewsTest),
         new Migration(237, "create order_story_whose: whose news a story read before a buy is, as the model answered it, and what an analyst changed", CreateOrderStoryWhose),
+        new Migration(238, "create month_winner: the ten stocks that rose most in each month in each index, and the one reason for each", CreateMonthWinner),
     ];
+
+    // The ten stocks that rose most in a month in an index, each with the one reason the strategies answer it by and what the strategy
+    // that got furthest did. A month worked again is a later run's rows beside the first's, and the newest run's are the ones read. It
+    // takes inserts alone.
+    // see: A month's winner that was missed has one reason of six and the months run from January 2019
+    const string CreateMonthWinner = @"
+        CREATE TABLE month_winner (
+            run_id            TEXT    NOT NULL,
+            index_code        TEXT    NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            month             TEXT    NOT NULL,
+            place             INTEGER NOT NULL CHECK (place BETWEEN 1 AND 10),
+            ticker            TEXT    NOT NULL,
+            from_session      TEXT    NOT NULL,
+            from_close        TEXT    NOT NULL,
+            to_session        TEXT    NOT NULL,
+            to_close          TEXT    NOT NULL,
+            rose              REAL    NOT NULL CHECK (rose > 0),
+            reason            TEXT    NOT NULL CHECK (reason IN ('caught', 'not-picked', 'held-back', 'not-reached', 'no-cash', 'too-late', 'too-early')),
+            family            TEXT,
+            picked_on         TEXT,
+            price             TEXT,
+            up_to             INTEGER NOT NULL CHECK (up_to IN (0, 1)),
+            floor             TEXT,
+            nearest           TEXT,
+            nearest_on        TEXT,
+            opened_under      INTEGER NOT NULL CHECK (opened_under IN (0, 1)),
+            stopped_on        TEXT,
+            held_why          TEXT,
+            cash_left         TEXT,
+            bought_on         TEXT,
+            paid              TEXT,
+            part_on           TEXT,
+            part_at           TEXT,
+            sold_on           TEXT,
+            sold_at           TEXT,
+            made              TEXT,
+            trades            INTEGER NOT NULL,
+            picker_bought_on  TEXT,
+            started           TEXT,
+            read_from         TEXT    NOT NULL CHECK (read_from IN ('past', 'paper')),
+            worked_at         TEXT    NOT NULL,
+            PRIMARY KEY (run_id, index_code, month, place),
+            UNIQUE (run_id, index_code, month, ticker),
+            CHECK ((reason = 'not-picked') = (family IS NULL)),
+            CHECK ((family IS NULL) = (picked_on IS NULL)),
+            CHECK ((reason IN ('caught', 'too-late', 'too-early')) = (bought_on IS NOT NULL)),
+            CHECK ((bought_on IS NULL) = (paid IS NULL)),
+            CHECK ((bought_on IS NULL) = (made IS NULL)),
+            CHECK ((reason IN ('held-back', 'no-cash')) = (stopped_on IS NOT NULL)),
+            CHECK ((nearest IS NULL) = (nearest_on IS NULL)),
+            CHECK ((part_on IS NULL) = (part_at IS NULL)),
+            CHECK ((sold_on IS NULL) = (sold_at IS NULL))
+        ) STRICT;
+
+        CREATE INDEX month_winner_by_month ON month_winner (index_code, month, worked_at);
+
+        CREATE TRIGGER month_winner_takes_inserts_alone_on_change BEFORE UPDATE ON month_winner
+        BEGIN SELECT RAISE(ABORT, 'month_winner takes inserts alone.'); END;
+        CREATE TRIGGER month_winner_takes_inserts_alone_on_removal BEFORE DELETE ON month_winner
+        BEGIN SELECT RAISE(ABORT, 'month_winner takes inserts alone.'); END;
+    ";
 
     // Whose news a story read before a buy is, by the one question the labels ask, and for an analyst's story whether a rating or a
     // price target was changed. An answer stands for its story while the question and the model stand. It takes inserts alone.

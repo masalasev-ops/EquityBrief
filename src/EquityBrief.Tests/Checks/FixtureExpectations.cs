@@ -176,6 +176,7 @@ public partial class FixtureExpectations
             .. SharedPaperClaims,
             .. OlderVersionClaims,
             .. EverythingRunningClaims,
+            .. WinnerClaims,
 
             // Why each paper trade lost money: the page's row and what each cause is told by.
             .. WorthClaims,

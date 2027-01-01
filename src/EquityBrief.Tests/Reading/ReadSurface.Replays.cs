@@ -448,6 +448,9 @@ public partial class ReadSurface
         Assert.Contains("the strategy's account, revision 4", page, StringComparison.Ordinal);
         Assert.Contains($"data-state=\"sold\" data-key=\"{OrderStatuses.Key(ReplayedSale.Who, "RPL", Sep(15))}\"", page, StringComparison.Ordinal);
 
+        // The bar between a stop and a take-profit is a held trade's, and this one is sold.
+        Assert.DoesNotContain("ot-track", page, StringComparison.Ordinal);
+
         // Fourteen days, a candle and a row each, opened on the day it sold, whose row alone is marked.
         Assert.Equal(14, Regex.Count(page, "<g class=\"rpl-candle"));
         Assert.Equal(14, Regex.Count(page, "<tr data-rpl-day="));

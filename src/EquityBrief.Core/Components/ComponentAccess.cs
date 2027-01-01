@@ -335,6 +335,8 @@ public enum Store
     StopTrade,
     // Every plan's and trade's state on each index as the night's order changes worked it, one row a plan.
     PlanState,
+    // The ten stocks that rose most in each month in each index and the one reason for each, which no rule reads.
+    MonthWinner,
     // The local model's account in words of each finished trade, one row a trade, which no rule reads.
     TradeStory,
     // The read before a buy: the versions its question is asked under, each fetch of a stock's news and filings, every story and

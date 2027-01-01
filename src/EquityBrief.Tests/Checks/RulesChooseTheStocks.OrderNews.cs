@@ -4,6 +4,7 @@ using EquityBrief.Core.OrderNews;
 using EquityBrief.Data;
 using EquityBrief.Tests.Harness;
 using EquityBrief.Worker.OrderNews;
+using EquityBrief.Worker.Winners;
 using DataStore = EquityBrief.Core.Components.Store;
 using Declared = EquityBrief.Core.Components.ComponentAccess;
 
@@ -14,9 +15,9 @@ namespace EquityBrief.Tests.Checks;
 // deciding folders; it writes its own ten tables and the run log alone; no other component touches the eight that hold its pin,
 // the stories, which a press that marks one alone reads beside it, the model's answers to them, whose news it said each is and the
 // filings a company's own sale is told from; and no source under the folders an account's orders are worked, priced and filled in
-// names where a model's output is stored. What code then gave each order that
-// morning, and from which day code told that a stock's company is being bought out, are read by the one reader of the accounts and
-// written by the read alone, and no source under the deciding folders names either.
+// names where a model's output is stored. What code then gave each order that morning is read by the one reader of the accounts and by
+// the months' winners, and from which day code told that a stock's company is being bought out by that reader alone; both are written
+// by the read alone, and no source under the deciding folders names either.
 // see: A pinned local model answers one fixed question about each story before a buy, and code decides the order
 public partial class RulesChooseTheStocks
 {
@@ -31,7 +32,7 @@ public partial class RulesChooseTheStocks
     internal static readonly string[] OrderNewsFolders = ["src/EquityBrief.Core/OrderNews", "src/EquityBrief.Worker/OrderNews"];
 
     // The components beside the read that read what code answered.
-    internal static readonly string[] OrderAnswerReaders = [nameof(PaperReads)];
+    internal static readonly string[] OrderAnswerReaders = [nameof(PaperReads), nameof(WinnersKeeper)];
 
     // The stories themselves, which the read surface reads at a press of Wrong story, to keep the one marked as it stood.
     // see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question
@@ -94,7 +95,13 @@ public partial class RulesChooseTheStocks
 
         Assert.True(others.Length >= 60, $"Read {others.Length} shipped components beside the reader, expected at least 60.");
         Assert.True(touching.Length == 0, $"Of the {others.Length} components beside the reader, these touch its tables: {string.Join("; ", touching)}.");
-        Assert.All(OrderAnswerReaders, reader => Assert.All(AnsweredByCode, table => Assert.Equal(Touch.Read, others.Single(component => component.Name == reader).Access.On(table))));
+        // The reader of the accounts reads both, and the months' winners only whether an order was held back.
+        Assert.Equal(
+            ["PaperReads Read OrderNews", "PaperReads Read StockDeal", "WinnersKeeper Read OrderNews"],
+            OrderAnswerReaders.SelectMany(reader => AnsweredByCode
+                .Select(table => (Table: table, Touched: others.Single(component => component.Name == reader).Access.On(table)))
+                .Where(one => one.Touched != Touch.None)
+                .Select(one => $"{reader} {one.Touched} {one.Table}")));
         Assert.DoesNotContain(Deciding, one => OrderAnswerReaders.Contains(one.Name));
 
         var deciding = SourcesUnderTheFolders();

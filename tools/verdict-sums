@@ -8,7 +8,8 @@
 #
 # The worker's verdict-sums verb waits by itself for the night, the AI stock picker, the picks proof, the site sweep, a fill
 # check and the monthly run, whoever started them, saying so under the data root's waiting folder, and ends at once where
-# another sums run waits or runs; then it reads the Treasury's bills and stores each rule's account and figures.
+# another sums run waits or runs; then it reads the Treasury's bills and stores each rule's account and figures. As it ends, the
+# script starts the month's winners as a process of its own.
 #
 #   tools/verdict-sums            the sums, stored
 #   tools/verdict-sums --proof    the proof page under the data root's verdict-sums folder, and no row written
@@ -119,5 +120,15 @@ echo "verdict-sums: $note"
 
 export EquityBrief__DataRoot="$data"
 
-exec dotnet "$built" verdict-sums "${pass[@]}"
+ended=0
+dotnet "$built" verdict-sums "${pass[@]}" || ended=$?
+
+# Once the sums have ended, each month that has ended and is not kept yet has its ten winners worked by a process of its own, kept as
+# any scheduled job's run is, which waits as a run started by hand does; this script ends with what the sums ended with.
+# see: A month's winner that was missed has one reason of six and the months run from January 2019
+if [ "${#pass[@]}" = 0 ]; then
+    bash "$root/tools/scheduled" month-winners > /dev/null 2>&1 < /dev/null &
+fi
+
+exit "$ended"
 }

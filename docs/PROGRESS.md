@@ -20973,3 +20973,42 @@ Carried:    - going live, each on the operator's word: the marked stories loaded
               story labelled again under it, and the read surface started last.
             - a story found only to name a stock is still counted by the night's own counter of a stock's news, which asks no model. That
               count draws nothing and can only make a report due again.
+
+### 28.6 - The ten stocks that rose most in each month stand on one page with one reason each, and an open trade's bar on its stock's page   2026-12-31
+
+Queue:      done, 28.0 to 28.5c and 28.7a and 28.7c; in progress, this; next, 28.7b and then 28.8.
+Ordered:    by the operator on 2026-12-29, word for word in `prompts/2026-12-29-28.0-phase-28-plan-order.md`, with their answers of
+            2026-12-31 on its reasons and its first month in `prompts/2026-12-31-28.6-28.7-operators-answers.md` and on its mockup in
+            `prompts/2026-12-31-28.5b-operators-answers.md`: yes, the ten first, and the counts in one short row of small boxes above them.
+Built:      - *the page of the month's winners,* last under Records. Each index's ten stocks that rose most in a month, each with its one
+              reason and what happened in a sentence or two; seven small boxes above them, each opening to what it means; and the year
+              beneath them a month a row. Its index boxes and the bar's menu show the same index.
+            - *what each month is read from.* A month to December 2026 from past prices: every order each strategy would have placed since
+              January 2019 at today's settings, as the newest verdict sums keep them. A later month off the paper accounts themselves.
+            - *a job of its own.* The verdict sums' script starts it as they end, after the monthly run. It works each month that has ended
+              and is not kept yet, and waits for the night, the picker, the sweep and a fill check whoever starts it. The Run page draws
+              it beneath the sums. The months to December 2026 are worked once, by hand, on the operator's word.
+            - *the bar on a stock's page,* the one Accounts draws, on every open trade's card.
+Checks:     the sweep of every page holds each box, each row and each line of the year to one another, the ten to the order they rose, and the
+            page's index to the bar's.
+Measured:   the S&P 500's 95 months from January 2019 worked in 1 minute 46 seconds on a copy of the store with nothing written, each
+            strategy's account within 0.6% of what the sums hold and three of the six to the dollar. Of its 950 winners 569 were never
+            picked, 252 never reached their price, 80 were caught, 18 found no cash, 17 were bought too late and 14 sold too early.
+            December 2024 was worked by hand from the copy's prices and orders: the same ten in the same order, the same rises, and each
+            one's reason with its days and prices, the $3,804.16 of cash left on 20 December among them.
+Moved:      no pinned file of a live rule changed, and none of the verdict sums', so their fingerprint stands as 28.7a left it.
+Guide:      a part of its own, the map of the pages, and a stock's page.
+Found:      most strategies' present settings began late in December 2026, so the paper accounts hold too little of December to answer for
+            it. The mockup said they would from December on; they do from January.
+Tests:      7,008, 23 more than the entry of 28.7a.
+Mutated:    80, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
+            wrong one. 62 turned a test red that was chosen for them before the run, and eighteen did over more of the tests or once a
+            check was written for them. Two more changed nothing, and the code they bent was taken out.
+Claims:     1,971, 6 more: the month winners' store with its catalogue and matrix rows, and the three rows of the page.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 7,008 of 7,008 tests ran with none failed, migrations 0 to
+            238 with none pending, schema version 238, against `data-ci` and never `data`; the phase report 74 tables, 1,971
+            claims, 1,971 passing, none out of scope and none unexamined, 1,989 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the months to December 2026 worked on the live store once, on the operator's word, and December itself after the first sums run
+            that reaches its last session for every strategy.

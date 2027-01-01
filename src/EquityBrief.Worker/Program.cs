@@ -34,6 +34,11 @@ using Microsoft.Extensions.Configuration;
 IClock startedOn = SystemClock.ForUnitedStatesSessions();
 EquityBrief.Core.Sweep.SweepFigures.ScoreThrough(startedOn.SessionDateAt(startedOn.UtcNow));
 
+if (args.Length > 0)
+{
+    HandRuns.TakeTheMarkOff(args[0]);
+}
+
 // A long job and a run started by hand run below the operator's own work, and say first what they run at: a long job on the output
 // its log keeps, and any other on the error stream, because a replay's comparison is kept as a record read from its first line.
 // see: Every long job runs below the operator's own work, at below-normal priority on at most half the machine's cores
@@ -184,6 +189,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "account-audit" => await AccountAuditVerb(args),
     "site-sweep" => await SiteSweepVerb(args),
     "verdict-sums" => await VerdictSumsVerb(args),
+    "month-winners" => await MonthWinnersVerb(args),
     "writers" => await WritersVerb(args),
     "night-note" => await NightNoteVerb(args),
     "survivor-retire" => await SurvivorRetireVerb(args),
@@ -1080,6 +1086,39 @@ static async Task<int> VerdictSumsVerb(string[] args)
     catch (Exception failure) when (failure is SqliteException or IOException or InvalidOperationException)
     {
         Console.Error.WriteLine($"{EquityBrief.Worker.Verdicts.VerdictSums.Stage}: " + failure.Message);
+
+        return 1;
+    }
+}
+
+// The ten stocks that rose most in each month in each index and the one reason for each: each month from January 2027 that has ended
+// and is not kept yet, and with '--past' the ones before it that are not, '--again' working every one of those again; '--index'
+// works one index, and '--print' writes the months to the output and stores nothing.
+// see: A month's winner that was missed has one reason of six and the months run from January 2019
+static async Task<int> MonthWinnersVerb(string[] args)
+{
+    var verb = EquityBrief.Worker.Winners.WinnersKeeper.Verb;
+    var (past, again, print) = (args.Contains("--past", StringComparer.Ordinal), args.Contains("--again", StringComparer.Ordinal), args.Contains("--print", StringComparer.Ordinal));
+    var index = VerbArguments.Value(args, "--index");
+
+    if ((again && !past) || (index is not null && !EquityBrief.Core.Paper.AccountOrderWork.Indices.Contains(index)))
+    {
+        Console.Error.WriteLine($"{verb}: '--again' goes with '--past' alone, and '--index' names GSPC, MID or SML.");
+
+        return 2;
+    }
+
+    var configuration = WorkerConfiguration.WithoutSecrets(AppContext.BaseDirectory);
+    var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+
+    try
+    {
+        return await new EquityBrief.Worker.Winners.WinnersKeeper(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot)
+            .RunAsync(index is null ? EquityBrief.Core.Paper.AccountOrderWork.Indices : [index], past, again, print, Console.Out);
+    }
+    catch (Exception failure) when (failure is SqliteException or IOException or InvalidOperationException)
+    {
+        Console.Error.WriteLine($"{verb}: " + failure.Message);
 
         return 1;
     }
@@ -2582,7 +2621,7 @@ static async Task<int> TestsEnd(string[] args)
 static int NoVerb()
 {
     Console.Error.WriteLine(
-        "EquityBrief.Worker: no verb given. 129 are built:'migrate' applies pending migrations, " +
+        "EquityBrief.Worker: no verb given. 130 are built:'migrate' applies pending migrations, " +
         "'nightly --fixture <folder>' runs the night's steps in order, with '--resume' running the rest of the newest " +
         "night from the first step its tries have not finished, " +
         "'fundamentals --ticker <TICKER>' fetches one name's quarters and balance sheet, " +
@@ -2919,6 +2958,7 @@ static int NoVerb()
         "'site-sweep' has the read surface sweep every page of the newest night and the twenty nights before it and keeps its result as a row of its own, one that left no result as not run, and sends one phone message where it was not clean, once no night, drain, monthly step, research run or run on the local model holds its lock, as the Sunday job does with '--nights', with '--main-pages' sweeping the main pages alone, as the work after the night does once its order changes are written, and with '--keep' keeping what the surface kept alone, " +
         "'off-peak' runs the off-peak run's steps one after another, each a process of its own and its lines kept with their times, and answers 3 where one is going already, " +
         "'verdict-sums' waits for the night, the AI stock picker, the picks proof, the site sweep, a fill check and the monthly run, whoever started them, reads the Treasury's 3-month bills a year a request and stores the S&P 500's pullback walked as one account over each half of its record and as its live account with each one's Sharpe ratio and worst fall beside its fund's, ending at once where another sums run waits or runs, with '--proof' writing the proof page under the data root and no row and '--treasury <folder>' reading the Treasury's yearly files captured there, " +
+        "'month-winners' works the ten stocks that rose most in each month in each index and the one reason for each, each month from January 2027 that has ended and is not kept yet, and with '--past' the months before it that are not, '--again' working those again, '--index GSPC|MID|SML' one index, '--print' storing nothing; it waits for the night and the other runs as one started by hand does, whoever starts it, " +
         "'writers' names every writer running, each worker process and the night's lock, with the run log's newest rows, and answers 3 where any runs, which tools/merge refuses on, " +
         "'night-note --session <yyyy-MM-dd> --words <the line>' writes a line the operator asked for under a stored night, which the Run page draws beneath its headline, " +
         "'survivor-retire --id <survivor> --why <words>' retires a queued survivor on the operator's word, its picks kept and no night walking it again, refusing one not queued, " +

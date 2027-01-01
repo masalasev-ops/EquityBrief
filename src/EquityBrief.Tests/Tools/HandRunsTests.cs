@@ -170,6 +170,31 @@ public class HandRunsTests
     }
 
     // Both scripts the scheduler calls mark what they start before they start it, and every long run stands at its safe points.
+    // The month's winners are started as the verdict sums end, by the scheduler's script at no hour of their own, and wait for a fill
+    // check going then as a run started by hand does; the sums and every other run keep the mark they were started with. The worker
+    // takes it off before it reads what started it.
+    // see: A month's winner that was missed has one reason of six and the months run from January 2019
+    [Fact]
+    public void TheMonthsWinnersWaitAsARunStartedByHandWhoeverStartsThem()
+    {
+        using var root = new TemporaryDirectory();
+        using var check = Run(root.Path, "fill-check");
+
+        foreach (var (verb, waits) in new[] { (EquityBrief.Worker.Winners.WinnersKeeper.Verb, true), ("verdict-sums", false), ("off-peak", false) })
+        {
+            var marks = Marked((HandRuns.StartedByKey, HandRuns.Scheduler));
+
+            Assert.Null(HandRuns.MustGiveWay(root.Path, marks));
+            HandRuns.TakeTheMarkOff(verb, marks);
+            Assert.Equal((waits, waits ? "the fill check" : null), (HandRuns.ByHand(marks), HandRuns.MustGiveWay(root.Path, marks)));
+        }
+
+        var worker = File.ReadAllText(Path.Combine(Repository.Root, "src", "EquityBrief.Worker", "Program.cs"));
+        var taken = worker.IndexOf("HandRuns.TakeTheMarkOff(args[0]);", StringComparison.Ordinal);
+
+        Assert.True(taken > 0 && taken < worker.IndexOf("HandRuns.BeforeAsync(", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void TheSchedulersScriptsMarkWhatTheyStart()
     {

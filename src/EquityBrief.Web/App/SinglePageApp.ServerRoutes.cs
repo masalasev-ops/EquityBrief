@@ -77,6 +77,7 @@ public sealed partial class SinglePageApp
             _ when path.StartsWith(UniverseRoute, StringComparison.Ordinal) => "/screens/universe" + asked,
             LedgerRoute => "/screens/ledger" + asked,
             HistoryRoute => "/screens/history" + asked,
+            WinnersRoute => WinnersScreen + asked,
             MarkingRoute => "/screens/marking",
             CaseRoute => "/screens/loop/case" + asked,
             ReviewRoute => "/screens/loop/review" + asked,

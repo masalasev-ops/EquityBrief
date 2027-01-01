@@ -328,6 +328,13 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "News question test"),
     ];
 
+    // Each month's ten stocks that rose most and the one reason for each.
+    internal static string[] WinnersKeeperRows =>
+    [
+        CheckReach.Key(Scope.CatalogueTable, "Winners keeper"),
+        CheckReach.Key(Scope.MatrixTable, "Winners keeper"),
+    ];
+
     // What each strategy's account did with an order the news held back.
     internal static string[] AccountFillerRows =>
     [
@@ -642,6 +649,7 @@ public partial class ComponentAccess
             .. TradeStoryRows,
             .. OrderNewsReaderRows,
             .. NewsQuestionTestRows,
+            .. WinnersKeeperRows,
             .. AccountFillerRows,
             .. DipClosingRows,
             .. ReplacedClosingRows,

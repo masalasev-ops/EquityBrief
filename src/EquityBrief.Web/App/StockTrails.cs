@@ -17,6 +17,7 @@ public static class StockTrails
         (SinglePageApp.ResearchedRoute, "Researched"),
         (SinglePageApp.LedgerRoute, "Ledger"),
         (SinglePageApp.HistoryRoute, "History"),
+        (SinglePageApp.WinnersRoute, SinglePageApp.WinnersEntry),
         (SinglePageApp.LoopRoute, "Improvement loop"),
     ];
 

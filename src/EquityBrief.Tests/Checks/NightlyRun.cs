@@ -2446,9 +2446,10 @@ public partial class NightlyRun
         // after a planned pick, whose bars benchmark it; and the long members' check each index's members on the newest
         // stored session, whose long history it holds to their newest bar; and the fill step each index's members on the
         // night a short-term dip was listed, which its comparison buys; and the read before the open the three indices' members on
-        // its day, whose company reports tell a buyout.
+        // its day, whose company reports tell a buyout; and the months' winners each index's members on a month's first session, among
+        // which the ten are told, and the page of them the members on its day, whose companies it names and links to.
         Assert.Equal(
-            ["CalendarFetcher", "ChartChecker", "DecisionCards", "DipComparisons", "DipFamily", "DividendKeeper", "EntryReader", "FamilyRecorder", "FilingsRefresher", "FundamentalReader", "FundamentalScorer", "HeavyweightBook", "ImprovingFamily", "IndexFamilies", "LadderBuilder", "LocalRun.Probes", "LongMembers", "MemberReader", "MembershipLoader", "MoveAnnotator", "NewsLabeller", "NewsPulseCounter", "NightClose", "NightClose", "OrderNewsReader.Members", "QualityFamily", "QuarterFetcher", "RatingsRefresh", "ReadApi", "ReadApi", "ReadApi", "ReadApi", "ReadApi", "ReadApi", "ReadApi.NewsMood", "ReadApi.Standing", "ReleaseFetch", "RuleCards", "SecTickers", "ShortlistBuilder", "SwingFilter", "SwingReader", "TakenFollower", "TrendsFetcher"],
+            ["AccountWinners", "CalendarFetcher", "ChartChecker", "DecisionCards", "DipComparisons", "DipFamily", "DividendKeeper", "EntryReader", "FamilyRecorder", "FilingsRefresher", "FundamentalReader", "FundamentalScorer", "HeavyweightBook", "ImprovingFamily", "IndexFamilies", "LadderBuilder", "LocalRun.Probes", "LongMembers", "MemberReader", "MembershipLoader", "MoveAnnotator", "NewsLabeller", "NewsPulseCounter", "NightClose", "NightClose", "OrderNewsReader.Members", "QualityFamily", "QuarterFetcher", "RatingsRefresh", "ReadApi", "ReadApi", "ReadApi", "ReadApi", "ReadApi", "ReadApi", "ReadApi.NewsMood", "ReadApi.Standing", "ReleaseFetch", "RuleCards", "SecTickers", "ShortlistBuilder", "SwingFilter", "SwingReader", "TakenFollower", "TrendsFetcher", "WinnersKept"],
             member.Order(StringComparer.Ordinal));
 
         // And the span form, read by nothing a night runs.

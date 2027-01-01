@@ -352,8 +352,8 @@ public partial class ReadSurface
         // and the Rule and Show bar Paper trading and Past picks share, seven, and the Improvement loop's monthly run, its
         // month's strategy and the notebook's choices, which share one, eight, and with the universe's picker taken out
         // of every page for the bar's menu, seven, and the older versions' three choices, as wide as what holds them, and the
-        // same where one has nothing to choose yet, nine.
-        Assert.Equal(9, rules.Length);
+        // same where one has nothing to choose yet, nine, and the winners page's month, ten.
+        Assert.Equal(10, rules.Length);
         Assert.True(widened.Length == 0, $"A rule gives a select a width of its own: {string.Join("; ", widened)}.");
 
         // The 22.6 correction: a flex item is no narrower than its widest content unless a rule lets it be, so the Showing
