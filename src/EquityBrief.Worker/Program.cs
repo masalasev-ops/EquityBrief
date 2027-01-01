@@ -6096,7 +6096,7 @@ static async Task<int> LabelNews(string[] args)
         return 0;
     }
 
-    // '--all' labels every admitted story the store holds once, the member's own, newest first, in a batch that stops
+    // '--all' labels every admitted story still read once, the member's own, newest first, in a batch that stops
     // before the instant '--until' names, the next writer's slot, and starts while no night or drain holds the store.
     if (args.Contains("--all"))
     {
@@ -6203,7 +6203,7 @@ static async Task<int> PublishSiteVerb(string[] args)
 
 // The articles of the last days stored at once, one dated query a day, for the names the index holds, run by hand on
 // the operator's word so the labeller's window is full from its first night rather than filling over a month.
-// see: A news article is stored once per member with its admissibility judged, and a label is never overwritten
+// see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
 static async Task<int> NewsFill(string[] args)
 {
     var configuration = Configuration();

@@ -20865,3 +20865,39 @@ Carried:    - to the second part of this: a new test's result on past prices ove
             - to the same: the AI stock picker's tests on paper stop by the same two rules. The first of them is three months old at the
               end of February 2027. Statistics only is what the picker is measured against and is never stopped by itself.
             - the 67 stopped on the live store by the remedy, once this has merged.
+
+### 28.7c - A stored news story and its label are kept for good, and everything that reads news reads the days it read before   2027-01-01
+
+Queue:      done, 28.0 to 28.5b with their corrections and the first part of 28.5c; in progress, this, a small change of its own taken
+            ahead of the rest since every night dropped another day's stories; next, 28.7a and then 28.6.
+Ordered:    by the operator on 2027-01-01, word for word in `prompts/2027-01-01-28.7c-keep-the-news-operators-order.md`.
+Built:      - *nothing is deleted for its age.* The night drops no story and the labeller no label, and the store itself refuses to delete
+              either, whatever asks. An answer that could not be read is the one thing still removed, by hand, so its story is asked again.
+            - *the same days read as before.* Old stories were always gone, so thirteen reads set no limit of their own. Each now carries
+              one, in one piece of text: a stock's page, the news counts on Plans and the lists, the industry news mood, a finished trade's
+              count of stories, what the labeller asks and counts, the AI stock picker's facts and the comparison of two models' labels.
+              The labeller goes back to no older story. The read before the open asks its own news and never read these.
+            - *one line on the Run page,* beneath its board: since when news is kept, how many stories there are and how much room they
+              take. The night works it out and says it on its own row, adding the stories stored since the night before.
+Measured:   on the operator's store at 1:46 am: 24,541 stories first stored from 30 November to 31 December 2026 and 23,336 labels, about
+            115 MB in all, which is also about what a month adds. Every story has the instant it was published and the night it was first
+            stored, and every label the model that gave it. 1,205 stories hold no label: those refused as they were stored, and the newest
+            night's, not read yet. Not in the store at all are stories published on a day with no trading, and those published after a
+            night's own read of that day, since the night asks for the news of the trading day alone.
+Checks:     each reader is asked twice, over a store holding older stories and over a copy without them, and answers the same; every
+            statement of the shipped source that reads the stories is held to state the days; and no statement may remove a story, or a
+            label but an unreadable answer.
+Moved:      no pinned file of a live rule changed. The sums' own fingerprint moved, since files they read changed,
+            `9f97c0e8b9a95ecb` to `f6036ead4bf859c1`.
+Guide:      what is kept of the news and why, the days read, and the Run page's line.
+Tests:      6,928, 25 more than the entry before it.
+Mutated:    65, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
+            wrong one. 63 turned a test red that stood, and two did once checks were written for them: a label's cause left out of the
+            size, and the index by night left out.
+Claims:     1,956, as before it: the limits' row was there and says the days read where it said how long a story was kept.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,928 of 6,928 tests ran with none failed, migrations 0 to
+            234 with none pending, schema version 234, against `data-ci` and never `data`; the phase report 73 tables, 1,956
+            claims, 1,956 passing, none out of scope and none unexamined, 1,974 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - to 28.7a: the reads of stories it adds carry the same limit.

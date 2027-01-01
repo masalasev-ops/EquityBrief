@@ -266,7 +266,7 @@ public partial class ReadSurface
         Assert.Contains("One row for every print still kept, from the provider's earnings calendar", page, StringComparison.Ordinal);
         Assert.Contains("One row for every print over the last year, from the provider's earnings calendar", tonight, StringComparison.Ordinal);
 
-        foreach (var words in new[] { "moves-kept", "reactions-kept", "news-kept", "no longer holds whole" })
+        foreach (var words in new[] { "moves-kept", "reactions-kept", "news-shown", "no longer holds whole" })
         {
             Assert.DoesNotContain(words, tonight, StringComparison.Ordinal);
         }
@@ -293,7 +293,7 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public void AnEarlierNightsMovesSayWhichStoriesAreStillKeptBeforeSayingNoneIsLabelled()
+    public void AnEarlierNightsMovesSayWhichStoriesAreStillReadBeforeSayingNoneIsLabelled()
     {
         var night = new DateOnly(2026, 11, 2);
         MoveCell[] moves = [new(new DateOnly(2026, 10, 14), 1, 4.0, 1, Taken: new Core.Moves.MoveCause(Core.Moves.MoveCauses.Neither, null, [], [], []))];
@@ -302,23 +302,23 @@ public partial class ReadSurface
         string Line(DateOnly? keptOn, bool labelled = false) =>
             Assert.Single(Blocks(WebUtility.HtmlDecode(new MarkRenderer().MovesTable("AAA", moves, null, labelled ? cover : null, kept: keptOn is { } on ? (night, on) : null)), "<p class=\"labels-cover\".*?</p>"));
 
-        // The newest night 20 Nov: stories from 20 Oct on are kept, inside the thirty days before 2 Nov.
-        Assert.Contains("The store keeps a story and its label for 31 days back from its newest night, and none of AAA's stories still kept from before this night is labelled", Line(new DateOnly(2026, 11, 20)), StringComparison.Ordinal);
-        Assert.Contains("and AAA's first labelled story still kept was published on 2026-10-20", Line(new DateOnly(2026, 11, 20), labelled: true), StringComparison.Ordinal);
+        // The newest night 20 Nov: stories from 20 Oct on are read, inside the thirty days before 2 Nov.
+        Assert.Contains("Pages read the stories of the newest 31 days and their labels, and none of AAA's stories still read from before this night is labelled", Line(new DateOnly(2026, 11, 20)), StringComparison.Ordinal);
+        Assert.Contains("and AAA's first labelled story still read was published on 2026-10-20", Line(new DateOnly(2026, 11, 20), labelled: true), StringComparison.Ordinal);
 
-        // The newest night 22 Dec: none from before 2 Nov is kept.
-        Assert.Contains("data-kept=\"none\">The store keeps a story and its label for 31 days back from its newest night, so none from before this night is kept now", Line(new DateOnly(2026, 12, 22)), StringComparison.Ordinal);
+        // The newest night 22 Dec: none from before 2 Nov is read.
+        Assert.Contains("data-read=\"none\">Pages read the stories of the newest 31 days and their labels, so none from before this night is read now", Line(new DateOnly(2026, 12, 22)), StringComparison.Ordinal);
 
         // The newest night's own page as before.
         Assert.Contains("over the thirty days before it, and none of AAA's stories is labelled", Line(null), StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task AStocksEarlierPageSaysWhichStoriesTheStoreStillKeeps()
+    public async Task AStocksEarlierPageSaysWhichStoriesAreStillShown()
     {
         using var store = NewsStore();
 
-        // The newest night 8 Sep keeps stories from 8 Aug on: 4 Sep reads back to 5 Aug and 31 Jul to 1 Jul.
+        // The newest night 8 Sep shows stories from 8 Aug on: 4 Sep reads back to 5 Aug and 31 Jul to 1 Jul.
         Evening(store, "2026-07-31", filter: true, [new Member("AG", Passed: true, Rank: 1)]);
 
         using var host = new Host(store.Root);
@@ -327,21 +327,21 @@ public partial class ReadSurface
 
         var part = await NewsOf($"/screens/name/AG/{NewsEarlier}");
 
-        Assert.Contains("<p class=\"news-kept\" data-kept-from=\"2026-08-08\">The store keeps a story for 31 days, so of the thirty days before this night it still holds those from 2026-08-08 on, and these are drawn from them.</p>", part, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"news-shown\" data-shown-from=\"2026-08-08\">Pages show the stories of the newest 31 days, so of the thirty days before this night these are those from 2026-08-08 on.</p>", part, StringComparison.Ordinal);
         Assert.Contains("neutral from 2026-08-08 to this night, opinion pieces counted in none.", part, StringComparison.Ordinal);
 
-        Assert.Contains("<p class=\"news-none\" data-why=\"no-longer-kept\">The store keeps a story for 31 days, so none from the thirty days before this night is kept now.</p>", await NewsOf("/screens/name/AG/2026-07-31"), StringComparison.Ordinal);
+        Assert.Contains("<p class=\"news-none\" data-why=\"no-longer-shown\">Pages show the stories of the newest 31 days, so none from the thirty days before this night is shown.</p>", await NewsOf("/screens/name/AG/2026-07-31"), StringComparison.Ordinal);
 
         var tonight = await NewsOf("/screens/name/AG");
 
-        Assert.DoesNotContain("news-kept", tonight, StringComparison.Ordinal);
+        Assert.DoesNotContain("news-shown", tonight, StringComparison.Ordinal);
         Assert.Contains("neutral over the thirty days before, opinion pieces counted in none.", tonight, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void TheStoreKeepsAStoryThirtyOneDaysBackFromItsNewestNight()
+    public void AStoryIsReadThirtyOneDaysBackFromTheNewestNight()
     {
-        var from = NewsKept.From(new DateOnly(2026, 12, 22));
+        var from = NewsReach.From(new DateOnly(2026, 12, 22));
 
         Assert.Equal(new DateOnly(2026, 11, 21), from);
 
@@ -349,14 +349,14 @@ public partial class ReadSurface
         // of the thirty before 20 Nov nothing is left. The newest night is handed no day.
         Assert.Equal(
             [NewsHeld.All, NewsHeld.Part, NewsHeld.Part, NewsHeld.None],
-            new[] { new DateOnly(2026, 12, 21), new DateOnly(2026, 12, 20), new DateOnly(2026, 11, 21), new DateOnly(2026, 11, 20) }.Select(night => NewsKept.Of(night, from)));
-        Assert.Equal(NewsHeld.All, NewsKept.Of(new DateOnly(2026, 12, 22), null));
+            new[] { new DateOnly(2026, 12, 21), new DateOnly(2026, 12, 20), new DateOnly(2026, 11, 21), new DateOnly(2026, 11, 20) }.Select(night => NewsReach.Of(night, from)));
+        Assert.Equal(NewsHeld.All, NewsReach.Of(new DateOnly(2026, 12, 22), null));
     }
 
     [Theory]
     [InlineData("2026-10-05", "News since 4 Sep: no label")]
-    [InlineData("2026-11-20", "News, 30 days: no longer kept")]
-    public async Task PlansOfAnEarlierNightNameTheirNightAndTheStoriesStillKept(string newest, string news)
+    [InlineData("2026-11-20", "News, 30 days: no longer shown")]
+    public async Task PlansOfAnEarlierNightNameTheirNightAndTheStoriesStillShown(string newest, string news)
     {
         using var store = PlanTradesStore();
 

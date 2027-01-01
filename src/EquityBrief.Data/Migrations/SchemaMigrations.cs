@@ -854,7 +854,22 @@ public static class SchemaMigrations
         new Migration(231, "create stock_deal: the day each stock's company was first read as being bought out and the day it no longer was", CreateStockDeal),
         new Migration(232, "create waiting_variant_stop: each test that waited for a place in its family and was stopped before it had one", CreateWaitingVariantStop),
         new Migration(233, "add to picker_rule the cut points and the closed trades' results its test read, which a version started from it later runs on", AddPickerRuleTested),
+        new Migration(234, "keep every stored story and its label for good: the store refuses to delete one, and an index by night finds the days still read; no row moves", KeepStories),
     ];
+
+    // Every stored story and its label are kept for good. The store itself refuses to delete a story, and a label but an answer that
+    // could not be read, which the labeller forgets so the story is asked again. The index finds the newest night and the days still
+    // read without reading the older stories. Nothing stored is changed.
+    // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
+    const string KeepStories = @"
+        CREATE INDEX news_article_by_night ON news_article (session_date, ticker, article_id);
+
+        CREATE TRIGGER news_article_is_kept BEFORE DELETE ON news_article
+        BEGIN SELECT RAISE(ABORT, 'a stored story is kept for good.'); END;
+
+        CREATE TRIGGER news_label_is_kept BEFORE DELETE ON news_label WHEN OLD.outcome <> 'unreadable'
+        BEGIN SELECT RAISE(ABORT, 'a story''s label is kept for good.'); END;
+    ";
 
     // What a rule of the AI stock picker's was tested by, kept with the rule so a version can be started from it on a later day: the cut
     // points its test read off the early years and each closed trade's result in the order it closed. A row written before holds neither.
@@ -7215,11 +7230,11 @@ public static class SchemaMigrations
     ";
 
     // The articles the night's one news query brings back, one row per member per article with its text cut
-    // and its admissibility judged as it is stored, kept for thirty-one days; and the labels a paid model gave
+    // and its admissibility judged as it is stored; and the labels a paid model gave
     // them, one row per article per profile per instruction version, never overwritten, an answer that could
     // not be read kept as unreadable with its cause so it is not paid for again.
     // see: The news labeller is a process of its own the off-peak run starts, and labels on the local model under a pin of its own
-    // see: A news article is stored once per member with its admissibility judged, and a label is never overwritten
+    // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
     const string CreateNewsArticlesAndLabels = @"
         CREATE TABLE news_article (
             ticker          TEXT NOT NULL,

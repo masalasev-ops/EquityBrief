@@ -1,30 +1,32 @@
+using EquityBrief.Data;
 using EquityBrief.Web.App;
 
 namespace EquityBrief.Api.Reading;
 
 // What the History page's labels row reads for the industry news mood split: on each index, the members on the newest
 // session, joined by it and not yet left, holding a
-// stored story, those whose every story stored before the newest session holds a label, the end of the newest backlog, the
+// story still read, those whose every such story stored before the newest session holds a label, the end of the newest backlog, the
 // newest label written for a story stored more than a session before it, and the sessions the bar store holds after it.
 // see: The sector splits read a sector as it stood off the funds' industry headings through a stated map, and the filed GICS sector after the schedules end
+// see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
 public sealed partial class ReadApi
 {
     // A story's night is read off the stories' index by the member, the CROSS JOIN holding that order, so no story's text is read.
     // see: The pages' slowest reads after the night come off five more indexes that no rule or night reads
-    const string NewsMoodOn = @"
+    static readonly string NewsMoodOn = @"
         WITH members AS (
                  SELECT DISTINCT ticker FROM membership WHERE index_code = $index
                    AND (joined IS NULL OR joined <= $session) AND (""left"" IS NULL
                     OR ""left"" > $session)),
-             held AS (SELECT DISTINCT a.ticker FROM news_article a JOIN members m ON m.ticker = a.ticker),
+             held AS (SELECT DISTINCT a.ticker FROM members m CROSS JOIN news_article a WHERE a.ticker = m.ticker AND " + StoriesRead.Of("a") + @"),
              open AS (
                  SELECT DISTINCT a.ticker FROM members m CROSS JOIN news_article a
-                 WHERE a.ticker = m.ticker AND a.session_date < $session
-                   AND NOT EXISTS (SELECT 1 FROM news_label l WHERE l.ticker = a.ticker AND l.article_id = a.article_id) AND a.article_id <> '')
+                 WHERE a.ticker = m.ticker AND a.session_date < $session AND " + StoriesRead.Of("a") + @"
+                   AND NOT EXISTS (SELECT 1 FROM news_label l WHERE l.ticker = a.ticker AND l.article_id = a.article_id))
         SELECT (SELECT COUNT(*) FROM held), (SELECT COUNT(*) FROM open),
                (SELECT MAX(substr(l.labelled_at, 1, 10)) FROM members m CROSS JOIN news_article a CROSS JOIN news_label l
                 WHERE a.ticker = m.ticker AND l.ticker = a.ticker AND l.article_id = a.article_id
-                  AND a.session_date < date(substr(l.labelled_at, 1, 10), '-1 day') AND a.article_id <> '');";
+                  AND a.session_date < date(substr(l.labelled_at, 1, 10), '-1 day') AND " + StoriesRead.Of("a") + ");";
 
     const string SessionsAfter = "SELECT COUNT(DISTINCT session_date) FROM bar WHERE session_date > $day;";
 

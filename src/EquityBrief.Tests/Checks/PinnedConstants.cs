@@ -785,7 +785,7 @@ public class PinnedConstants
             new("Store copies", "20", (decimal)Core.Configuration.StoreCopies.WaitsAtMost.TotalHours, "StoreCopies.WaitsAtMost in hours"),
             new("Store copies", "30", (decimal)Worker.Backup.StoreBackup.Between.TotalSeconds, "StoreBackup.Between in seconds"),
             new("Store copies", "10", (decimal)Worker.Backup.StoreBackup.PastTheLabellersLimit.TotalMinutes, "StoreBackup.PastTheLabellersLimit in minutes"),
-            new("News article retention", "31", Worker.News.NewsPulseCounter.ArticleRetentionDays, "NewsPulseCounter.ArticleRetentionDays"),
+            new("News stories read", "31", Core.News.NewsReach.Days, "NewsReach.Days"),
             new("A report named for its cost", "2", SpendCaps.ReportNamedAbove, "SpendCaps.ReportNamedAbove"),
             new("Risk kinds", "7", RiskFields.Kinds.Length, "RiskFields.Kinds.Length"),
             new("Theme search parameters", "3", ThemeSearch.ResultsASite, "ThemeSearch.ResultsASite"),

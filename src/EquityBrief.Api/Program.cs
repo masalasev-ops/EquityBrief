@@ -1256,7 +1256,7 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
         // label the labeller wrote for it, whether the name was on the night's list and the labeller's own run
         // for the night, which say why a name holds no label.
         news: night is { } storied
-            ? NewsScreen.Build(ticker, storied, stories, gate is not null && gate.SessionDate == storied && gate.Passed, NewsScreen.RunFor(await read.LabellerRunsAsync(), storied), tagged.Count - stories.Count, earlierNight ? EquityBrief.Core.News.NewsKept.From(newestNight!.Value) : null)
+            ? NewsScreen.Build(ticker, storied, stories, gate is not null && gate.SessionDate == storied && gate.Passed, NewsScreen.RunFor(await read.LabellerRunsAsync(), storied), tagged.Count - stories.Count, earlierNight ? EquityBrief.Core.News.NewsReach.From(newestNight!.Value) : null)
             : null,
         // The name's rows on the page's list for the night, where the setup families drew it, and the short-term dip's on
         // the name's own index beside them.
@@ -1420,13 +1420,13 @@ static async Task<IReadOnlyList<FamilyPickRow>> PicksOfTheName(ReadApi read, str
 // its rule running out of sight.
 // see: Business first leaves Tonight, paper trading and Past picks while its rule keeps running out of sight
 // The filter and the entry of a stock the address of Plans names, and the earlier night whose page it is with the first session
-// whose news the store still holds.
+// whose news is still shown.
 static PlansAsked PlansAskedOf(HttpRequest request, DateOnly night, DateOnly? newest) =>
     new(
         request.Query[MarkRenderer.ListKey].FirstOrDefault(),
         request.Query[MarkRenderer.EntryKey].FirstOrDefault(),
         night == newest ? null : night,
-        newest is { } last && night < last ? EquityBrief.Core.News.NewsKept.From(last) : null);
+        newest is { } last && night < last ? EquityBrief.Core.News.NewsReach.From(last) : null);
 
 static async Task<IReadOnlyList<DecisionCardRow>> CardsOfTheName(ReadApi read, string ticker, DateOnly night) =>
     [.. (await read.DecisionCardsOfAsync(ticker, night)).Where(card => card.Family != EquityBrief.Core.Families.FundamentalsRule.Name)];
@@ -6544,7 +6544,7 @@ async Task<object?> ListedAsync(object? drawn, HttpContext http)
         // The page's own head stands above the list, which the night's row would keep shut with the rest of the night.
         var (mast, night) = Cards.MastheadOf(content);
 
-        content = mast + paperEnded + MarkRenderer.StatusBoard(await BoardAsync(read, http, night));
+        content = mast + paperEnded + MarkRenderer.StatusBoard(await BoardAsync(read, http, night), await read.NewsSizeAsync());
     }
 
     return Results.Content(CopyFields.Drawn(content), page.ContentType, System.Text.Encoding.UTF8, page.StatusCode);

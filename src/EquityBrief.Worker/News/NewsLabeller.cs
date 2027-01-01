@@ -28,7 +28,6 @@ public sealed record NewsLabelOutcome(
     decimal Cost,
     decimal MonthCost,
     string Stop,
-    int LabelsDropped,
     int NotAnswered = 0,
     TimeSpan Waited = default)
 {
@@ -67,8 +66,9 @@ public sealed record LabelPin(
 // the drain the off-peak run starts after it is never held up for longer. Before each call it stops where its time
 // limit, counted from its start with the wait inside it, has passed, where the local run's next slot has come, and where
 // the month's limit is already reached, which on the local model reads nothing spent; what is left waits for the next
-// run, and the row says which stop and how many names it reached. A batch over every stored story stops at the instant
-// it is given rather than at the time limit. An answer cut off at its budget or empty is asked once more and an answer
+// run, and the row says which stop and how many names it reached. A batch over every story still read stops at the instant
+// it is given rather than at the time limit. Every story is kept for good, and the labeller reads the newest 31 days of them
+// alone, so it never goes back to an older one and never removes a label for its story's age. An answer cut off at its budget or empty is asked once more and an answer
 // code cannot read is kept as unreadable with its cause, so it is not asked again under that profile and version; a
 // story the runtime does not answer is left with no row for the next run, and a runtime gone stops the run there. A
 // label is never overwritten: the insert ignores a conflict, and after a switch the new profile writes rows of its own,
@@ -76,7 +76,7 @@ public sealed record LabelPin(
 // see: The news labeller is a process of its own the off-peak run starts, and labels on the local model under a pin of its own
 // see: The news labeller waits for the local model's lock and stops before the local run's next slot, its time limit counted from its start
 // see: A label's reason is one sentence holding no digit, and an answer code cannot read is asked once more and then kept as unreadable with its cause
-// see: A news article is stored once per member with its admissibility judged, and a label is never overwritten
+// see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
 public sealed class NewsLabeller : IComponent
 {
     public static ComponentAccess Access => new(
@@ -158,15 +158,16 @@ public sealed class NewsLabeller : IComponent
 
     // Every other member of the three indices on the night, the S&P 500's first and then the 400's and the 600's, each in
     // ticker order and once whatever index it is in, that holds an admitted article of the window not yet labelled under
-    // the local profile and version, so every story a page keeps is labelled; a member holding none is not read.
+    // the local profile and version, so every story a page draws is labelled; a member holding none is not read.
     // see: The news labeller labels the S&P 500's list, every name a report is written for and then every other member holding a story it has not labelled
-    const string MembersToLabel = @"
+    static readonly string MembersToLabel = @"
         SELECT m.ticker, COALESCE((SELECT n.name FROM membership n WHERE n.ticker = m.ticker AND n.name IS NOT NULL ORDER BY n.joined DESC LIMIT 1), m.ticker)
         FROM membership m
         WHERE (m.joined IS NULL OR m.joined <= $session) AND (m.left IS NULL OR m.left > $session)
           AND EXISTS (
               SELECT 1 FROM news_article a
               WHERE a.ticker = m.ticker AND a.admissibility = $accepted AND a.published_at >= $from AND a.published_at < $to
+                AND " + StoriesRead.Of("a") + @"
                 AND NOT EXISTS (
                     SELECT 1 FROM news_label b
                     WHERE b.ticker = a.ticker AND b.article_id = a.article_id AND b.profile = $profile AND b.instruction_version = $version))
@@ -176,41 +177,46 @@ public sealed class NewsLabeller : IComponent
 
     // A member's admitted articles of the window not yet labelled under the local profile and version, newest first,
     // which the run reads the member's own stories from.
-    const string ArticlesToLabel = @"
+    static readonly string ArticlesToLabel = @"
         SELECT a.article_id, a.title, a.text
         FROM news_article a
         WHERE a.ticker = $ticker
           AND a.admissibility = $accepted
           AND a.published_at >= $from
           AND a.published_at < $to
+          AND " + StoriesRead.Of("a") + @"
           AND NOT EXISTS (
               SELECT 1 FROM news_label b
               WHERE b.ticker = a.ticker AND b.article_id = a.article_id AND b.profile = $profile AND b.instruction_version = $version)
-        ORDER BY a.published_at DESC;
+        ORDER BY a.published_at DESC, a.article_id;
     ";
 
-    // Every admitted article the store holds not yet labelled under the local profile and version, whatever labelled it
-    // before, newest first, with its member's name, which a batch labelling them all reads.
-    const string EveryArticleToLabel = @"
+    // Every admitted article still read and not yet labelled under the local profile and version, whatever labelled it
+    // before, newest first, with its member's name, which a batch labelling them all reads; a story kept from before the days
+    // read is none of them.
+    static readonly string EveryArticleToLabel = @"
         SELECT a.ticker, a.article_id, a.title, a.text,
                COALESCE((SELECT m.name FROM membership m WHERE m.ticker = a.ticker AND m.name IS NOT NULL ORDER BY m.joined DESC LIMIT 1), a.ticker)
         FROM news_article a
         WHERE a.admissibility = $accepted
+          AND " + StoriesRead.Of("a") + @"
           AND NOT EXISTS (
               SELECT 1 FROM news_label b
               WHERE b.ticker = a.ticker AND b.article_id = a.article_id AND b.profile = $profile AND b.instruction_version = $version)
         ORDER BY a.published_at DESC, a.ticker, a.article_id;
     ";
 
-    const string ArticlesRefused = @"
-        SELECT COUNT(*) FROM news_article
-        WHERE ticker = $ticker AND admissibility <> $accepted AND published_at >= $from AND published_at < $to;
+    static readonly string ArticlesRefused = @"
+        SELECT COUNT(*) FROM news_article a
+        WHERE a.ticker = $ticker AND a.admissibility <> $accepted AND a.published_at >= $from AND a.published_at < $to
+          AND " + StoriesRead.Of("a") + @";
     ";
 
-    const string ArticlesLabelled = @"
+    static readonly string ArticlesLabelled = @"
         SELECT COUNT(*) FROM news_article a
         JOIN news_label b ON b.ticker = a.ticker AND b.article_id = a.article_id AND b.profile = $profile AND b.instruction_version = $version
-        WHERE a.ticker = $ticker AND a.published_at >= $from AND a.published_at < $to;
+        WHERE a.ticker = $ticker AND a.published_at >= $from AND a.published_at < $to
+          AND " + StoriesRead.Of("a") + @";
     ";
 
     // A label is inserted and never updated: a conflict leaves the row as it was.
@@ -220,11 +226,13 @@ public sealed class NewsLabeller : IComponent
         ON CONFLICT (ticker, article_id, profile, instruction_version) DO NOTHING;
     ";
 
-    // A story kept as unreadable for a read that has since been mended, which the next run asks of the model again.
+    // A story kept as unreadable for a read that has since been mended, which the next run asks of the model again. Of the stories
+    // still read alone: an older one would never be asked again, so its answer stays as it was kept.
     // see: A label's reason is one sentence holding no digit, and an answer code cannot read is asked once more and then kept as unreadable with its cause
-    const string ForgetNotOneSentence = @"
+    static readonly string ForgetNotOneSentence = @"
         DELETE FROM news_label
-        WHERE outcome = 'unreadable' AND cause = $cause AND instruction_version = $version;
+        WHERE outcome = 'unreadable' AND cause = $cause AND instruction_version = $version
+          AND EXISTS (SELECT 1 FROM news_article a WHERE a.ticker = news_label.ticker AND a.article_id = news_label.article_id AND " + StoriesRead.Of("a") + @");
     ";
 
     public async Task<int> AskAgainNotOneSentenceAsync(CancellationToken cancellation = default)
@@ -239,12 +247,6 @@ public sealed class NewsLabeller : IComponent
 
         return await command.ExecuteNonQueryAsync(cancellation);
     }
-
-    // A label whose article the counter has dropped goes with it.
-    const string DropOrphanLabels = @"
-        DELETE FROM news_label
-        WHERE NOT EXISTS (SELECT 1 FROM news_article a WHERE a.ticker = news_label.ticker AND a.article_id = news_label.article_id);
-    ";
 
     // What the labeller's own runs have spent this UTC month, read as stored and summed in code.
     const string SpentThisMonth = @"
@@ -348,7 +350,7 @@ public sealed class NewsLabeller : IComponent
             cancellation);
     }
 
-    // Every admitted story the store holds labelled on the local model once, the member's own alone, newest first, until
+    // Every admitted story still read labelled on the local model once, the member's own alone, newest first, until
     // the instant given, before which the batch stops for the next writer's slot.
     // see: The news labeller is a process of its own the off-peak run starts, and labels on the local model under a pin of its own
     public async Task<NewsLabelOutcome> EveryStoryAsync(DateTimeOffset until, string runId, CancellationToken cancellation = default)
@@ -565,8 +567,7 @@ public sealed class NewsLabeller : IComponent
             }
         }
 
-        var dropped = await DropOrphansAsync(connection, cancellation);
-        var outcome = new NewsLabelOutcome(nameCount, counting.Reached, labelled, unreadable, counting.Refused, counting.Already, 0m, monthBefore, stop, dropped, notAnswered, waited);
+        var outcome = new NewsLabelOutcome(nameCount, counting.Reached, labelled, unreadable, counting.Refused, counting.Already, 0m, monthBefore, stop, notAnswered, waited);
 
         await RecordAsync(connection, runId, session, startedAt, calls, model, pin, outcome, why, cancellation);
 
@@ -882,15 +883,6 @@ public sealed class NewsLabeller : IComponent
         return await command.ExecuteNonQueryAsync(cancellation);
     }
 
-    static async Task<int> DropOrphansAsync(SqliteConnection connection, CancellationToken cancellation)
-    {
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = DropOrphanLabels;
-
-        return await command.ExecuteNonQueryAsync(cancellation);
-    }
-
     // What the labeller's own calls have cost this UTC month, summed in code from the money each row carries: a local
     // run's row carries nothing, so the sum is the paid runs' alone.
     public static async Task<decimal> SpentThisMonthAsync(SqliteConnection connection, DateTimeOffset now, CancellationToken cancellation)
@@ -948,7 +940,6 @@ public sealed class NewsLabeller : IComponent
             why,
             cost = "0",
             monthCost = outcome.MonthCost.ToString(CultureInfo.InvariantCulture),
-            labelsDropped = outcome.LabelsDropped,
             waitedMinutes = (int)Math.Round(outcome.Waited.TotalMinutes),
         }));
 

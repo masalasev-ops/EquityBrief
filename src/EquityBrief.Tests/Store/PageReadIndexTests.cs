@@ -115,6 +115,10 @@ public class PageReadIndexTests
             named.Select(pair => $"{pair.Key}: {string.Join(", ", pair.Value)}"));
     }
 
+    // The index the reads of the stored stories take, whose last term each carries with the days it may read and not in its own text.
+    // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
+    const string StoriesIndex = "news_article_by_session";
+
     public static TheoryData<string, string, string, string> Statements => new()
     {
         { "PaperReads", "TypicalMoveRows", "indicator_by_name", " AND session_date <> ''" },
@@ -124,7 +128,9 @@ public class PageReadIndexTests
         { "ReadApi", "SessionsOfTheAverageUpTo", "indicator_by_name", " AND session_date <> ''" },
         { "ReadApi", "AverageHeldOn", "indicator_by_name", " AND session_date <> ''" },
         { "ReadApi", "AveragesOnSessions", "indicator_by_name", " AND session_date <> ''" },
-        { "ReadApi", "NewsMoodOn", "news_article_by_session", " AND a.article_id <> ''" },
+        { "ReadApi", "NewsMoodOn", StoriesIndex, " AND a.article_id <> ''" },
+        { "ReadApi", "NewsForName", StoriesIndex, " AND a.article_id <> ''" },
+        { "ReadApi", "NewsCountsOn", StoriesIndex, " AND a.article_id <> ''" },
         { "ReadApi", "RefusedDocumentsInWindow", "source_document_by_fetched", " AND id <> ''" },
         { "ReadApi", "FilingsAroundAMark", "long_filing_by_filed", " AND filed <> ''" },
         { "ReadApi", "LabelFlips", "ladder_by_state", " WHERE as_of <> ''" },
@@ -141,7 +147,8 @@ public class PageReadIndexTests
     public void APagesReadComesOffItsIndexAndTheSameReadWithoutItsLastTermDoesNot(string type, string statement, string index, string term)
     {
         var owner = type == "PaperReads" ? typeof(PaperReads) : typeof(ReadApi);
-        var sql = (string)owner.GetField(statement, BindingFlags.NonPublic | BindingFlags.Static)!.GetRawConstantValue()!;
+        var held = owner.GetField(statement, BindingFlags.NonPublic | BindingFlags.Static)!;
+        var sql = (string)(held.IsLiteral ? held.GetRawConstantValue()! : held.GetValue(null)!);
 
         Assert.Contains(term, sql, StringComparison.Ordinal);
 
@@ -156,15 +163,16 @@ public class PageReadIndexTests
 
     // Every statement in the shipped source carrying either last term is one of the pages' reads above, so no rule's or night's
     // read comes off either index; the order changes read the accounts through the same reader the pages do, into tables keyed
-    // as the rows are.
+    // as the rows are. The reads of the stored stories carry theirs through StoriesRead, and StoriesReadTests holds every one of them.
     [Fact]
     public void NoStatementButThePagesReadsCarriesEitherIndexsLastTerm()
     {
-        var named = Statements.Select(row => (string)row[1]).ToHashSet(StringComparer.Ordinal);
+        var named = Statements.Where(row => (string)row[2] != StoriesIndex).Select(row => (string)row[1]).ToHashSet(StringComparer.Ordinal);
         var carrying = Directory.EnumerateFiles(Path.Combine(Repository.Root, "src"), "*.cs", SearchOption.AllDirectories)
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}EquityBrief.Tests{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 && !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                && !file.EndsWith("SchemaMigrations.cs", StringComparison.Ordinal))
+                && !file.EndsWith("SchemaMigrations.cs", StringComparison.Ordinal)
+                && !file.EndsWith("StoriesRead.cs", StringComparison.Ordinal))
             .SelectMany(file => Carrying(File.ReadAllText(file)))
             .ToHashSet(StringComparer.Ordinal);
 

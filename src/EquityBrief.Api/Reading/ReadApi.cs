@@ -2842,9 +2842,10 @@ public sealed partial class ReadApi : IComponent
     // A name's earnings reaction record, oldest print first, as of the night the page shows.
     // A name's stored articles of the thirty days before a night, newest first, each with the label the page draws:
     // the one written under the newest instruction, which the local model alone writes, so the local label stands where
-    // one does and a paid label where none does, and the newest of them.
-    // see: A news article is stored once per member with its admissibility judged, and a label is never overwritten
-    const string NewsForName = @"
+    // one does and a paid label where none does, and the newest of them. Of an earlier night's thirty days, those of the
+    // stories still read.
+    // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
+    static readonly string NewsForName = @"
         SELECT a.article_id, a.title, a.source, a.published_at, a.link, a.admissibility,
                l.outcome, l.cause, l.kind, l.direction, l.reason, l.model, l.profile, a.text, l.run_id, l.instruction_version
         FROM news_article a
@@ -2853,6 +2854,7 @@ public sealed partial class ReadApi : IComponent
             WHERE n.ticker = a.ticker AND n.article_id = a.article_id
             ORDER BY n.instruction_version DESC, n.labelled_at DESC, n.rowid DESC LIMIT 1)
         WHERE a.ticker = $ticker AND a.published_at >= $from AND a.published_at < $to
+          AND " + StoriesRead.Of("a") + @"
         ORDER BY a.published_at DESC, a.article_id;
     ";
 
@@ -2861,7 +2863,8 @@ public sealed partial class ReadApi : IComponent
     // version's word for them, and the company's own stories alone, read off each story's title and text against the
     // company's name.
     // see: A story is a member's where its title or its opening names the company by its name or its American listing, and no other story is drawn or counted
-    const string NewsCountsOn = @"
+    // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
+    static readonly string NewsCountsOn = @"
         SELECT a.ticker, l.direction, a.title, a.text,
                (SELECT MAX(m.name) FROM membership m WHERE m.ticker = a.ticker), a.published_at
         FROM news_article a
@@ -2870,7 +2873,8 @@ public sealed partial class ReadApi : IComponent
             WHERE n.ticker = a.ticker AND n.article_id = a.article_id
             ORDER BY n.instruction_version DESC, n.labelled_at DESC, n.rowid DESC LIMIT 1)
         WHERE a.published_at >= $from AND a.published_at < $to AND l.outcome = $labelled AND l.kind NOT IN ($opinion, $opinionName)
-          AND a.ticker IN (SELECT value FROM json_each($tickers));
+          AND a.ticker IN (SELECT value FROM json_each($tickers))
+          AND " + StoriesRead.Of("a") + @";
     ";
 
     // The store's copies, each attempt's own row, newest first.

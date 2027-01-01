@@ -74,7 +74,14 @@ public sealed partial class MarkRenderer
     public static IReadOnlyList<StatusRow> WorstFirst(IEnumerable<StatusRow> rows) =>
         [.. rows.Select((row, at) => (row, at)).OrderBy(one => one.row.Warns ? 0 : 1).ThenBy(one => one.at).Select(one => one.row)];
 
-    public static string StatusBoard(IReadOnlyList<StatusRow> rows)
+    // What the stored news comes to, in one line beneath the list, or nothing where no story is stored.
+    // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
+    public static string NewsSizeLine(EquityBrief.Core.News.NewsSize? size) =>
+        size is null
+            ? string.Empty
+            : FormattableString.Invariant($"<p class=\"sb-news-size\" data-since=\"{size.From:yyyy-MM-dd}\" data-stories=\"{size.Stories}\" data-labels=\"{size.Labels}\" data-bytes=\"{size.Bytes}\">{Escaped(size.Said)}</p>");
+
+    public static string StatusBoard(IReadOnlyList<StatusRow> rows, EquityBrief.Core.News.NewsSize? news = null)
     {
         var warns = rows.Count(row => row.Warns);
         var html = new StringBuilder(Formatted($"<section class=\"card status-board\" id=\"{StatusBoardId}\" data-card=\"{StatusBoardId}\" data-rows=\"{rows.Count}\" data-warns=\"{warns}\"><div class=\"card-h\"><div><h2>{StatusBoardHeading}</h2></div></div><div class=\"card-b\">"));
@@ -97,6 +104,6 @@ public sealed partial class MarkRenderer
             html.Append(Formatted($"</summary><div class=\"sb-detail\"{(row.Open ? string.Empty : OpenedParts.On("row-" + row.Key))}>{row.Detail}</div></details>"));
         }
 
-        return html.Append("</div></div></section>").ToString();
+        return html.Append("</div>").Append(NewsSizeLine(news)).Append("</div></section>").ToString();
     }
 }

@@ -274,14 +274,14 @@ public partial class ReadSurface
             Assert.Contains($"<p class=\"news-unlabelled\" data-why=\"{why}\">{line}</p>", Assert.Single(Blocks(await Page(client, $"/screens/name/AG/{NewsEarlier}"), NewsCard)), StringComparison.Ordinal);
         }
 
-        // A name with nothing stored in the window says so and draws no tabs, an earlier night's page of the days the store still
-        // keeps alone.
+        // A name with nothing stored in the window says so and draws no tabs, an earlier night's page of the days still
+        // shown alone.
         var bs = Assert.Single(Blocks(await Page(client, $"/screens/name/BS/{NewsEarlier}"), NewsCard));
 
-        Assert.Contains("<p class=\"news-none\" data-why=\"kept-in-part\">The store keeps a story for 31 days, so of the thirty days before this night it still holds those from 2026-08-08 on, and no article among them names BS.</p>", bs, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"news-none\" data-why=\"shown-in-part\">Pages show the stories of the newest 31 days, so of the thirty days before this night only those from 2026-08-08 on are shown, and none of them names BS.</p>", bs, StringComparison.Ordinal);
         Assert.DoesNotContain("news-tabs", bs, StringComparison.Ordinal);
 
-        store.Execute("DELETE FROM news_label WHERE ticker = 'BS'; DELETE FROM news_article WHERE ticker = 'BS';");
+        store.Execute("DROP TRIGGER news_label_is_kept; DROP TRIGGER news_article_is_kept; DELETE FROM news_label WHERE ticker = 'BS'; DELETE FROM news_article WHERE ticker = 'BS';");
 
         var tonight = Assert.Single(Blocks(await Page(client, "/screens/name/BS"), NewsCard));
 
@@ -316,7 +316,7 @@ public partial class ReadSurface
         Assert.Contains("The news labeller reads the list above alone, so a row here carries no news counts.", page, StringComparison.Ordinal);
 
         // A listed name the labeller has no label for says so in its cell.
-        store.Execute("DELETE FROM news_label WHERE ticker = 'BS';");
+        store.Execute("DROP TRIGGER news_label_is_kept; DELETE FROM news_label WHERE ticker = 'BS';");
 
         Assert.Contains("<tr data-ticker=\"BS\"", await Page(client, $"/screens/tonight/{NewsNight}"), StringComparison.Ordinal);
         Assert.Contains("<td class=\"news-counts\" data-positive=\"none\" data-negative=\"none\"><span class=\"degraded\">no label</span></td>", await Page(client, $"/screens/tonight/{NewsNight}"), StringComparison.Ordinal);

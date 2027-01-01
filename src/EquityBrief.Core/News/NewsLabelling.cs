@@ -30,7 +30,7 @@ public static class NewsLabelling
     public const string NextLocalSlot = "the local run's next slot";
     public const string GaveWay = "a run nothing by hand goes beside";
 
-    // The session a batch over every stored story is recorded under, since it reads no night's window.
+    // The session a batch over every story still read is recorded under, since it reads no night's window.
     public const string EveryStory = "every stored story";
 
     // The window read before a night.
