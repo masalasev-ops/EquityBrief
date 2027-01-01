@@ -53,6 +53,16 @@ public sealed partial class MarkRenderer
                 ? SignedTwo(held * 100) + " points"
                 : SignedTwo(held) + " risks";
 
+    // The size of a difference a test can find, which has no direction, and one under the smallest figure drawn said as under it.
+    static string Detected(string unit, double size)
+    {
+        var drawn = Unsigned(Math.Abs(unit == LoopPoints ? size * 100 : size), 2);
+
+        return drawn == 0 ? "under " + LoopSize(unit, 0.01) : "about " + LoopSize(unit, drawn);
+    }
+
+    static string LoopSize(string unit, double size) => Formatted($"{size:0.00}") + (unit == LoopPoints ? " points" : " risks");
+
     // A total or the difference of two, said as a total: a swing family's as the money made with $1 risked on each trade,
     // a book's as its points added over its months.
     static string LoopTotal(string unit, double? total, int? units = null) =>
@@ -618,7 +628,7 @@ public sealed partial class MarkRenderer
 
         if (proposal.Finding is { } finding)
         {
-            html.Append($"<p class=\"loop-finding\" data-finding=\"{Escaped(finding)}\"><b>Why.</b> {WithSignedFigures(Capitalised(finding))}.</p>");
+            html.Append($"<p class=\"loop-finding\" data-finding=\"{Escaped(finding)}\"><b>Why.</b> {WithSignedFigures(Capitalised(App.IdeaWords.Plain(finding)))}.</p>");
         }
 
         html.Append("<h5>The four checks</h5>").Append(SearchChecks(proposal, fewest));
@@ -627,7 +637,7 @@ public sealed partial class MarkRenderer
         html.Append(SearchYears(proposal, years, fewest, index));
         html.Append("<h5>What its test can tell</h5>");
         html.Append(proposal.Detectable is { } detectable
-            ? Formatted($"<p class=\"loop-power\" data-detectable=\"{detectable.ToString("R", Invariant)}\">At this bar the gate detects a difference of about {LoopFigure(proposal.Unit, detectable)} {(book ? "a month" : "a trade")}. It finds a difference that size four times in five, worked out from how much its own results varied, and a smaller one less often.</p>")
+            ? Formatted($"<p class=\"loop-power\" data-detectable=\"{detectable.ToString("R", Invariant)}\">At this bar the gate detects a difference of {Detected(proposal.Unit, detectable)} {(book ? "a month" : "a trade")}. It finds a difference that size four times in five, worked out from how much its own results varied, and a smaller one less often.</p>")
             : "<p class=\"loop-power degraded\" data-detectable=\"none\">The blocks are too few for the gate's power to be read.</p>");
         html.Append(Steadiness(proposal, years.Count));
 

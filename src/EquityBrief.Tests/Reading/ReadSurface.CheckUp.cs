@@ -123,7 +123,7 @@ public partial class ReadSurface
         using var client = host.CreateClient();
 
         Assert.Contains("One change is waiting for you.", await LoopWhole(client, "universe=400"), StringComparison.Ordinal);
-        Assert.Contains("one beat luck and waits for your word", await LoopWhole(client, "universe=400"), StringComparison.Ordinal);
+        Assert.Contains("one passed every check and waits for your word", await LoopWhole(client, "universe=400"), StringComparison.Ordinal);
 
         Decided(store, OctoberRun, "MID", "pullback", "winners against losers, ranked 1", LoopDecisions.Approved);
 
@@ -133,7 +133,7 @@ public partial class ReadSurface
         Assert.DoesNotContain("Waiting for you", whole, StringComparison.Ordinal);
         Assert.Contains("Nothing needs you this month.", whole, StringComparison.Ordinal);
         Assert.Contains("You approved one change on 9 Oct 2026. It runs from the next night.", whole, StringComparison.Ordinal);
-        Assert.Contains("one beat luck and you have decided on it", whole, StringComparison.Ordinal);
+        Assert.Contains("one passed every check and you have decided on it", whole, StringComparison.Ordinal);
         Assert.Contains("one passed, and you have decided on it.", whole, StringComparison.Ordinal);
         Assert.Contains("data-result=\"changed\">Changed</td>", whole, StringComparison.Ordinal);
         Assert.Contains("Approved, runs from the next night", whole, StringComparison.Ordinal);
@@ -162,9 +162,9 @@ public partial class ReadSurface
         Assert.Contains(">-8.13</text>", opening, StringComparison.Ordinal);
         Assert.Contains("Each year's total points ahead of the easy alternative, with no result left out, one point being 1% of the money put into a holding.", opening, StringComparison.Ordinal);
 
-        // 15.15 less -8.13 is 23.28 points, each counted as the $1,000 an account of $100,000 risks on a trade at 1%.
+        // 15.15 less -8.13 is 23.28 points, each counted as 1% of an account of $100,000.
         Assert.Matches("<text class=\"cu-money gain\" data-dollars=\"23280\"[^>]*>\\+\\$23,280</text>", opening);
-        Assert.Contains("each point counted as the $1,000 one trade puts at risk on your account of $100,000.", opening, StringComparison.Ordinal);
+        Assert.Contains("each point counted as $1,000, 1% of your account of $100,000.", opening, StringComparison.Ordinal);
     }
 
     [Fact]

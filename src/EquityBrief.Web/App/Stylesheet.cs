@@ -201,6 +201,9 @@ code{font-size:.92em}
 .m-chg{font:500 14px var(--sans);font-variant-numeric:tabular-nums;color:var(--ink-2)}
 .m-asof{font-size:12.5px;color:var(--soft);flex-basis:100%;margin-top:-4px}
 .m-asof a{color:var(--soft)}
+.m-links{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;font-size:13px;color:var(--soft)} .m-links a{color:var(--ink)}
+.m-links .page-earlier{margin:0;padding:0;border:0;background:none;font-size:13px;color:inherit}
+.page-head:has(.m-links) .m-screen{flex-basis:100%} .page-head:has(.m-links) .m-asof{flex:1 1 auto}
 .night-picker{display:inline-flex;align-items:center;gap:4px;margin-left:10px;vertical-align:middle}
 .night-picker .np-move{display:inline-block;min-width:22px;text-align:center;line-height:20px;border:1px solid var(--hair);border-radius:4px;color:var(--ink);text-decoration:none}
 .night-picker a.np-move:hover{border-color:var(--ink)}
@@ -233,8 +236,14 @@ form.name-watch[method='post'] button:hover{color:var(--ink);border-color:var(--
 /* a date in these tables' cells is never broken at its hyphens, and on a phone the two tables scroll sideways in their
    box rather than squeeze their words into columns a few letters wide */
 .picks-table td.num:first-child,.watch-table td.num,.researched-table td.num{white-space:nowrap}
-.watch-table{min-width:1040px}
-.watch-table .chip{white-space:nowrap}
+.watch-table{min-width:1240px}
+.watch-table td{vertical-align:top;height:auto;padding-top:10px;padding-bottom:10px}
+/* the cells that hold sentences keep a line's length, and each missed check stands on a line of its own beneath its strategy */
+.watch-table .w-says{min-width:190px;line-height:1.45} .watch-table .w-reward{min-width:110px;line-height:1.45}
+.watch-table .w-says p{margin:0} .watch-table .w-says svg+p{margin-top:4px}
+.watch-table .w-misses{margin:4px 0 0;padding-left:16px} .watch-table .w-misses li{margin:2px 0}
+@media (max-width:640px){.watch-table.stack tbody tr td.w-says,.watch-table.stack tbody tr td.w-named{display:block;text-align:left;min-width:0} .watch-table.stack td.w-says::before{display:block}
+ .watch-table.stack tbody tr td.w-at{display:none}}
 .researched-table{min-width:900px}
 .level-summary td.strength{white-space:nowrap}
 .level-summary .str-bar{display:inline-block;height:8px;margin-right:6px;vertical-align:middle;border-radius:2px;background:var(--ink-2);opacity:.45}
@@ -611,13 +620,16 @@ details.close-to-buy>summary{cursor:pointer;font-weight:600}
 .paper-walks,.paper-combined-books{font-size:13px;color:var(--soft);margin:0 0 8px;max-width:78ch}
 .paper-bought td.pb-sells{font-size:13px;color:var(--ink-2);max-width:32ch}
 .paper-combined-table{min-width:640px}
-.strip-line{font-size:12.5px;color:var(--ink-2);margin:0 0 8px}
-.strip-tiles{display:flex;flex-wrap:wrap;gap:8px}
-.strip-tile{display:flex;flex-direction:column;gap:2px;flex:1 1 128px;min-width:0;padding:8px 10px;border:1px solid var(--hair-2);border-radius:8px;background:var(--surface)}
+.strip-line{color:var(--soft);margin-left:6px}
+.strip-tiles{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:8px 12px;margin-top:6px}
+.strip-tile{display:flex;flex-direction:column;min-width:0;font-size:13.5px;line-height:1.4;font-variant-numeric:tabular-nums}
+.strip-tile .st-label{font:inherit;font-size:12px;color:var(--soft);white-space:nowrap}
 .st-label{font:600 12px var(--sans);color:var(--ink-2)}
-.st-level{font:600 17px var(--sans);font-variant-numeric:tabular-nums;color:var(--ink)}
-.st-change{font-size:12.5px;font-variant-numeric:tabular-nums}
-.st-words,.st-beneath{font-size:11.5px;color:var(--ink-2);overflow-wrap:anywhere}
+.st-level{color:var(--ink)}
+.st-change{font-size:12.5px}
+.st-prior{font-size:11.5px;color:var(--ink-2)}
+@media (max-width:1240px){.strip-tiles{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (max-width:800px){.strip-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .paper-tile .pt-name{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font:600 13px var(--sans);color:var(--ink)}
 .paper-tile .pt-figure{font:600 22px var(--sans);font-variant-numeric:tabular-nums}
 .paper-tile .pt-sub{font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
@@ -807,6 +819,18 @@ i.cg-earnings{background:var(--stat)}i.cg-dividend{background:var(--sup)}i.cg-li
 @media (max-width:760px){.ot-three{grid-template-columns:1fr}.ot-line{grid-template-columns:minmax(0,1fr) auto}.ot-track{grid-column:1/-1;grid-row:2}}
 .ct-sum{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;font-size:14px;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .ct-sum[hidden],[data-ct-of][hidden],[data-ct-pager][hidden],[data-ct-table][hidden],[data-ct-total][hidden]{display:none}
+/* a list of closed trades on a phone: each trade a block of its own, every figure on a line after its column's heading, nothing behind a sideways scroll */
+@media (max-width:640px){
+ .ct-list [data-ct-table] table{min-width:0} .ct-list [data-ct-table] thead{display:none} [data-ct-table] tbody,[data-ct-table] tr,.ct-list [data-ct-table] tbody td{display:block}
+ [data-ct-table] tr{padding:10px 0;border-bottom:1px solid var(--hair)} .ct-list [data-ct-table] tbody td{max-width:none;height:auto;border:0;padding:1px 0;text-align:left;white-space:normal}
+ .ct-list [data-ct-table] td .pb-day,.ct-list [data-ct-table] td .row-note{display:inline;margin-left:6px}
+ [data-ct-table] td::before{color:var(--soft);font-weight:400}
+ [data-ct-table] td:nth-child(1)::before{content:var(--h1)} [data-ct-table] td:nth-child(2)::before{content:var(--h2)} [data-ct-table] td:nth-child(3)::before{content:var(--h3)}
+ [data-ct-table] td:nth-child(4)::before{content:var(--h4)} [data-ct-table] td:nth-child(5)::before{content:var(--h5)} [data-ct-table] td:nth-child(6)::before{content:var(--h6)}
+ [data-ct-table] td:nth-child(7)::before{content:var(--h7)} [data-ct-table] td:nth-child(8)::before{content:var(--h8)} [data-ct-table] td:nth-child(9)::before{content:var(--h9)}
+ [data-ct-table] tr[data-total] td::before{content:none} [data-ct-table] tr[data-total] td:nth-child(2)::before{content:var(--h6)}
+ [data-ct-table] tr[data-total] td:nth-child(3)::before{content:var(--h7)} [data-ct-table] tr[data-total] td:nth-child(4)::before{content:var(--h8)}
+}
 button.ap-arrow{cursor:pointer;padding:0}
 button.ap-arrow:disabled{opacity:.35;cursor:default}
 .luck{margin:6px 0 0;max-width:420px}
@@ -829,6 +853,13 @@ button.ap-arrow:disabled{opacity:.35;cursor:default}
 .pooled-luck{font-size:13px;color:var(--ink-2);margin:6px 0 0}
 .paper-yours p{margin:4px 0;font-size:14px}
 .paper-yours .paper-count{font-variant-numeric:tabular-nums;font-weight:600}
+.yours-money{margin:8px 0 12px} .yours-money p{margin:4px 0;font-size:14px;line-height:1.5}
+.yours-tbl td{height:auto;padding-block:8px;vertical-align:top}
+.yours-tbl .yours-total td{border-top:1px solid var(--ink);font-weight:600} .yours-tbl .yours-total .row-note{font-weight:400}
+.yours-tbl .yours-fix{margin-top:3px} .yours-tbl .yours-fix summary{font-size:12px;color:var(--ink-2);cursor:pointer}
+.yours-tbl .card-press{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center;margin-top:4px} .yours-tbl .card-press input{width:112px}
+@media (max-width:640px){.yours-tbl.stack tbody tr td.c-nm,.yours-tbl.stack .yours-total td:first-child{display:block;text-align:left} .yours-tbl.stack tbody tr td.yours-rest{display:none}
+ .yours-tbl.stack .yours-total td{border-top:0} .yours-tbl.stack .yours-total{border-top:1px solid var(--ink)} .yours-tbl.stack tbody tr td{gap:8px} .yours-tbl.stack td::before{margin-right:auto}}
 @media (max-width:560px){
  .paper-tiles{grid-template-columns:1fr}
 }
@@ -1235,10 +1266,8 @@ details.expander>*:not(summary){margin:10px 12px}
 .bh-zero{stroke:var(--ink-2);stroke-width:1}
 .bh-figure{text-align:right;font-variant-numeric:tabular-nums}
 .behind-total{margin:0;font-size:13px}
-/* Tonight in the reader's words, from 22.6: the one-minute card, the six setups, each setup's card and the opened pick */
-.tonight-links{margin:12px 0 0;font-size:13.5px;color:var(--ink-2)}
+/* Tonight in the reader's words: the six setups, each setup's card and the opened pick */
 .card-summary{margin:0 0 10px;font-size:15px;color:var(--ink)}
-.one-minute{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .minute-line p{margin:0}
 .minute-line .minute-said{font-size:13.5px;color:var(--ink-2)}
 .market-bar{margin:10px 0 0}
@@ -1711,11 +1740,9 @@ details.all-facts{margin:10px 0 4px} details.all-facts summary{cursor:pointer;fo
 .odds .glance>div{display:grid;grid-template-columns:170px minmax(0,1fr);gap:8px;align-items:center;font-size:12.5px;color:var(--ink-2)}
 .odds .glance>div>*{min-width:0}
 .odds .mbar{display:flex;min-height:18px;border-radius:4px;overflow:hidden;border:1px solid var(--hair)}
-.odds .mbar i{display:flex;align-items:center;justify-content:center;overflow:hidden;font-style:normal}
-.odds .mbar b{font:600 11px var(--sans);white-space:nowrap;padding:0 4px}
-.odds .mbar .bw{background:var(--up-fill);color:var(--up)}
-.odds .mbar .bt{background:var(--hair-2);color:var(--ink)}
-.odds .mbar .bl{background:var(--down-fill);color:var(--down)}
+.odds .mbar .bw{background:var(--up-fill)}
+.odds .mbar .bt{background:var(--hair-2)}
+.odds .mbar .bl{background:var(--down-fill)}
 .odds .mbar.soft{opacity:.7}
 .odds .mbar-none{font-size:12.5px;color:var(--soft)}
 .odds .vsub{margin:0;font-size:13px;color:var(--soft)}
@@ -1724,13 +1751,14 @@ small.dist{display:block;font-size:11.5px;color:var(--soft);font-weight:400}
 .odds .rnote{margin:0;font-size:12px;line-height:1.45;color:var(--ink-2)}
 b.probable-none,dd.probable-none{font-weight:500;color:var(--soft)}
 .home-prices div:has(>small.dist){flex-wrap:wrap;row-gap:0}.home-prices div>small.dist{flex-basis:100%;text-align:right}
+.home-prices div:has(>.aim-from){flex-wrap:wrap;row-gap:0}.home-prices div>.aim-from{flex-basis:100%}
 .home-prices b.probable-none{flex:1 1 9em;text-align:right;font-size:13px}
 .pp-plan dd.probable-none{font:600 15px/1.35 var(--sans)}
 .lad-row small.dist{grid-column:2 / -1}.lad-row b.probable-none{grid-column:2 / -1;justify-self:start;font-size:13px}
-.odds .mcap{display:none;font-size:12px}
+.odds .mcap{display:block;font-size:12px}
 .odds .mcap .bw{color:var(--up)}
 .odds .mcap .bl{color:var(--down)}
-@container (max-width:520px){.odds .glance>div{grid-template-columns:minmax(0,1fr);gap:3px}.odds .mbar b{display:none}.odds .mcap{display:block}}
+@container (max-width:520px){.odds .glance>div{grid-template-columns:minmax(0,1fr);gap:3px}}
 .judge-trades .ap-title,.picker-learns .ap-title{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end;margin:16px 0 14px}
 .judge-trades h1,.picker-learns h1{font:700 26px/1.2 var(--sans);margin:2px 0 0} .judge-trades .card h2,.picker-learns .card h2{font:700 19px/1.3 var(--sans);margin:0}
 .picker-learns .card{margin-bottom:14px;border-top-color:var(--research)}
@@ -1880,6 +1908,9 @@ b.probable-none,dd.probable-none{font-weight:500;color:var(--soft)}
 .ov-name{font:700 24px/1.25 var(--sans);margin:8px 0 0}
 .ov-closed{border:1px solid var(--hair-2);background:var(--page);color:var(--ink-2);font-size:12.5px;padding:3px 11px}
 .ov-fund{width:100%;min-width:0} .ov-fund .me td{font-weight:600}
+.ov-down{margin:8px 0 0} .ov-down button{font:600 14px var(--sans);color:var(--ink);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+.ov-part{margin-top:18px} .ov-part:first-of-type{margin-top:4px} .ov-part .pk-h{margin-bottom:4px} .ov-part p{margin:0 0 8px;font-size:15px;line-height:1.55;max-width:78ch}
+.ov-test{margin:4px 0 12px}
 .older-versions .card{margin-bottom:14px}
 @media (max-width:760px){.ov-row{grid-template-columns:minmax(0,1fr)} .ov-name{font-size:21px}}
 @media (max-width:860px){
@@ -2530,8 +2561,6 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 /* waiting by setup: begin. Waiting to buy's row of setup chips and its cards' own rows; every class they write is selected here alone. */
 .waiting-orders .wo-track,.waiting-orders .wo-grid{grid-template-rows:repeat(14,auto)}
 .wo-card .odds .glance>div{grid-template-columns:1fr;gap:3px}
-.wo-card .odds .mbar b{display:none}
-.wo-card .odds .mcap{display:block}
 .wo-setup-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 10px}
 .wo-setup-input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
 .wo-setup-chip{display:inline-flex;align-items:center;gap:7px;flex:none;white-space:nowrap;border:1px solid var(--hair-2);border-radius:999px;padding:5px 12px;font:600 13.5px var(--sans);color:var(--ink);background:var(--surface);cursor:pointer}
@@ -2648,34 +2677,36 @@ p.sub-l{margin:0 0 8px;font-size:13.5px;color:var(--soft)}
 .left-notes .vtag{margin-left:8px}
 .tag-stack{display:inline-flex;flex-direction:column;align-items:flex-end;gap:3px}
 @media (max-width:640px){.plan-box{grid-template-columns:1fr}.plan-box>div:nth-child(2){border-top:0}.plan-box .k{border-top:1px solid var(--hair)}.pick-bar label{width:100%}}
-/* Tonight redesigned, from the operator's order of 2026-11-26: five tiles at a glance, the markets in one strip, every plan in
-   one list beside the plan chosen, the setups one table row each, and the page's words in a fold. */
+/* Plans: six boxes in one row with the market check's the widest, the market prices in one card, every plan in one list beside the
+   plan chosen, the setups one table row each, and the page's words in a fold. */
 .tn{display:grid;gap:14px;min-width:0}
 .tn>*{min-width:0}
 .tn h2{font:700 19px/1.3 var(--sans);margin:0}
 .tn-sub{margin:4px 0 0;color:var(--ink-2);font-size:14px;max-width:80ch}
 .tn .pp-note{color:var(--soft);font-size:13px}
-.tn-glance{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
-.g-tile{display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--hair);border-top:3px solid var(--accent);border-radius:8px;padding:12px 14px;color:var(--ink);text-decoration:none;min-height:118px;text-align:left;font:inherit;cursor:pointer;min-width:0}
+.tn-glance{display:grid;grid-template-columns:minmax(0,2.3fr);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px}
+.g-tile{display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--hair);border-top:3px solid var(--accent);border-radius:8px;padding:10px 14px;color:var(--ink);text-decoration:none;text-align:left;font:inherit;cursor:pointer;min-width:0}
 .g-tile:hover{border-color:var(--hair-2)}
+.g-tile.g-ai{border-top-color:var(--research)}
+.g-tile.g-two{padding:0;cursor:default}
+.g-press{display:flex;flex-direction:column;gap:4px;padding:10px 14px 0;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer;min-width:0}
+.g-more{padding:0 14px 10px;font-size:13px;line-height:1.45}
+.g-alone{grid-template-columns:minmax(0,320px);grid-auto-flow:row}
 .g-k{font:600 11.5px var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--soft)}
 .g-v{font:700 22px/1.2 var(--sans)}
-.g-v.ok{font-size:17px;color:var(--up)}
-.g-v.no{font-size:17px;color:var(--down)}
+.g-v.small{font-size:17px;line-height:26px}
+.g-wide .g-v{font-size:17px}
+.g-v.healthy{color:var(--up)} .g-v.mixed{color:var(--wait)} .g-v.weak{color:var(--down)}
 .g-s{font-size:13px;color:var(--ink-2);line-height:1.45;overflow-wrap:anywhere}
 .g-gauge{position:relative;display:block;height:6px;border-radius:3px;background:var(--plot);border:1px solid var(--hair);margin:2px 0}
 .g-gauge i{position:absolute;inset:0 auto 0 0;background:var(--up);border-radius:3px}
-.g-gauge i.closed{background:var(--down)}
+.g-gauge i.mixed{background:var(--wait)} .g-gauge i.weak{background:var(--down)}
 .g-gauge b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
-.tn-markets{margin:0;font-size:13.5px}
-.tn-markets>.card-h{display:none}
-.tn-markets>.card-b{margin-top:0}
-.tn-markets .strip-tiles{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
-.tn-markets .strip-tile{display:inline-flex;flex-direction:row;flex-wrap:wrap;flex:0 1 auto;max-width:100%;min-width:0;align-items:baseline;gap:0 5px;padding:0;border:0;background:none}
-.tn-markets .st-level{font-size:13.5px}
-.tn-markets .st-words,.tn-markets .st-beneath{font-size:12px}
-.tn-markets .strip-line{margin:0 0 6px}
-.tn-check{margin:8px 0 0;font-size:13px;color:var(--ink-2)}
+.card.tn-markets{margin:0;padding:10px 14px}
+.tn-markets>.card-h,.tn-markets>.card-h>div,.tn-markets>.card-b,.tn-markets .card-summary{display:inline}
+.tn-markets>.card-h .lbl{display:none}
+.tn-markets>.card-h h2{display:inline;margin-right:6px;font:700 13px/1.6 var(--sans);color:var(--ink)}
+.tn-markets .card-summary{font-size:13px;line-height:1.6;color:var(--ink-2)}
 .pl-filter{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 12px}
 .pl-filter button,.pl-filter a{text-decoration:none;font:600 13.5px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:999px;padding:5px 12px;cursor:pointer}
 .pl-list [hidden]{display:none}
@@ -2742,7 +2773,6 @@ p.sub-l{margin:0 0 8px;font-size:13.5px;color:var(--soft)}
 .pp-panel.on{display:block}
 .pl-plan .decision-card{max-width:none}
 .pp-panel .card-plan>h5,.pp-panel .card-plan>.plan-tiles,.pp-panel .card-plan>.wo-box,.pp-panel .card-plan>.zone-wait{display:none}
-.tn-open{margin:0;font-size:13.5px;color:var(--ink-2)}
 .pp-panel .tbl-wrap{max-width:100%}
 .st-tbl{width:100%}
 .st-tbl tr.st-row>td small{display:block;color:var(--soft);font-size:12px;margin-left:16px}
@@ -2765,10 +2795,9 @@ p.sub-l{margin:0 0 8px;font-size:13.5px;color:var(--soft)}
 .on-test{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule)}
 .tn-words>details>summary{cursor:pointer;list-style:none}
 .tn-words>details>summary h2{display:inline}
-@media (max-width:1100px){.tn-glance{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1240px){.tn-glance:not(.g-alone){grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-flow:row} .tn-glance .g-wide{grid-column:1/-1}}
+@media (max-width:800px){.tn-glance:not(.g-alone){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} .tn-glance:not(.g-alone) .g-ai{grid-column:1/-1}}
 @media (max-width:760px){
-  .tn-glance{grid-template-columns:1fr 1fr}
-  .tn-glance .g-tile:first-child{grid-column:1/-1}
   .pl-grid{grid-template-columns:minmax(0,1fr)}
   .pl-list{position:static;max-height:none}
   .tn-plans .pl-plan{display:none}

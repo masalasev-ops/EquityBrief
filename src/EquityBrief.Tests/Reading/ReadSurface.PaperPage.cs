@@ -724,7 +724,7 @@ public partial class ReadSurface
         // own trade, three quarters of a risk; no figure of the test in it and none of it in the test.
         Assert.Contains("<p class=\"sh-count\" data-counted=\"1\" data-needed=\"300\">1 of 300 trades decided</p>", since, StringComparison.Ordinal);
         Assert.Contains("A verdict needs 300 decided trades, and 1 is in, so it is too early to judge it on its own trades.", since, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"sh-line\" data-edge=\"0.75\">So far its decided trades made <span class=\"gain\">+0.75</span> per $1 risked more than the same plan bought on every stock that night, over the 1 whose comparison is read.</p>", since, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"sh-line\" data-edge=\"0.75\">So far its decided trades made $0.75 more per $1 risked than the same plan bought on every stock that night, over the 1 whose comparison is read.</p>", since, StringComparison.Ordinal);
         Assert.DoesNotContain("year-bars", since, StringComparison.Ordinal);
         Assert.DoesNotContain("sh-count", history, StringComparison.Ordinal);
 
@@ -782,7 +782,8 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        Assert.Contains("data-yours=\"none\">You have recorded no trade of your own on this index. Press \"I bought this\" on a stock's page", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper")), StringComparison.Ordinal);
+        // With none recorded it says where the button that records one really stands, with a link there.
+        Assert.Contains("data-yours=\"none\">To follow a trade you placed, open the stock's plan on <a href=\"#/plans?universe=500\">Plans</a> and press \"I bought this\" in it.", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper")), StringComparison.Ordinal);
 
         // A trade taken from a card filled at 50 on the Wednesday over a stop at 45: one per cent of 10,000 buys 20 shares,
         // 1,000, paying half its round trip at the buy, the published table's 0.129 per cent at each end for a company valued
@@ -799,12 +800,13 @@ public partial class ReadSurface
         Assert.Contains("<a class=\"paper-log\" href=\"#/paper/mine?universe=500\">your trades</a>", yours, StringComparison.Ordinal);
         Assert.Contains($"{RuleVerdict.Yours}.", yours, StringComparison.Ordinal);
 
-        // Its row on its own page: your 20 shares at 50, the stop and the take-profit its plan carries, 4 per cent in price so
-        // far at 52, named so, and the press that records its exit, and none closed.
+        // Its row on its own page: bought at 50 with no shares recorded, so no dollars and not the 20 the account's settings would have
+        // bought; 4 per cent in price so far at 52, the stop and the take-profit its plan carries and the press that records its exit;
+        // and none closed.
         var mine = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/mine"));
 
         Assert.Contains("<h3>Open</h3><em class=\"count\" data-count-of=\"paper-yours-open\" data-count=\"1\">1</em>", mine, StringComparison.Ordinal);
-        Assert.Matches("<tr data-ticker=\"YT\" data-listed=\"2026-09-29\" data-row-of=\"paper-yours-open\">.*?<td>Bounce in an uptrend</td><td class=\"r num\">\\$50\\.00<span class=\"row-note\">30 Sep</span></td><td class=\"r num\" data-shares=\"20\" data-fact=\"shares\">20</td><td class=\"r num\">\\$45\\.00</td><td class=\"r num\" data-fact=\"take-profit\">\\$60\\.00</td><td class=\"r num\"><span class=\"gain\">\\+4\\.0%</span> in price, so far<form class=\"card-press\" method=\"post\" action=\"/taken/exit/YT/[^\"/]+\">.*?<button type=\"submit\">Record exit</button></form><p class=\"card-said\" aria-live=\"polite\"></p></td></tr>", mine);
+        Assert.Matches("<tr data-ticker=\"YT\" data-listed=\"2026-09-29\" data-row-of=\"paper-yours-open\" data-own-shares=\"none\">.*?<td data-l=\"Rule\">Bounce in an uptrend</td><td data-l=\"You bought\" class=\"r num\">\\$50\\.00<span class=\"row-note\">30 Sep</span></td><td data-l=\"Shares\" class=\"r num\"><div><span class=\"degraded\">Shares not recorded</span>.*?</td><td data-l=\"Cost\" class=\"r num\">-</td><td data-l=\"Worth now\" class=\"r\">-</td><td data-l=\"Gain or loss\" class=\"r num\"><span class=\"gain\">\\+4\\.0%</span> in price, so far</td><td data-l=\"Stop\" class=\"r num\">\\$45\\.00</td><td data-l=\"Take profit\" class=\"r num\" data-fact=\"take-profit\">\\$60\\.00</td><td data-l=\"Sold it\\?\" class=\"r\"><form class=\"card-press\" method=\"post\" action=\"/taken/exit/YT/[^\"/]+\">.*?<button type=\"submit\">Record exit</button></form></td></tr>", mine);
         Assert.Contains("<p class=\"degraded\" data-none-of=\"paper-yours-closed\">None.</p>", mine, StringComparison.Ordinal);
     }
 

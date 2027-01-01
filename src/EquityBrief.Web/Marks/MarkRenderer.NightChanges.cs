@@ -23,7 +23,13 @@ public sealed record NightChangeLine(NightChange Change, string Account, string?
 // the accounts counted made or lost on the day beside the index's own move; the money none where no account was walked. Whether
 // they are the AI stock picker's accounts or the rules' and the operator's own trades, each a page of its own.
 // see: What changed since yesterday stands on a page under Paper trading and one under the AI stock picker and on Home no more
-public sealed record NightChangesView(string Index, DateOnly Night, DateOnly Previous, IReadOnlyList<NightChangeLine> Lines, (decimal Closed, decimal Open)? Day, double? IndexMoved, bool Pickers = false);
+public sealed record NightChangesView(string Index, DateOnly Night, DateOnly Previous, IReadOnlyList<NightChangeLine> Lines, (decimal Closed, decimal Open)? Day, double? IndexMoved, bool Pickers = false)
+{
+    // What the operator's own trades made or lost on the day, drawn on a line of its own and added to no account's money; none where
+    // they held none on it.
+    // see: The operator's own trades are counted in money from the shares they record, and one with no shares recorded stands in no total
+    public OwnDay? Own { get; init; }
+}
 
 // The card of what changed since the night before: a line for each thing bought, sold, placed, ended or raised, five choices
 // showing one kind or all, the first ten of a kind and the rest beneath them, and the day's money with the index's beside it.
@@ -55,11 +61,11 @@ public sealed partial class MarkRenderer
                 html.Append(FormattableString.Invariant($" The open trades in {(view.Pickers ? "its live account" : "the rules' accounts")} moved with the market: together <b>{SignedMoney(quiet.Open)}</b> on the day."));
             }
 
-            return html.Append("</p></section>").ToString();
+            return html.Append("</p>").Append(OwnDayLine(view)).Append("</section>").ToString();
         }
 
         html.Append("<p class=\"card-summary\">What the accounts bought and sold, the orders placed and ended, and the stops that were raised.</p>");
-        html.Append(DayLine(view));
+        html.Append(DayLine(view)).Append(OwnDayLine(view));
         html.Append("<div class=\"rule-links on-chips nc-kinds\" role=\"group\" aria-label=\"Show\">");
         html.Append(ChangeChoice(string.Empty, ChangesEverything, view.Lines.Count));
 
@@ -102,7 +108,7 @@ public sealed partial class MarkRenderer
 
     // Whose lines stand on each page's card, and whose money its one line of the day is.
     // see: What changed since yesterday stands on a page under Paper trading and one under the AI stock picker and on Home no more
-    public const string ChangesCounted = "The rules' accounts and your own trades are listed. The day's money is the rules' accounts alone, since your own trades record a price and no number of shares.";
+    public const string ChangesCounted = "The rules' accounts and your own trades are listed. The day's money is the rules' accounts alone, and your own trades' money stands on a line of its own.";
 
     public const string ChangesCountedCopy = "The rules' accounts are listed, and the day's money is theirs.";
 
@@ -135,6 +141,27 @@ public sealed partial class MarkRenderer
         var index = view.IndexMoved is { } moved ? FormattableString.Invariant($"<span class=\"soft\">the index, same day <b>{ChangedPercent(moved)}</b></span>") : string.Empty;
 
         return FormattableString.Invariant($"<p class=\"nc-day\" data-closed=\"{day.Closed.ToString("0.00", Invariant)}\" data-open=\"{day.Open.ToString("0.00", Invariant)}\"><span>On the day:</span> <span>trades sold in {(view.Pickers ? "the picker's live account" : "the rules' accounts")}: <b>{SignedMoney(day.Closed)}</b>{SoldElsewhere(view.Lines)}</span> <span>{(view.Pickers ? "its" : "their")} open trades <b>{SignedMoney(day.Open)}</b></span> <span>together <b>{SignedMoney(day.Closed + day.Open)}</b></span> {index}{(view.Pickers ? $" <span class=\"soft\">{PaperShownNotCounted}</span>" : string.Empty)}</p>");
+    }
+
+    // What the operator's own trades made or lost on the day, from the shares they recorded, with how many trades it leaves out and why;
+    // nothing where they held none that day.
+    // see: The operator's own trades are counted in money from the shares they record, and one with no shares recorded stands in no total
+    static string OwnDayLine(NightChangesView view)
+    {
+        if (view.Own is not { } own)
+        {
+            return string.Empty;
+        }
+
+        var html = new StringBuilder(FormattableString.Invariant($"<p class=\"nc-day\" data-own-day data-own-sold=\"{own.Sold.ToString("0.00", Invariant)}\" data-own-held=\"{own.Held.ToString("0.00", Invariant)}\"><span>Your own trades, on the day:</span>"));
+
+        html.Append(own.SoldCounted > 0 ? FormattableString.Invariant($" <span>sold that day <b>{OwnGain(own.Sold)}</b></span>") : string.Empty);
+        html.Append(own.HeldCounted > 0 ? FormattableString.Invariant($" <span>still held <b>{OwnGain(own.Held)}</b></span>") : string.Empty);
+        html.Append(own is { SoldCounted: > 0, HeldCounted: > 0 } ? FormattableString.Invariant($" <span>together <b>{OwnGain(own.Sold + own.Held)}</b></span>") : string.Empty);
+        html.Append(own.NoShares > 0 ? FormattableString.Invariant($" <span class=\"soft\">{Escaped(Many(own.NoShares, "trade has", "trades have"))} no shares recorded and {(own.NoShares == 1 ? "is" : "are")} not counted</span>") : string.Empty);
+        html.Append(own.Unread > 0 ? FormattableString.Invariant($" <span class=\"soft\">the price of {Escaped(Many(own.Unread, "trade", "trades"))} could not be read</span>") : string.Empty);
+
+        return html.Append(own.Counted > 0 ? " <span class=\"soft\">never added to the rules' money</span></p>" : "</p>").ToString();
     }
 
     static bool OnPaperOnly(NightChangeLine line) => line.Change.State.Who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal);

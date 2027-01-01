@@ -50,6 +50,24 @@ public static partial class Figures
     // double rounding to nothing keeps its sign where a decimal does not.
     public static string Share(double fraction) => (fraction * 100).ToString("#,##0.0;-#,##0.0;0.0", Invariant) + "%";
 
+    // A share or a ratio beside the same one a year before, each with as many more places, three at most, as it takes for the two to
+    // read apart, so no line says a figure rose from itself: 0.594 beside 0.591, and 0.67 beside 0.60.
+    public static (string Now, string Before) SharesApart(double now, double before) =>
+        ReadApart(now * 100, before * 100, 1) is var (one, other) ? (one + "%", other + "%") : default;
+
+    public static (string Now, string Before) RatiosApart(double now, double before) => ReadApart(now, before, 2);
+
+    static (string Now, string Before) ReadApart(double now, double before, int places)
+    {
+        string At(double value, int to) => new string('0', to) is var zeros
+            ? value.ToString($"#,##0.{zeros};-#,##0.{zeros};0.{zeros}", Invariant)
+            : string.Empty;
+
+        var drawn = Enumerable.Range(places, 4).FirstOrDefault(to => At(now, to) != At(before, to), places);
+
+        return (At(now, drawn), At(before, drawn));
+    }
+
     // An amount of money in its scale, after the currency's sign, or its code where it has none
     // here: 96221000000 is $96.2B. A loss that rounds to nought carries no sign.
     // see: A signed figure that rounds to nought is written with no sign and the sweep fails a page drawing a signed nought in dollars

@@ -200,7 +200,7 @@ public sealed partial class SinglePageApp
 
         return Cards.Computed(
             "Paper trading",
-            MarkRenderer.CardSummary(MarkRenderer.PaperYoursSaid(you)) + marks.PaperYours(you, link.Universe) + MarkRenderer.YourRows(page.Yours),
+            MarkRenderer.CardSummary(MarkRenderer.PaperYoursSaid(you)) + (night is { } drawn ? MarkRenderer.YourRows(page.Yours, drawn) : string.Empty) + marks.PaperYours(you, link.Universe),
             title: "Your own trades",
             stamp: Cards.Night(night),
             region: "paper-yours");

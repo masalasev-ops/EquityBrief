@@ -148,11 +148,11 @@ public static class StatusScreen
         {
             // The Sunday sweep that finished ran, whatever it found: its findings need a look and the row opens to them, and
             // an error is kept for a run that stopped or could not finish.
-            var swept = SweptBy(read, sweeps);
-            var task = swept is null ? read : read with { CameTo = SweepRan(read.LastRunAt!.Value, swept, zone) };
+            var itsSweep = SweptBy(read, sweeps);
+            var task = itsSweep is null ? read : read with { CameTo = SweepRan(read.LastRunAt!.Value, itsSweep, zone) };
             var last = task.CameTo.Length == 0 ? task.LastRun : task.LastRun + ", " + task.CameTo;
             var stopped = task.CameTo.StartsWith("ended in an error", StringComparison.Ordinal);
-            var findings = swept is { Raised.Count: > 0 };
+            var findings = itsSweep is { Raised.Count: > 0 };
             var due = windows && task.Warns;
             var (failure, aside) = task.Name switch
             {
@@ -167,7 +167,7 @@ public static class StatusScreen
                 : task.Follows ? $"It has no task of its own in the computer's scheduler: {task.Name} starts it as the monthly run ends."
                 : task.OneTime ? $"Its task in the computer's scheduler is {task.Name}, which starts the news read and each of the day's fill checks at its own time."
                 : $"Its task in the computer's scheduler is {task.Name}.";
-            var detail = "<p>" + WebUtility.HtmlEncode($"{whose} {task.Says}. {(swept is null ? $"Last run: {last}." : task.CameTo)} Next run: {task.Next}.") + "</p>"
+            var detail = "<p>" + WebUtility.HtmlEncode($"{whose} {task.Says}. {(itsSweep is null ? $"Last run: {last}." : task.CameTo)} Next run: {task.Next}.") + "</p>"
                 + (findings ? $"<p><a href=\"{WebUtility.HtmlEncode(MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, SweepKey))}\">See what it found</a></p>" : string.Empty)
                 + (task.Follows ? string.Empty : MarkRenderer.PausePress(task, SinglePageApp.TaskPausedRoute));
 
@@ -247,7 +247,15 @@ public static class StatusScreen
             ? new StatusRow(ProofKey, MarkRenderer.ProofHeading, "Not run yet", "No night's check is stored yet", "After the next night", false, MarkRenderer.ProofCard(proofs))
             : new StatusRow(ProofKey, MarkRenderer.ProofHeading, Night(proofs[0].Night), proofs[0].Warns ? proofs[0].Lead.TrimEnd(':') : "Every page matched", "After the next night", proofs[0].Warns, MarkRenderer.ProofCard(proofs)));
 
-        rows.AddRange(SiteSweepResult.Reaches.Select(reach => SweepRow(sweeps, reach, sweepMergedSince)));
+        // A row that needs a look stands first on the page, so what each kind of finding means is told in that row's card and behind a
+        // hover in the other's.
+        var told = new HashSet<string>(StringComparer.Ordinal);
+        var swept = SiteSweepResult.Reaches
+            .OrderBy(reach => SweepRow(sweeps, reach, sweepMergedSince, new HashSet<string>(StringComparer.Ordinal)).Warns ? 0 : 1)
+            .ToArray()
+            .ToDictionary(reach => reach, reach => SweepRow(sweeps, reach, sweepMergedSince, told), StringComparer.Ordinal);
+
+        rows.AddRange(SiteSweepResult.Reaches.Select(reach => swept[reach]));
 
         // Nothing scheduled having started for longer than a day: the computer or its scheduler, and not one task.
         var silent = windows && now - schedule!.ReadAt > ScheduledTasks.Stale;
@@ -297,11 +305,11 @@ public static class StatusScreen
     // not check, and each earlier sweep of it whose findings still stand. A sweep of the main pages whose findings a later sweep
     // of every page has answered says so and needs no look.
     // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
-    static StatusRow SweepRow(IReadOnlyList<SiteSweepResult> sweeps, string reach, IReadOnlyDictionary<SiteSweepResult, string>? mergedSince)
+    static StatusRow SweepRow(IReadOnlyList<SiteSweepResult> sweeps, string reach, IReadOnlyDictionary<SiteSweepResult, string>? mergedSince, ISet<string> told)
     {
         SiteSweepResult[] own = [.. sweeps.Where(sweep => sweep.Reach == reach).OrderByDescending(sweep => sweep.WorkedAt)];
         var main = reach == SiteSweepResult.MainPages;
-        var (key, next, card) = (SweepKeyOf(reach), main ? "After the next night" : "On Sunday evening", MarkRenderer.SweepCard(own, reach, mergedSince));
+        var (key, next, card) = (SweepKeyOf(reach), main ? "After the next night" : "On Sunday evening", MarkRenderer.SweepCard(own, reach, mergedSince, told));
 
         if (own is not [var newest, ..])
         {

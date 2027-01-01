@@ -183,7 +183,8 @@ public static class ReachChecks
     {
         var paid = FilledAt(watched.Kind, watched.Price, watched.Floor, quote?.Open) is { } filled ? FormattableString.Invariant($"${filled:#,##0.00}") : "nothing";
         var now = quote?.Last is { } last ? FormattableString.Invariant($"${last:#,##0.00}") : "not stated";
-        var who = Paper.OrderChanges.AsDrawn(watched.Who);
+        var named = Paper.OrderChanges.AsDrawn(watched.Who);
+        var who = named.Contains(" on the " + indexName, StringComparison.Ordinal) ? named : $"{named}, {indexName}";
         var (state, prices) = news is { Held: true }
             ? ("Reached its price, " + OrderNews.HeldWords.Opening, $"It buys nothing today; price at the check {now}. Delayed quote.")
             : (watched.Kind == TakeProfit ? "Reached its take-profit" : "Reached its buy price", $"Order filled at {paid}; price at the check {now}. Delayed quote; confirmed by tonight's run.");
@@ -191,7 +192,7 @@ public static class ReachChecks
             ? FormattableString.Invariant($"held since {watched.HeldSince ?? watched.Listed:d MMM}")
             : FormattableString.Invariant($"picked {watched.Listed:d MMM}");
 
-        return $"{state}: {watched.Ticker} ({who}, {indexName}, {since}), seen by {SeenBy(slot)}. {prices}"
+        return $"{state}: {watched.Ticker} ({who}, {since}), seen by {SeenBy(slot)}. {prices}"
             + (news is null ? string.Empty : " " + news.Text + ".")
             + (alsoHeld is { Count: > 0 } ? " Also " + OrderNews.HeldWords.Opening + ", so not bought: " + string.Join(", ", alsoHeld) + "." : string.Empty);
     }

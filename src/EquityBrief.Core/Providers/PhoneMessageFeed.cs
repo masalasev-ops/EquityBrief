@@ -47,13 +47,17 @@ public static class PhoneMessages
     {
         try
         {
-            return await phone.SendAsync(title, text, cancellation) ? Sent : null;
+            return await phone.SendAsync(title, InTodaysNames(text), cancellation) ? Sent : null;
         }
         catch (ProviderRefusal refusal)
         {
             return NotSent + refusal.Message;
         }
     }
+
+    // A message's words with each strategy by the name every page gives it, a line at a time: a stored row keeps the name its strategy
+    // had when it was written.
+    public static string InTodaysNames(string text) => string.Join('\n', text.Split('\n').Select(Paper.StrategyNames.Read));
 
     // Those words at the end of a run's own line.
     public static string After(params IEnumerable<string?> said) => string.Concat(said.OfType<string>().Distinct(StringComparer.Ordinal).Select(words => "; " + words));

@@ -122,8 +122,8 @@ public partial class FixtureExpectations
     }
 
     // A site of three pages, every other answering one line. Accounts links Strong earnings' older versions on the S&P 400 and draws a
-    // trade of one; their page offers two; and the page of the second says $5 more than its trades made. The sweep of every page opens
-    // that second page by its choice alone and finds both.
+    // trade of one; their page offers two; and the page of the second says $5 more than its trades made and tells no full story. The sweep
+    // of every page opens that second page by its choice alone and finds all three.
     [Fact]
     public async Task TheSweepOfEveryPageOpensEachOlderVersionAndLooksForOneOnEveryOtherPage()
     {
@@ -145,7 +145,7 @@ public partial class FixtureExpectations
             older: SiteSweep.OlderRule.Of(RegisterOfTheOlder(), OlderReadAt));
 
         Assert.Equal(["it draws LOSS of 2026-10-22, a trade of an older version of " + who], sweep.Findings.Where(one => one.Kind == SiteSweepResult.States).Select(one => one.Words));
-        Assert.Equal(["its trades made $508.00 by their lines, and it says $513.00"], sweep.Findings.Where(one => one.Kind == SiteSweepResult.Money).Select(one => one.Words));
+        Assert.Equal([.. StoryLacking, "its trades made $508.00 by their lines, and it says $513.00"], sweep.Findings.Where(one => one.Kind == SiteSweepResult.Money).Select(one => one.Words));
     }
 
     // A strategy whose second version runs from 29 December: of two orders with a plan and two with none, the pair placed on the 28th is on

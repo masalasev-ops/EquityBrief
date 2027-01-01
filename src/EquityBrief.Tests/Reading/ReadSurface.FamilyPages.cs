@@ -115,7 +115,7 @@ public partial class ReadSurface
         // The page lists seven buy points, F1 to F5 and K1 and K2, across two setups. Two stocks are a single
         // gate short: N1 under the pullback, its trade, and K3 under the breakout, its volume. One trade is
         // still open, HELD's from the night before; B0's finished on 2026-09-30.
-        var line = Assert.Single(Blocks(page, "<p class=\"market-line\".*?</p>"));
+        var line = MarketLineOf(page);
 
         // The members a setup passed and the members of the index on the night, read off the store: the swing
         // filter's passes and every other family's, and the S&P 500's spans holding the night.
@@ -123,26 +123,27 @@ public partial class ReadSurface
         var members = Strings(store, $"SELECT COUNT(DISTINCT ticker) FROM membership WHERE index_code = 'GSPC' AND (joined IS NULL OR joined <= '{TheSwitch}') AND (\"left\" IS NULL OR \"left\" > '{TheSwitch}');").Single();
 
         Assert.Equal(
-            FormattableString.Invariant($"<p class=\"market-line\" data-index=\"S&P 500\" data-open=\"true\" data-breadth=\"0.6\" data-floor=\"0.5\" data-passed=\"{passed}\" data-members=\"{members}\" data-buy-points=\"7\" data-setups-listing=\"2\" data-setups=\"{families}\" data-close=\"2\" data-open-trades=\"1\">"),
+            FormattableString.Invariant($"<span class=\"g-s market-line\" data-index=\"S&P 500\" data-open=\"true\" data-breadth=\"0.6\" data-floor=\"0.5\" data-passed=\"{passed}\" data-members=\"{members}\" data-buy-points=\"7\" data-setups-listing=\"2\" data-setups=\"{families}\" data-close=\"2\" data-open-trades=\"1\">"),
             line[..(line.IndexOf('>') + 1)]);
-        Assert.Contains("<b class=\"market-open\">The market is healthy enough to buy.</b> 60.0% of S&P 500 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 50% are. The other three do not check this. Buying when most stocks are falling has lost money in the past.", line, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"g-v healthy\">Healthy: all 3 strategies that check can buy</span>", MarketBoxOf(page), StringComparison.Ordinal);
+        Assert.EndsWith(">60.0% of S&P 500 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings need at least 50%. The other three don't check this. Buying when most stocks are falling has lost money in the past.</span>", line, StringComparison.Ordinal);
 
         // From 22.6 the market line opens Tonight in one minute, its first line, the picks, the trades still open and the
         // stocks one step from qualifying the three after it, each a bold sentence with one line beneath, worked by hand:
         // seven picks from the pullback and the breakout, filled on the night itself here, with HELD's trade eight open, the
         // drift and the fundamentals the two other setups finding none; none ended tonight, B0's having ended on 2026-09-30;
         // N1 and K3 one step short.
-        // From 24.46 the tiles at a glance carry the counts, the new ideas' tile the picks, the setups' table the setup that
-        // found nothing and the stocks one step short, and the line beneath the tiles the open trades.
+        // The boxes at a glance carry the counts, the new ideas' box where the picks came from and how they are bought, the setups' table
+        // the setup that found nothing and the stocks one step short, and the open trades' box what they were bought under.
         var minute = Assert.Single(Blocks(page, "<section class=\"tn-glance\".*?</section>"));
         Assert.StartsWith("<section class=\"tn-glance\" aria-label=\"Tonight at a glance\" data-card=\"one-minute\" data-picks=\"7\" data-open-trades=\"1\" data-ended=\"0\" data-one-step=\"2\">", minute, StringComparison.Ordinal);
         // From the operator's order of 2026-11-14 the line beneath names the setup that found nothing, the drift, the
-        // fundamentals drawing no tile, and the open line names the index and says the current rules bought every one of
-        // them, since the earliest of the live rules' versions, the pullback's of 25 Sep.
-        Assert.Contains("<span class=\"g-s\">7 new picks to buy at Monday's open, from Bounce in an uptrend and Breakout.</span>", minute, StringComparison.Ordinal);
+        // fundamentals drawing no tile, and the open trades' box says the current rules bought every one of them, since the earliest
+        // of the live rules' versions, the pullback's of 25 Sep.
+        Assert.Contains("<span class=\"g-k\">New ideas</span><span class=\"g-v\">7</span><span class=\"g-s\">From Bounce in an uptrend and Breakout. Bought at Monday's open.</span>", minute, StringComparison.Ordinal);
         Assert.Contains("Strong earnings found nothing tonight.", Assert.Single(Blocks(page, "<section class=\"card tn-setups\".*?</thead>")), StringComparison.Ordinal);
-        Assert.Contains("<span class=\"g-s\">None ended tonight.</span>", minute, StringComparison.Ordinal);
-        Assert.Matches("<p class=\"tn-open\" data-line=\"open\">8 trades are open on the S&P 500, all bought under the current rules since 25 Sep\\. See them on <a href=\"#/paper/accounts(\\?universe=500)?\">Paper trading's Accounts</a></p>", page);
+        Assert.Contains("<span class=\"g-k\">Open trades</span><span class=\"g-v\">8</span><span class=\"g-s\">None ended tonight. All bought under the current rules since 25 Sep.</span>", minute, StringComparison.Ordinal);
+        Assert.Matches("<a class=\"g-more\" href=\"#/paper/accounts(\\?universe=500)?\">See them on Paper trading</a>", minute);
         Assert.Contains(FormattableString.Invariant($"<div class=\"minute-line\" data-line=\"one-step\"><p class=\"minute-head\"><b>2 stocks are one step from qualifying.</b></p><p class=\"minute-said\">They could become picks in the next few nights. <a class=\"close-open\" href=\"#/night/{TheSwitch}?universe=500&close=open\">See which, and the step each is missing</a></p></div>"), page, StringComparison.Ordinal);
 
         // Read back against the store: the buy points are the listed rows, and the open trade is the one
@@ -183,11 +184,12 @@ public partial class ReadSurface
         using var closedHost = new Host(closed.Root);
         using var closedClient = closedHost.CreateClient();
 
-        var shut = Assert.Single(Blocks(WebUtility.HtmlDecode(await closedClient.GetStringAsync($"/screens/tonight/{TheSwitch}")), "<p class=\"market-line\".*?</p>"));
+        var shut = MarketBoxOf(WebUtility.HtmlDecode(await closedClient.GetStringAsync($"/screens/tonight/{TheSwitch}")));
 
         Assert.Contains("data-open=\"false\" data-breadth=\"0.4\" data-floor=\"0.5\" ", shut, StringComparison.Ordinal);
         Assert.Contains("data-buy-points=\"0\" data-setups-listing=\"0\"", shut, StringComparison.Ordinal);
-        Assert.Contains("<b class=\"market-closed\">The market check is closed: no new buys tonight.</b> 40.0% of S&P 500 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 50% are. The other three do not check this. Buying when most stocks are falling has lost money in the past.", shut, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"g-v weak\">Weak: none of the 3 strategies that check can buy</span>", shut, StringComparison.Ordinal);
+        Assert.Contains(">40.0% of S&P 500 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings need at least 50%, so they wait. The other three don't check this and can still buy. Buying when most stocks are falling has lost money in the past.</span>", shut, StringComparison.Ordinal);
     }
 
     // The rows 19.2 adds that this check reaches: the three marks, Tonight's top and the date line's night, and the chart
@@ -354,7 +356,7 @@ public partial class ReadSurface
         // Its past cases are the pullback's own, whose settings name a take-profit, and its account bought it that night and holds
         // it still.
         // see: A card's past cases say what they were run under and how they are counted, and the pick beside them is its own account's order
-        Assert.Contains("of the 40 most like it under this setup, 22 (55%) reached the take-profit before the stop; on average $0.31 made or lost per $1 risked after trading costs.", planned, StringComparison.Ordinal);
+        Assert.Contains("of the 40 most like it under this setup since 2005, 22 (55%) reached the take-profit before the stop; on average they made $0.31 per $1 risked after trading costs.", planned, StringComparison.Ordinal);
         Assert.Equal(NotClosedYet, OwnPickLine(planned));
 
         // From 24.58 the plan's header links the stock's one page, with this plan shown.

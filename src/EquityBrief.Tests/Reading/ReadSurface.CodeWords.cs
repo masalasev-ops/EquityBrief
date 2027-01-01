@@ -92,6 +92,7 @@ public partial class ReadSurface
     [InlineData("Family Dollar Stores", "Family Dollar Stores")]
     [InlineData("a limit of 10% a stock", "a limit of 10% a stock")]
     [InlineData("The walkway opened", "The walkway opened")]
+    [InlineData("3 passed the trend and strength step, 2 the setup, 1 the signal to buy", "3 passed the trend and strength step, 2 the pattern it looks for, 1 the signal to buy")]
     public void AWordOfTheBuildsIsDrawnInTheReadersWords(string stored, string reads)
     {
         AWordOfTheBuildReads(stored, reads);

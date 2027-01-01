@@ -25,9 +25,13 @@ public sealed partial class MarkRenderer
 
     // One reach's card on the Run page: its last 20 sweeps, newest first by when each ran, what the newest did not check, and
     // every finding of each whose findings stand, grouped by kind, each group closed until opened, with whether a change has
-    // merged since the build the sweep drew.
-    public static string SweepCard(IReadOnlyList<SiteSweepResult> sweeps, string reach = SiteSweepResult.EveryPage, IReadOnlyDictionary<SiteSweepResult, string>? mergedSince = null)
+    // merged since the build the sweep drew. What a kind means is said in the first group of it the page draws, and stands behind
+    // the heading of every later one: a page drawing two cards hands both the one set of the kinds it has told of.
+    // see: A repeated explanation is said once and a grouped row opens to every row it holds
+    public static string SweepCard(IReadOnlyList<SiteSweepResult> sweeps, string reach = SiteSweepResult.EveryPage, IReadOnlyDictionary<SiteSweepResult, string>? mergedSince = null, ISet<string>? told = null)
     {
+        told ??= new HashSet<string>(StringComparer.Ordinal);
+
         var main = reach == SiteSweepResult.MainPages;
         var id = main ? MainSweepCardId : SweepCardId;
         var html = new StringBuilder(Formatted($"<section class=\"card proof-card\" id=\"{id}\" data-card=\"{id}\" data-nights=\"{sweeps.Count}\"><div class=\"card-h\"><div><h2>{Escaped(SweepHeading(sweeps.FirstOrDefault(), reach))}</h2></div></div><div class=\"card-b\">"));
@@ -81,8 +85,10 @@ public sealed partial class MarkRenderer
 
             foreach (var group in newest.Grouped())
             {
-                html.Append(Formatted($"<details class=\"sweep-group\" data-kind=\"{Escaped(group.Kind)}\" data-found=\"{group.Findings.Count}\"><summary><b>{Escaped(group.Heading)}</b> <span class=\"muted\">{Escaped(group.Counted())}</span></summary>"));
-                html.Append(Formatted($"<p>{Escaped(group.Means)}</p><ol class=\"proof-list\">"));
+                var first = told.Add(group.Kind);
+
+                html.Append(Formatted($"<details class=\"sweep-group\" data-kind=\"{Escaped(group.Kind)}\" data-found=\"{group.Findings.Count}\"><summary><b{(first ? string.Empty : Formatted($" title=\"{Escaped(group.Means)}\""))}>{Escaped(group.Heading)}</b> <span class=\"muted\">{Escaped(group.Counted())}</span></summary>"));
+                html.Append(first ? Formatted($"<p>{Escaped(group.Means)}</p>") : string.Empty).Append("<ol class=\"proof-list\">");
 
                 foreach (var finding in group.Findings)
                 {

@@ -28,31 +28,50 @@ public partial class ReadSurface
     // The S&P 500 on a Friday it fell 1.8%: 62% of its stocks above their 200-day average against the 45% the rules buy at,
     // the VIX up and above its median, no ideas and no paper account.
     static HomeView Day(double? share = 0.62, double? floor = 0.45, double? moved = -1.8, double? vix = 2.0, bool? above = true) =>
-        new(Universes.Large, HomeNight, false, share, floor, true, moved, [("S&P 400", -1.2), ("S&P 600", 0.4)], vix, above, [], 0, "Monday", "No stock met every rule tonight.", null);
+        new(Universes.Large, HomeNight, false, share, floor, moved, [("S&P 400", -1.2), ("S&P 600", 0.4)], vix, above, [], 0, "Monday", "No stock met every rule tonight.", null)
+        {
+            Checks = [Checked(SetupFamilies.Pullback, share >= floor, floor), Checked(BreakoutRule.Name, share >= floor, floor), Checked(DriftRule.Name, share >= floor, floor)],
+        };
 
-    // The S&P 400, where each rule checks its own market level: its own 52% and no floor.
-    static HomeView Mid(int open, int rules = 3, double moved = -0.5) =>
-        Day(share: 0.52, floor: null, moved: moved) with { Reading = Universes.Mid, Others = [("S&P 500", -1.8), ("S&P 600", 0.4)], RulesOpen = open, Rules = rules };
+    // The S&P 400, where each rule checks its own market level: its own share and no floor, as many of its three able to buy as said.
+    static HomeView Mid(int open, double moved = -0.5, double share = 0.52) =>
+        Day(share: share, floor: null, moved: moved) with
+        {
+            Reading = Universes.Mid,
+            Others = [("S&P 500", -1.8), ("S&P 600", 0.4)],
+            Checks = [Checked(SetupFamilies.Pullback, open > 0, 0.35), Checked(BreakoutRule.Name, open > 1, 0.40), Checked(DriftRule.Name, open > 2, 0.45)],
+        };
 
     [Fact]
     public void HomesHeadlineIsChosenByCodeFromTheShareTheFloorTheDaysMoveAndTheRulesOpen()
     {
         // The S&P 500: 62% against 45% after a fall of 1.8%, a shaky day the rules still buy in; a fall of exactly 1% is
-        // shaky and one of 0.99% is not; a share at the floor is a market the rules buy in, and one under it is weak.
+        // shaky and one of 0.99% is not.
         Assert.Equal("A shaky day, but still a market our rules will buy in.", SinglePageApp.HomeHeadline(Day()));
         Assert.Equal("shaky", SinglePageApp.HomeMarket(Day(moved: -1.0)));
-        Assert.Equal("A healthy market: our rules are buying.", SinglePageApp.HomeHeadline(Day(moved: -0.99)));
-        Assert.Equal("healthy", SinglePageApp.HomeMarket(Day(share: 0.45, moved: 0.3)));
+
+        // Healthy from 60%, mixed with every check open beneath it down to the 45% the rules need, and weak a hair under that: 52.6%
+        // is the share of 31 December, which Home called healthy.
+        Assert.Equal("A healthy market: our rules can buy.", SinglePageApp.HomeHeadline(Day(moved: -0.99)));
+        Assert.Equal("A healthy market: our rules can buy.", SinglePageApp.HomeHeadline(Day(share: 0.60, moved: 0.3)));
+        Assert.Equal("A mixed market: our rules can still buy.", SinglePageApp.HomeHeadline(Day(share: 0.5999, moved: 0.3)));
+        Assert.Equal("A mixed market: our rules can still buy.", SinglePageApp.HomeHeadline(Day(share: 0.526, moved: 0.3)));
+        Assert.Equal("A mixed market: our rules can still buy.", SinglePageApp.HomeHeadline(Day(share: 0.45, moved: 0.3)));
         Assert.Equal("A weak market: the market check closed our rules tonight.", SinglePageApp.HomeHeadline(Day(share: 0.4499, moved: 0.3)));
         Assert.Equal("weak", SinglePageApp.HomeMarket(Day(share: 0.40, moved: -2.5)));
 
-        // The S&P 400, from how many of its rules are open: all three healthy, two mixed, none weak, and a fall of a
-        // percent or more making either of the first two shaky.
-        Assert.Equal("A healthy market: our rules are buying.", SinglePageApp.HomeHeadline(Mid(3)));
-        Assert.Equal("A mixed market: some of our rules are buying.", SinglePageApp.HomeHeadline(Mid(2)));
+        // The S&P 400, where each strategy has a level of its own: two of three able to buy is mixed however many stocks are up, all
+        // three healthy from 60% and mixed under it, none weak; and a fall of a percent or more makes a day any can buy in shaky.
+        Assert.Equal("A mixed market: some of our rules can buy.", SinglePageApp.HomeHeadline(Mid(2)));
+        Assert.Equal("A mixed market: some of our rules can buy.", SinglePageApp.HomeHeadline(Mid(2, share: 0.75)));
+        Assert.Equal("A healthy market: our rules can buy.", SinglePageApp.HomeHeadline(Mid(3, share: 0.60)));
+        Assert.Equal("A mixed market: our rules can still buy.", SinglePageApp.HomeHeadline(Mid(3)));
         Assert.Equal("A weak market: the market check closed our rules tonight.", SinglePageApp.HomeHeadline(Mid(0)));
         Assert.Equal("shaky", SinglePageApp.HomeMarket(Mid(2, moved: -1.2)));
         Assert.Equal("weak", SinglePageApp.HomeMarket(Mid(0, moved: -1.2)));
+
+        // A night no share of stocks could be read on is called none of the three, whatever the day's move.
+        Assert.Equal("The market could not be read tonight.", SinglePageApp.HomeHeadline(Day(share: null)));
 
         // A later night still running names itself in the headline's place, the newest finished night drawn.
         Assert.Equal("Tonight's run hasn't finished yet. Showing Friday's results.", SinglePageApp.HomeHeadline(Day() with { Running = true }));
@@ -62,20 +81,45 @@ public partial class ReadSurface
     public void HomesSentencesSayWhatEachNumberMeans()
     {
         Assert.Equal(
-            "The S&P 500 fell 1.8% today, and investors got more nervous. Most stocks are in long-term uptrends. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this.",
+            "The S&P 500 fell 1.8% today, and investors got more nervous. 62% of stocks are above their average price of the last 200 days. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this.",
             SinglePageApp.HomeSummary(Day()));
         Assert.Equal(
-            "The S&P 500 rose 0.6% today, and investors were calmer. 47% of stocks are in long-term uptrends. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this.",
-            SinglePageApp.HomeSummary(Day(share: 0.47, moved: 0.6, vix: -3.1)));
+            "The S&P 500 rose 0.6% today, and investors were calmer. 53% of stocks are above their average price of the last 200 days. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this.",
+            SinglePageApp.HomeSummary(Day(share: 0.526, moved: 0.6, vix: -3.1)));
         Assert.Equal(
-            "The S&P 500 was flat today. Fewer than 45% of stocks are in long-term uptrends. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this.",
+            "The S&P 500 was flat today. 40% of stocks are above their average price of the last 200 days. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this.",
             SinglePageApp.HomeSummary(Day(share: 0.40, moved: 0.04, vix: 0)));
         Assert.Equal(
-            "The S&P 400 fell 0.5% today, and investors got more nervous. Most stocks are in long-term uptrends. Each rule here checks its own market level; tonight 2 of 3 are open to buy.",
+            "The S&P 400 fell 0.5% today, and investors got more nervous. 52% of stocks are above their average price of the last 200 days. Each rule here that checks the market has a level of its own; tonight 2 of 3 can buy.",
             SinglePageApp.HomeSummary(Mid(2)));
         Assert.Equal(
-            "No close of the S&P 500 is stored for today. No share of stocks in long-term uptrends is stored for today.",
+            "No close of the S&P 500 is stored for today. The share of stocks above their average price of the last 200 days is not stored for today.",
             SinglePageApp.HomeSummary(Day(share: null, moved: null)));
+
+        // A share a hair under the level the rules need, or under the one a market is healthy from, is never written as that level:
+        // to a tenth there, on the sentence and on the tile both, and whole anywhere else.
+        Assert.Contains(" 44.9% of stocks are above their average price of the last 200 days. ", SinglePageApp.HomeSummary(Day(share: 0.4497)), StringComparison.Ordinal);
+        Assert.Contains(" 59.7% of stocks are above their average price of the last 200 days. ", SinglePageApp.HomeSummary(Day(share: 0.597)), StringComparison.Ordinal);
+        Assert.Contains(" 39.9% of stocks are above their average price of the last 200 days. ", SinglePageApp.HomeSummary(Mid(1, share: 0.3996)), StringComparison.Ordinal);
+        Assert.Contains("44.9% of these companies trade above their 200-day average.", TextOf(new SinglePageApp().HomeRegion(new MarkRenderer(), Day(share: 0.4497), string.Empty)), StringComparison.Ordinal);
+    }
+
+    // The tile beneath the headline says the market's own word in its colour, on a day with a sharp fall too, and never another than
+    // the headline's.
+    [Theory]
+    [InlineData(0.62, "Healthy", "good")]
+    [InlineData(0.526, "Mixed", "care")]
+    [InlineData(0.40, "Weak", "bad")]
+    public void HomesTrendTileSaysTheMarketsWord(double share, string word, string tone)
+    {
+        foreach (var moved in new[] { 0.3, -1.8 })
+        {
+            var page = new SinglePageApp().HomeRegion(new MarkRenderer(), Day(share: share, moved: moved), string.Empty);
+
+            Assert.Contains($"data-signal=\"trend\" data-tone=\"{tone}\"", page, StringComparison.Ordinal);
+            Assert.Contains($"<span class=\"home-word {tone}\">{word}</span>", page, StringComparison.Ordinal);
+            Assert.Equal(moved > 0 ? 2 : word == "Weak" ? 2 : 1, EquityBrief.Api.Reading.SiteSweep.MarketWordsSaid(page, "S&P 500").Count(said => said.Word == word.ToLowerInvariant()));
+        }
     }
 
     // The visible text of a fragment, its tags, scripts and styles taken out.
@@ -223,7 +267,7 @@ public partial class ReadSurface
 
         Assert.Contains("data-headline=\"mixed\"", mid, StringComparison.Ordinal);
         Assert.DoesNotContain("bar-floor", mid, StringComparison.Ordinal);
-        Assert.Contains("52% of these companies trade above their 200-day average. Each rule here checks its own market level; tonight 2 of 3 are open to buy.", TextOf(mid), StringComparison.Ordinal);
+        Assert.Contains("52% of these companies trade above their 200-day average. Each rule here that checks the market has a level of its own; tonight 2 of 3 can buy.", TextOf(mid), StringComparison.Ordinal);
         Assert.Contains("data-signal=\"trend\" data-tone=\"care\"", mid, StringComparison.Ordinal);
         Assert.Contains("<a class=\"go\" href=\"#/plans?universe=400\">", mid, StringComparison.Ordinal);
         Assert.Contains("href=\"#/plans?universe=400&amp;setup=drift\"", mid, StringComparison.Ordinal);

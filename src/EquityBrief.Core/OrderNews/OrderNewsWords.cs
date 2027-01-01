@@ -73,7 +73,9 @@ public static class OrderNewsWords
 
     public const string IndustryNotReadWords = "Its industry's news could not be read, so its company's news alone decides";
 
-    public const string StillHeldUnread = "Its industry's news could not be read today, so it stays held";
+    public const string UnreadToday = "Its industry's news could not be read today";
+
+    public const string StillHeldUnread = UnreadToday + ", so it stays held";
 
     // What the line's last sentence opens on, which tells of the index's fund and stops nothing.
     public const string MarketWords = "Market, for information only: ";
@@ -195,11 +197,16 @@ public static class OrderNewsWords
         if (morning.Industry is { Holds: true, Event: { } hurts } industry)
         {
             said.Add([new(BadIndustryWords), .. Named(hurts), .. Added(since(hurts))]);
-            said.Add(Say("It stops buys today" + ReadAgain(morning.Day, industry.ReadAgainOn)));
+
+            // The AI stock picker's order is held by no news of an industry, so it is told of the story alone.
+            if (morning.Stops)
+            {
+                said.Add(Say("It stops buys today" + ReadAgain(morning.Day, industry.ReadAgainOn)));
+            }
 
             if (industry.NotRead is not null)
             {
-                said.Add(Say(StillHeldUnread));
+                said.Add(Say(morning.Stops ? StillHeldUnread : UnreadToday));
             }
         }
 

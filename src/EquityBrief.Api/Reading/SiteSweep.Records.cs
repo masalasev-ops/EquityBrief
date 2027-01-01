@@ -52,6 +52,37 @@ public static partial class SiteSweep
     [GeneratedRegex("<div class=\"setup-record\" data-record=\"[a-z]+\" data-family=\"(?<family>[^\"]*)\" data-index=\"(?<index>[^\"]*)\" data-periods><span class=\"rec-h\">[^<]*</span><div class=\"rec-periods\"><div class=\"rec-period\" data-period=\"long\" data-units=\"(?<long>\\d+)\"><span class=\"rec-ph\">[^<]*</span><span>(?<longsaid>.*?)</span></div><div class=\"rec-period\" data-period=\"standing\" data-units=\"(?<standing>\\d+)\"><span class=\"rec-ph\">[^<]*</span><span>(?<standingsaid>.*?)</span></div>", RegexOptions.Singleline)]
     private static partial Regex RecordBoxMark();
 
+    public static bool SaysNoRecord(string html) => html.Contains("No record yet", StringComparison.Ordinal);
+
+    // A strategy a page says has no record yet and draws the record of, each by the strategy its place on the page is marked with. A
+    // record short of the trades it needs is no record beside such words.
+    // see: A card draws its rule's record through the one piece its rule's page reads
+    public static IEnumerable<string> NoRecordBesideOne(string html)
+    {
+        var families = FamilyAtMark().Matches(html);
+
+        string? FamilyAt(int at) => families.LastOrDefault(family => family.Index < at)?.Groups["family"].Value;
+
+        var drawn = RecordDrawnMark().Matches(html)
+            .Select(record => record.Groups["own"] is { Success: true } own ? own.Value : FamilyAt(record.Index))
+            .ToHashSet(StringComparer.Ordinal);
+
+        return NoRecordMark().Matches(html)
+            .Select(said => FamilyAt(said.Index))
+            .Distinct(StringComparer.Ordinal)
+            .Where(family => family is not null && drawn.Contains(family))
+            .Select(family => $"{MarkRenderer.FamilyName(WebUtility.HtmlDecode(family!))} is said to have no record yet beside its record");
+    }
+
+    [GeneratedRegex(" data-(?:family|setup)=\"(?<family>[^\"]+)\"")]
+    private static partial Regex FamilyAtMark();
+
+    [GeneratedRegex("No record yet")]
+    private static partial Regex NoRecordMark();
+
+    [GeneratedRegex("<div class=\"setup-record\" data-record=\"(?:made|lost|same)\" data-family=\"(?<own>[^\"]*)\"|<section class=\"card-record\" data-trades=\"[1-9]|<span class=\"tile-record\" data-record=\"(?:made|lost|same)\"")]
+    private static partial Regex RecordDrawnMark();
+
     [GeneratedRegex("<p data-long-years=\"(?<side>never seen|chosen on)\">[^<:]*: (?<said>[^<]*)</p>")]
     private static partial Regex RulesOwnYearsMark();
 

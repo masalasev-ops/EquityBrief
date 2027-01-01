@@ -122,7 +122,7 @@ public sealed partial class SinglePageApp
 
                 foreach (var row in shown)
                 {
-                    read.Append($"<tr data-row-of=\"{key}\"><td><a href=\"{ChartRoute}{Uri.EscapeDataString(row.Ticker)}\">{Escaped(row.Ticker)}</a></td><td class=\"says\">{Escaped(row.Says)}</td></tr>");
+                    read.Append($"<tr data-row-of=\"{key}\"><td><a href=\"{ChartRoute}{Uri.EscapeDataString(row.Ticker)}\">{Escaped(row.Ticker)}</a></td><td class=\"says\">{Escaped(DataCheck.Said(row.Says))}</td></tr>");
                 }
 
                 read.Append("</tbody></table></div>");

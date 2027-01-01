@@ -589,8 +589,8 @@ public static class BriefScreen
             // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
             var buys = inputs.Night is { } night && EquityBrief.Core.Loop.BookRanges.RangedFamily(listed.Family, night)
                 && inputs.Member?.TypicalMove is { } move && EquityBrief.Core.Loop.BookRanges.Of(Statistic.FromPrice(entry), move) is { } range
-                    ? Invariant($"Picked tonight by {Label(listed.Family)}. ") + EquityBrief.Core.Loop.BookRanges.CardWords(Statistic.ToPrice(range.Ceiling), range.Floor is { } floor ? Statistic.ToPrice(floor) : null) + Invariant($" Tonight's close was {Price(entry)}.")
-                    : Invariant($"Picked tonight by {Label(listed.Family)}: buy at the next open, at whatever price it opens; tonight's close {Price(entry)}.");
+                    ? Invariant($"Picked tonight by {Label(listed.Family)}. ") + EquityBrief.Core.Loop.BookRanges.CardWords(Statistic.ToPrice(range.Ceiling), range.Floor is { } floor ? Statistic.ToPrice(floor) : null) + Invariant($" Tonight's close was {Figures.Dollars(entry)}.")
+                    : Invariant($"Picked tonight by {Label(listed.Family)}: buy at the next open, at whatever price it opens; tonight's close {Figures.Dollars(entry)}.");
 
             return
             [

@@ -234,11 +234,13 @@ public partial class FixtureExpectations
                 "11 finished: 10 sold at a loss, -$4,395, and 1 at a gain, +$700.",
                 "2 still open, -$650 as they stand.",
                 "Nothing was known against 4 of the 10 that lost money, before the buy.",
-                "The paper record has too few finished trades to judge a strategy, so each verdict will rest on the past years.",
-                "Still to come on this page: each strategy against its fund over the past years, which of them pass, and what to change.",
+                "The paper record has too few finished trades to judge a strategy. What each made over the past years is on its own page.",
                 "News that came out after a buy has not been read. No rule changes from this page.",
             ],
             LinesOn(page, "worth-early"));
+
+        // It promises no other part, since none is being built.
+        Assert.DoesNotMatch("(?i)still to come|\\bearly\\b|\\bpart 1\\b", TextOf(page));
 
         Assert.Equal(
             [

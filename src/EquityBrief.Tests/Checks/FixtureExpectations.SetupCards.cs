@@ -96,7 +96,7 @@ public partial class FixtureExpectations
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{night}"));
 
-        Assert.Contains($"<p class=\"market-line\" data-index=\"{expected.GetProperty("indexDrawn").GetString()}\" data-open=\"true\"", page, StringComparison.Ordinal);
+        Assert.Contains($"<span class=\"g-s market-line\" data-index=\"{expected.GetProperty("indexDrawn").GetString()}\" data-open=\"true\"", page, StringComparison.Ordinal);
         // Quality at a fair price's card follows them from 22.9, a book read back by its own test, and from 22.13 the
         // Fundamentals family's stands before the dip's in the fundamentals-first family's place, read back by its own too.
         Assert.Equal(

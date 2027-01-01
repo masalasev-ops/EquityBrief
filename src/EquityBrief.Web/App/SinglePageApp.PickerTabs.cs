@@ -83,32 +83,53 @@ public sealed partial class SinglePageApp
 
     static string IndexQuery(UniverseChoice reading) => "?" + Universes.Query + "=" + reading.Word;
 
-    // Tonight's one line beneath its tiles: how many the picker picked on the index tonight, and the way to them; where its
-    // newest run is of an earlier night, that it has not picked tonight's yet.
-    // see: The AI stock picker's tonight line is drawn only once it has picked the page's night, and says it has not picked yet before
-    public static string PickerTonightLine(int? picked, UniverseChoice reading) =>
-        picked is not { } count
-            ? $"<p class=\"picker-line\" data-picker-line=\"waiting\">{PickerNotYet} <a href=\"{PickerTabRoute}{IndexQuery(reading)}\">See its picks</a></p>"
-            : string.Create(CultureInfo.InvariantCulture, $"<p class=\"picker-line\" data-picker-line=\"tonight\" data-picked=\"{count}\">The AI stock picker picked {(count == 0 ? "none" : count.ToString(CultureInfo.InvariantCulture))} tonight. <a href=\"{PickerTabRoute}{IndexQuery(reading)}\">See its picks</a></p>");
+    // The class of the picker's box in Plans' row of boxes.
+    public const string PickerBoxClass = "g-ai";
 
-    // An earlier night's one line: how many the picker picked on the index that night, and the way to them; none where it did not
-    // pick that night.
-    // see: An earlier night's Plans says how many the AI stock picker picked that night and never that it has yet to pick
-    public static string PickerNightLine(int? picked, DateOnly night, UniverseChoice reading) =>
+    // The picker's box on the newest night's Plans: how many it picked on the index and the open they are for, pressing to them; and
+    // where its newest run is of an earlier night, that it has not picked tonight's yet.
+    // see: The AI stock picker's tonight line is drawn only once it has picked the page's night, and says it has not picked yet before
+    // see: The top of Plans says each fact once, and its market box counts the strategies whose own check lets them buy
+    public static string PickerTonightBox(int? picked, DateOnly? open, UniverseChoice reading) =>
         picked is not { } count
-            ? string.Empty
-            : string.Create(CultureInfo.InvariantCulture, $"<p class=\"picker-line\" data-picker-line=\"night\" data-picked=\"{count}\">The AI stock picker picked {(count == 0 ? "none" : count.ToString(CultureInfo.InvariantCulture))} on the night of {night:d MMM}. <a href=\"{JudgeNightRoute}{night:yyyy-MM-dd}{IndexQuery(reading)}\">See its picks</a></p>");
+            ? PickerBox(PickerTabRoute + IndexQuery(reading), "waiting", null, "Not yet", "It starts once the store's copy ends. See its last picks.")
+            : PickerBox(
+                PickerTabRoute + IndexQuery(reading),
+                "tonight",
+                count,
+                Picks(count),
+                (open is { } at ? $"{(count == 0 ? "None for" : "For")} the open of {EquityBrief.Core.Paper.OrderChanges.Day(at)}." : count == 0 ? "It picked none tonight." : "Picked tonight.")
+                    + (count == 0 ? " See its page." : " See its picks."),
+                open);
+
+    // The picker's box on an earlier night's Plans: how many it picked on the index that night, pressing to that night's picks, and where
+    // it did not pick that night, that it did not.
+    // see: An earlier night's Plans says how many the AI stock picker picked that night and never that it has yet to pick
+    public static string PickerNightBox(int? picked, DateOnly night, UniverseChoice reading) =>
+        picked is not { } count
+            ? PickerBox(PickerTabRoute + IndexQuery(reading), "none", null, "No picks", "It did not pick on this night. See its last picks.")
+            : PickerBox(
+                string.Create(CultureInfo.InvariantCulture, $"{JudgeNightRoute}{night:yyyy-MM-dd}{IndexQuery(reading)}"),
+                "night",
+                count,
+                Picks(count),
+                string.Create(CultureInfo.InvariantCulture, $"{(count == 0 ? "None on" : "On")} the night of {night:d MMM}. {(count == 0 ? "See that night." : "See its picks.")}"));
 
     public const string PickerNotYet = "The AI stock picker has not picked tonight's stocks yet: it starts once the store's copy ends.";
 
-    // Tonight's line in its place the morning the picker failed for the newest night: that the night has no picks, with the way
-    // to the failure's row on the Run page.
+    // The picker's box the morning it failed for the newest night: that the night has no picks, with the way to the failure's row on the
+    // Run page beside the way to its picks.
     // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
     // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
-    public static string PickerNotRunLine(string row, UniverseChoice reading) =>
-        $"<p class=\"picker-line\" data-picker-line=\"not-run\">The AI stock picker has no picks for this night, since its run did not finish. <a href=\"{Escaped(row)}\">See why on Run</a> <a href=\"{PickerTabRoute}{IndexQuery(reading)}\">See its picks</a></p>";
+    public static string PickerNotRunBox(string row, UniverseChoice reading) =>
+        $"<div class=\"g-tile {PickerBoxClass}\" data-glance=\"picker\" data-picker-box=\"not-run\"><span class=\"g-k\">{PickerMenu}</span><span class=\"g-v small\">No picks</span><span class=\"g-s\">Its run did not finish. <a href=\"{Escaped(row)}\">See why on Run</a> · <a href=\"{PickerTabRoute}{IndexQuery(reading)}\">See its last picks</a></span></div>";
 
-    // The one line Plans and the picker's pages draw once the newest night's picks are stored: the open they are for.
+    static string Picks(int count) => count == 0 ? "No picks" : count == 1 ? "1 pick" : string.Create(CultureInfo.InvariantCulture, $"{count} picks");
+
+    static string PickerBox(string href, string state, int? picked, string figure, string words, DateOnly? open = null) =>
+        string.Create(CultureInfo.InvariantCulture, $"<a class=\"g-tile {PickerBoxClass}\" href=\"{href}\" data-glance=\"picker\" data-picker-box=\"{state}\"{(picked is { } count ? $" data-picked=\"{count}\"" : string.Empty)}{(open is { } at ? string.Create(CultureInfo.InvariantCulture, $" data-picker-open=\"{at:yyyy-MM-dd}\"") : string.Empty)}><span class=\"g-k\">{PickerMenu}</span><span class=\"g-v small\">{figure}</span><span class=\"g-s\">{Escaped(words)}</span></a>");
+
+    // The one line the picker's own pages draw once the newest night's picks are stored: the open they are for.
     public static string PickerOpenLine(DateOnly night, DateOnly open) =>
         string.Create(CultureInfo.InvariantCulture, $"<p class=\"picker-line\" data-picker-open=\"{open:yyyy-MM-dd}\">{Escaped(PickerMorning.ForTheOpen(night, open))}</p>");
 
@@ -116,14 +137,11 @@ public sealed partial class SinglePageApp
     public static string PickerPaperLine(UniverseChoice reading) =>
         $"<p class=\"picker-line\" data-picker-line=\"paper\">The AI stock picker's trades are on <a href=\"{PickerTradesRoute}{IndexQuery(reading)}\">its own page</a>.</p>";
 
-    // A page's markup with a line set straight after its glance tiles, or at its head where it draws none.
-    public static string AfterGlance(string html, string line)
-    {
-        var glance = html.IndexOf("<section class=\"tn-glance\"", StringComparison.Ordinal);
-        var end = glance < 0 ? -1 : html.IndexOf("</section>", glance, StringComparison.Ordinal);
-
-        return end < 0 ? line + html : html.Insert(end + "</section>".Length, line);
-    }
+    // Plans with the picker's box set into its row of boxes, or in a row of its own at the head of a night that draws none.
+    public static string WithPickerBox(string html, string box) =>
+        html.Contains(MarkRenderer.PickerBoxAt, StringComparison.Ordinal) ? html.Replace(MarkRenderer.PickerBoxAt, box, StringComparison.Ordinal)
+        : box.Length == 0 ? html
+        : $"<section class=\"{MarkRenderer.GlanceClass} g-alone\" aria-label=\"{PickerMenu}\">{box}</section>{html}";
 
     // The link from an account's region on the picks tab to its trades and past nights.
     static string TradesLink(UniverseChoice chosen, string account) =>

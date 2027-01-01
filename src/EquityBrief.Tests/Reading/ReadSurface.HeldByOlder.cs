@@ -91,6 +91,13 @@ public partial class ReadSurface
         Assert.Contains(Left, panel, StringComparison.Ordinal);
         Assert.Contains("passed it on 2026-10-02 and does not list it: the older settings of Strong earnings had listed it before.</p>", stocks["HELD"], StringComparison.Ordinal);
 
+        // Its page never says it was on the list: its short version and the part on why say the checks passed it and the list left it out.
+        Assert.Contains("Not on the list on 2026-10-02, though the swing filter passed it on all five gates. ", stocks["HELD"], StringComparison.Ordinal);
+        Assert.Contains("<summary>Not on the list on 2026-10-02, though the swing filter passed it</summary>", stocks["HELD"], StringComparison.Ordinal);
+        Assert.Contains("data-left-out>HELD passed every gate on 2026-10-02 and was not listed.</p>", stocks["HELD"], StringComparison.Ordinal);
+        Assert.DoesNotMatch("(?<!Not )[Oo]n the list on 2026-10-02", stocks["HELD"]);
+        Assert.DoesNotContain("data-left-out>", stocks["F6"], StringComparison.Ordinal);
+
         // F6, a new idea its own rule ordered, with no holder named, and F7, whose own order still waits: neither is said to be left out.
         const string Ordered = "F6 met the pullback rules tonight and its order was placed: it buys if it falls to $97.00.";
 
@@ -108,7 +115,7 @@ public partial class ReadSurface
         // F6 is one of the night's new picks in every count of them, bought only on a dip: the list of plans says 8, five pullbacks and
         // two breakouts beside it, and so does the sentence, seven at the open and one on a dip.
         Assert.Matches("[0-9]+ plans: 8 new, 1 waiting to buy, 0 bought today and 0 already held", plans);
-        Assert.Contains("7 new picks to buy at Monday's open, 1 more bought only on a dip, from Bounce in an uptrend and Breakout.", plans, StringComparison.Ordinal);
+        Assert.Contains("From Bounce in an uptrend and Breakout. 7 bought at Monday's open, 1 only if the price dips to the buy price.", plans, StringComparison.Ordinal);
         Assert.DoesNotContain("F6 met the Bounce in an uptrend rules again", plans, StringComparison.Ordinal);
 
         foreach (var ticker in new[] { "F6", "F7" })
@@ -139,7 +146,7 @@ public partial class ReadSurface
 
         var plans = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/tonight/" + TheSwitch));
 
-        Assert.Contains("2 new picks to buy at Monday's open, 1 more bought only on a dip, from Bounce in an uptrend and Breakout.", plans, StringComparison.Ordinal);
+        Assert.Contains("From Bounce in an uptrend and Breakout. 2 bought at Monday's open, 1 only if the price dips to the buy price.", plans, StringComparison.Ordinal);
         Assert.Contains("1 stock ordered tonight, named beneath.", SetupCardOf(plans, SetupFamilies.Pullback), StringComparison.Ordinal);
     }
 
@@ -188,7 +195,7 @@ public partial class ReadSurface
         Assert.Contains("No order from an earlier night waits for its price.", Glance(newer: false), StringComparison.Ordinal);
         Assert.Contains("None ended tonight.", Glance(newer: false), StringComparison.Ordinal);
         Assert.Contains("No order of the settings running now waits for its price.", Glance(newer: true), StringComparison.Ordinal);
-        Assert.Contains("Bought by the settings running now. None of them ended tonight.", Glance(newer: true), StringComparison.Ordinal);
+        Assert.Contains("None ended tonight. Bought by the settings running now; older settings' trades are not counted.", Glance(newer: true), StringComparison.Ordinal);
     }
 
     // Fundamentals keeps its picks as a word on its answer of each stock and in no list of picks. On the night of 2 Oct its rule chose M1;

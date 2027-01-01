@@ -55,7 +55,7 @@ public static class EntryWords
         }
 
         var below = reading.ZoneDays is { } days ? I($", {Tenth(days)} typical days below tonight's close") : string.Empty;
-        var said = I($"{Provisional} Wait to buy between {Dollars(low)} and {Dollars(high)}{below}.");
+        var said = I($"{Provisional} Wait to buy {(Dollars(low) == Dollars(high) ? $"at {Dollars(low)}" : $"between {Dollars(low)} and {Dollars(high)}")}{below}.");
 
         if (reading.WaitStop is not { } stop)
         {
@@ -139,7 +139,7 @@ public static class EntryWords
 
     public static string Older(EntryReading reading) =>
         reading is { OlderLow: { } low, OlderHigh: { } high, OlderOn: { } on }
-            ? I($"The nearest band above tonight's close from the pulled history is {Dollars(low)} to {Dollars(high)}, from {on.Year}") + (reading.OlderDays is { } days ? I($", {Tenth(days)} typical days above") : string.Empty) + "."
+            ? I($"The nearest band above tonight's close from the pulled history is {(Dollars(low) == Dollars(high) ? $"at {Dollars(low)}" : $"{Dollars(low)} to {Dollars(high)}")}, from {on.Year}") + (reading.OlderDays is { } days ? I($", {Tenth(days)} typical days above") : string.Empty) + "."
             : "Older resistance: " + NoOlderBand + ".";
 
     // The flags that apply in plain words, in the card's order.

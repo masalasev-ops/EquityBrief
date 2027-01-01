@@ -71,7 +71,7 @@ public partial class ReadSurface
         Assert.Contains("Bought on 2 Oct at $98.50. Tonight's close was $100.00.", plan, StringComparison.Ordinal);
 
         // HELD reaches no pick count: the seven new picks stand, and HELD is no row of Monday's buys.
-        Assert.Contains("7 new picks to buy at Monday's open", tonight, StringComparison.Ordinal);
+        Assert.Matches("data-glance=\"new\"><span class=\"g-k\">New ideas</span><span class=\"g-v\">7</span><span class=\"g-s\">[^<]*\\. Bought at Monday's open\\.", tonight);
         Assert.DoesNotMatch(new Regex("<tr data-ticker=\"HELD\" data-family=\"pullback\" data-place="), tonight);
 
         // And no paper trade: no rule's trade or pick holds HELD on the Friday, which paper trading reads, and the night's cards

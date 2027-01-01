@@ -107,7 +107,7 @@ public sealed partial class PaperReads
         ORDER BY session_date, written_at;";
 
     const string ReplayStood = @"
-        SELECT session_date, stop FROM plan_state
+        SELECT session_date, stop, revision FROM plan_state
         WHERE session_date >= $bought AND session_date < $sold AND index_code = $index AND kind = 'bought'
           AND who = $who AND ticker = $ticker AND listed = $listed AND stop IS NOT NULL
         ORDER BY session_date, written_at;";
@@ -135,7 +135,8 @@ public sealed partial class PaperReads
         {
             var planned = (await PlannedTradesOfAsync(state.Index, state.On!.Value, [state.Ticker]))
                 .Where(row => row.Family == family && row.Listed == state.Listed && row.FilledOn == state.BoughtOn)
-                .OrderByDescending(row => row.Live)
+                .OrderByDescending(row => row.Fill == state.Paid)
+                .ThenByDescending(row => row.Live)
                 .FirstOrDefault();
 
             return planned is null ? state.Reason?.Contains("trailing stop", StringComparison.Ordinal) == true && listedAt > state.Stop ? listedAt - state.Stop : null : PlannedTrades.TrailOf(planned);
@@ -249,10 +250,18 @@ public sealed partial class PaperReads
 
             await using var reader = await command.ExecuteReaderAsync();
 
+            var stood = new List<(ReplayStop Stop, string? Revision)>();
+
             while (await reader.ReadAsync())
             {
-                stops.Add(new ReplayStop(Day(reader.GetString(0)), Money.FromStorage(reader.GetString(1))));
+                stood.Add((new ReplayStop(Day(reader.GetString(0)), Money.FromStorage(reader.GetString(1))), reader.IsDBNull(2) ? null : reader.GetString(2)));
             }
+
+            // A night two revisions each held a trade of the one listing on stored a stop for each, and the trade's own is its revision's.
+            stops.AddRange(stood
+                .GroupBy(one => one.Stop.Night)
+                .SelectMany(night => night.Any(one => one.Revision == state.Revision) ? night.Where(one => one.Revision == state.Revision) : night)
+                .Select(one => one.Stop));
         }
 
         // Its dividends, each a share on the shares of the day it was bought, as its account counts them.
@@ -352,7 +361,7 @@ public sealed partial class PaperReads
 
     const string Story = @"
         SELECT facts, words, cause, tries, model, written_at FROM trade_story
-        WHERE index_code = $index AND who = $who AND ticker = $ticker AND listed = $listed
+        WHERE index_code = $index AND who = $who AND ticker = $ticker AND listed = $listed AND bought_on = $bought AND sold_on = $sold
         ORDER BY telling DESC;";
 
     const string Stories = "SELECT facts, words, cause, tries, model, written_at, index_code, who, ticker, listed, telling FROM trade_story ORDER BY index_code, who, ticker, listed, telling DESC;";
@@ -362,10 +371,17 @@ public sealed partial class PaperReads
     // The account a finished trade's page draws, none where none was asked for yet.
     public async Task<StoredTradeStory?> StoryAsync(OrderStatus state)
     {
+        if (state is not { BoughtOn: { } bought, On: { } sold })
+        {
+            return null;
+        }
+
         await using var connection = Open();
         await using var command = connection.CreateCommand();
 
         command.CommandText = Story;
+        command.Parameters.AddWithValue("$bought", Stamp(bought));
+        command.Parameters.AddWithValue("$sold", Stamp(sold));
         command.Parameters.AddWithValue("$index", state.Index);
         command.Parameters.AddWithValue("$who", state.Who);
         command.Parameters.AddWithValue("$ticker", state.Ticker);

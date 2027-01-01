@@ -220,7 +220,7 @@ public partial class FixtureExpectations
 
         Assert.Equal(
             plans.Select(plan => (plan.Key, plan.Value.Group, plan.Value.Held)),
-            Regex.Matches(page, "<a class=\"pl-row[^>]* data-g=\"([a-z]+)\" data-ticker=\"([A-Z]+)\"[^>]*>.*?</a>", RegexOptions.Singleline).Select(row => (row.Groups[2].Value, row.Groups[1].Value, row.Value.Contains("held back by the news", StringComparison.Ordinal))));
+            Regex.Matches(page, "<a class=\"pl-row[^>]* data-g=\"(new|waiting)\" data-ticker=\"([A-Z]+)\"[^>]*>.*?</a>", RegexOptions.Singleline).Select(row => (row.Groups[2].Value, row.Groups[1].Value, row.Value.Contains("held back by the news", StringComparison.Ordinal))));
 
         return plans;
     }
@@ -330,11 +330,9 @@ public partial class FixtureExpectations
             ["adds 2 more. The news holds 2 of them back on 5 Jan.", "adds 2 more. The news holds 1 of them back on 5 Jan.", "adds 2 more. The news holds all 3 of them back on 5 Jan."],
             indexes.Select(one => TileOf(plans[one.Index], "new").Split("reshuffle ")[1]));
         Assert.Equal(
-            ["The nearest needs to fall 5.7% from its last close to reach its buy price. The news holds 1 of them back on 5 Jan.", "The nearest needs to fall 3.8% from its last close to reach its buy price. The news holds 3 of them back on 5 Jan.", "The nearest needs to fall 2.0% from its last close to reach its buy price. The news holds 1 of them back on 5 Jan."],
+            ["The nearest needs to fall 5.7% to reach its price. They still fill if the price comes to them. The news holds 1 of them back on 5 Jan.", "The nearest needs to fall 3.8% to reach its price. The news holds 3 of them back on 5 Jan.", "The nearest needs to fall 2.0% to reach its price. The news holds 1 of them back on 5 Jan."],
             indexes.Select(one => TileOf(plans[one.Index], "waiting").Split("earlier nights. ")[1]));
         Assert.Contains("and 4 orders placed on earlier nights, which still fill if the price comes to theirs. The news holds 2 of them back on 5 Jan. Not buying:", StillBuys(home[500]), StringComparison.Ordinal);
-        Assert.Contains("and 4 orders placed on earlier nights, which still fill if the price comes to theirs. The news holds 3 of them back on 5 Jan. Not buying:", StillBuys(plans[500]), StringComparison.Ordinal);
-
         await SentAsDrawn(store, OrderReadDay, home, plans);
         await TheProofsAgree(store, InNewYork(OrderReadDay, 8, 58));
 
@@ -422,7 +420,7 @@ public partial class FixtureExpectations
         }
 
         Assert.Equal(
-            ["2 of them stand at or below their buy price now. The news holds 2 of them back on 6 Jan.", "1 of them stands at or below its buy price now. The news holds 3 of them back on 6 Jan.", "3 of them stand at or below their buy price now. The news holds 5 of them back on 6 Jan."],
+            ["2 of them stand at or below their buy price now. They still fill if the price comes to them. The news holds 2 of them back on 6 Jan.", "1 of them stands at or below its buy price now. The news holds 3 of them back on 6 Jan.", "3 of them stand at or below their buy price now. The news holds 5 of them back on 6 Jan."],
             indexes.Select(one => TileOf(plans[one.Index], "waiting").Split("earlier nights. ")[1]));
         Assert.Contains("no new idea, and 6 orders placed on earlier nights, which still fill if the price comes to theirs. The news holds 2 of them back on 6 Jan. Not buying:", StillBuys(home[500]), StringComparison.Ordinal);
 
@@ -445,6 +443,55 @@ public partial class FixtureExpectations
         var bought = (await AccountsOn(store, OrderReadDay)).Trades;
 
         Assert.Equal([(96m, 112m), (92m, 124m)], new[] { bought["HEVA"], bought["HEVB"] }.Select(trade => (trade.ExitStop, trade.Target)));
+    }
+
+    // An order its account bought on the night draws the card the night that placed it stored, its checks said as that night's, as one
+    // still waiting does.
+    // see: A waiting order's plan is the one stored on the night it was placed, its checks said as that night's
+    [Fact]
+    public async Task AnOrderBoughtOnTheNightDrawsTheCardItsOwnNightStored()
+    {
+        using var store = await PagedOrderStore();
+
+        await ChangesOf(store, OrderReadNight);
+        await TheNightAfter(store);
+        TradedEach(store, OrderSecondDay, ticker => ticker == "BROA" ? 47.50m : NewsOrders.Any(order => order.Ticker == ticker && !order.Monthly) ? 55m : 100m);
+        await NightWorked(store, OrderSecondDay);
+
+        var plans = (await PagesAt(store, "tonight", InNewYork(OrderSecondDay, 21, 30)))[500];
+        var bought = Regex.Match(plans, "<article class=\"pl-plan [^>]* data-plan=\"BROA\" data-g=\"bought\".*?</article>", RegexOptions.Singleline).Value;
+
+        Assert.Contains($"data-card-night=\"{Day(OrderPickNight)}\"", bought, StringComparison.Ordinal);
+        Assert.Contains("The rule's checks on the night of 21 Dec 2026, when its order was placed", TextOf(bought), StringComparison.Ordinal);
+        Assert.DoesNotContain("Its night stored no card for it", plans, StringComparison.Ordinal);
+    }
+
+    // A sector heavyweights stock read as of the night it was chosen holds no buy, however long after its account bought it at the
+    // next morning's $100.00; read as of that day it holds the buy.
+    // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
+    [Fact]
+    public async Task ASectorHeavyweightsStockReadAsOfTheNightItWasChosenHoldsNoBuyMadeSince()
+    {
+        using var store = await PagedOrderStore();
+
+        await ChangesOf(store, OrderReadNight);
+        await TheNightAfter(store);
+
+        async Task<string> Read(DateOnly on)
+        {
+            var read = new ReadApi(store.DatabaseFile, FixedClock.At(InNewYork(OrderSecondDay, 9, 0), SessionZones.UnitedStates));
+            var fills = new List<(string, decimal?)> { ("HEVA", (await read.HeavyweightHoldingsAsync(on)).Single(row => row.Ticker == "HEVA").Fill) };
+
+            foreach (var order in NewsOrders.Where(order => order.Ticker is "HEVB" or "HEVC"))
+            {
+                fills.Add((order.Ticker, (await read.IndexRuleHoldingsAsync(LiveRuleOf(order), on)).Single(row => row.Ticker == order.Ticker).Fill));
+            }
+
+            return string.Join(", ", fills.Select(fill => fill.Item1 + " " + (fill.Item2 is { } paid ? AtTwo(paid) : "not bought")));
+        }
+
+        Assert.Equal("HEVA not bought, HEVB not bought, HEVC not bought", await Read(OrderReadNight));
+        Assert.Equal("HEVA 100.00, HEVB 100.00, HEVC 100.00", await Read(OrderReadDay));
     }
 
     static Task<OrderStatusBook> AccountStates(TemporaryStore store, string index, DateOnly night) =>
@@ -540,6 +587,7 @@ public partial class FixtureExpectations
         ]);
 
         Assert.Equal(["WAITS", "NOTED", "LATER"], states.WaitingOfBooks.Select(state => state.Ticker));
+        Assert.Equal(["BOUGHT"], states.BoughtOfBooks.Select(state => state.Ticker));
 
         // The next morning's news is asked for an order that morning could buy, and for no other.
         var unread = new Dictionary<(string, string, string, DateOnly), OrderDayNews>();
@@ -547,5 +595,63 @@ public partial class FixtureExpectations
 
         Assert.True(news.Of(states.States[0])!.Held);
         Assert.Null(news.Of(states.States[3]));
+    }
+
+    // The buys of the day among the books' orders, read on a later evening: one sold since stands as the day left it, held, one sold on
+    // the day it was bought stands sold, and one of the night's own, one bought on another day and one of a price strategy's stand
+    // nowhere in the group.
+    [Fact]
+    public void ABooksBuyOfTheDayStandsAsThatDayLeftItHoweverLongAfterItIsRead()
+    {
+        static OrderStatus Bought(string ticker, DateOnly listed, DateOnly on, string family = QualityRule.Name) =>
+            new("GSPC", StrategyNames.Of(family), ticker, listed, OrderStatus.Bought) { Family = family, BoughtOn = on, Paid = 100m, On = on };
+        static OrderStatus Sold(OrderStatus held, DateOnly on, bool heldThatDay) =>
+            held with { Kind = OrderStatus.Sold, On = on, SoldAt = 90m, Revision = "revision 4", HeldThatDay = heldThatDay ? held : null };
+
+        var states = new OrderStatusBook(OrderReadDay, true,
+        [
+            Bought("KEPT", OrderReadNight, OrderReadDay),
+            Sold(Bought("SINCE", OrderReadNight, OrderReadDay), OrderThirdDay, heldThatDay: true),
+            Sold(Bought("SAMEDAY", OrderReadNight, OrderReadDay), OrderReadDay, heldThatDay: false),
+            Bought("LATER", OrderReadNight, OrderSecondDay),
+            Bought("TONIGHT", OrderReadDay, OrderReadDay),
+            Bought("PRICED", OrderReadNight, OrderReadDay, DipRule.Name),
+        ]);
+
+        Assert.Equal(
+            [("KEPT", OrderStatus.Bought, (decimal?)null), ("SAMEDAY", OrderStatus.Sold, 90m), ("SINCE", OrderStatus.Bought, null)],
+            states.BoughtOfBooks.Select(state => (state.Ticker, state.Kind, state.SoldAt)));
+        Assert.Equal("revision 4", states.BoughtOfBooks.Single(state => state.Ticker == "SINCE").Revision);
+    }
+
+    // Plans' "Bought today" of a monthly strategy is its orders bought on the day, each with what it paid, and none still waiting; and a
+    // price strategy's buy its account has sold since stands in the group as that day held it, its sale no part of it.
+    [Fact]
+    public async Task BoughtTodayDrawsAMonthlyBuyAsBoughtAndAPriceStrategysAsThatDayHeldIt()
+    {
+        using var store = new TemporaryStore().Migrated();
+        var (placed, day) = (new DateOnly(2026, 11, 3), new DateOnly(2026, 11, 4));
+
+        OrderStatus Of(string ticker, string kind, string family) =>
+            new("GSPC", StrategyNames.Of(family), ticker, placed, kind) { Family = family, On = day, BoughtOn = kind == OrderStatus.Bought ? day : null, Paid = kind == OrderStatus.Bought ? 101.5m : null, LastDay = day.AddDays(1) };
+
+        var open = Of("SINCE", OrderStatus.Bought, SetupFamilies.Pullback);
+        var states = new OrderStatusBook(day, true,
+        [
+            Of("BUYS", OrderStatus.Bought, QualityRule.Name),
+            Of("WAITS", OrderStatus.Waiting, QualityRule.Name),
+            open with { Kind = OrderStatus.Sold, On = day.AddDays(5), SoldAt = 90m, HeldThatDay = open },
+        ]);
+
+        var books = await BookOrders.BoughtAsync(new EquityBrief.Data.PaperReads(store.DatabaseFile), states, day);
+
+        Assert.Equal([("BUYS", (decimal?)101.5m)], books.Select(order => (order.Ticker, order.Paid)));
+        Assert.Equal(OrderStatus.Bought, books.Single().Status!.Kind);
+
+        var listed = new PlannedTradeRow("the live Bounce in an uptrend on the S&P 500", "GSPC", SetupFamilies.Pullback, "SINCE", placed, 1, 104m, 97m, null, null, 10,
+            new PlanOrder("the average within 3 sessions", PlanPoints.Average, 101.5, 3, PlanPoints.TypicalStop(2), 97, null, 2, null, [], null, null, 10), day, 101.5m, false, day.AddDays(5), null, null);
+        var bought = Assert.Single(PlanScreen.BoughtOn([listed], day, states));
+
+        Assert.Equal((OrderStatus.Bought, (decimal?)null, (decimal?)101.5m), (bought.Status!.Kind, bought.Status.SoldAt, bought.Paid));
     }
 }

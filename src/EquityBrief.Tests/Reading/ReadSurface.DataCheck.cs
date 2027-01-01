@@ -76,7 +76,7 @@ public partial class ReadSurface
             // The unexplained jump is listed to read, linking to its chart; the four other folds count none.
             Assert.Contains("<summary>Jump, unexplained: 1</summary>", page, StringComparison.Ordinal);
             Assert.Contains($"<a href=\"{SinglePageApp.ChartRoute}JUMP\">JUMP</a>", page, StringComparison.Ordinal);
-            Assert.Contains("On 2019-12-30 the close fell 40.0% in a day, from 100.00 to 60.00, on no more than usual volume", page, StringComparison.Ordinal);
+            Assert.Contains("On 2019-12-30 the close fell 40.0% in a day, from $100.00 to $60.00, on no more than usual volume", page, StringComparison.Ordinal);
             Assert.Contains("<summary>When-issued start: 0</summary>", page, StringComparison.Ordinal);
 
             // The shell reaches it from the Records menu.
@@ -98,7 +98,7 @@ public partial class ReadSurface
                 ('data-check-1', 'data-check', '2026-11-06T21:11:37Z', '2026-11-06T21:13:29Z', 'ok', 1, 0, 0, '0', '1 stock(s) and 8 session(s) read from 2019-12-26 to 2020-01-02, 1 finding(s)'),
                 ('data-check-long-1', 'data-check-long', '2026-11-08T05:29:04Z', '2026-11-08T05:30:04Z', 'ok', 2, 0, 0, '0', '2 stock(s) and 40 session(s) read from 2004-01-02 to 2026-11-06, 2 finding(s)');
             INSERT INTO data_check (ticker, session_date, class, kind, era, says, run_id) VALUES
-                ('OLD', '2008-10-10', 'jump', 'unexplained', '2005 to 2009', 'a jump of 40% nothing stored explains', 'data-check-long-1'),
+                ('OLD', '2008-10-10', 'jump', 'unexplained', '2005 to 2009', 'On 2008-10-10 the close rose 40.0% in a day, from 0.00 to 0.00, with no session the operator marked.', 'data-check-long-1'),
                 ('NEW', '2021-03-04', 'no volume', 'thin', '2020 on', 'no volume on a thin day', 'data-check-long-1');");
 
         using var host = new Host(store.Root);
@@ -110,5 +110,8 @@ public partial class ReadSurface
         Assert.Contains("<span class=\"run\">data-check-long-1</span>", page, StringComparison.Ordinal);
         Assert.Contains("2 stock(s) and 40 session(s) read from 2004-01-02 to 2026-11-06, 2 finding(s)", page, StringComparison.Ordinal);
         Assert.Contains("<tr class=\"cls\" data-class=\"jump\"><td>Jump</td><td class=\"n\">1 <span class=\"on\">on 1</span></td>", page, StringComparison.Ordinal);
+
+        // A finding stored in older words is said as it is said now.
+        Assert.Contains("the close rose 40.0% in a day, both closes under a cent, with no day you marked.", page, StringComparison.Ordinal);
     }
 }

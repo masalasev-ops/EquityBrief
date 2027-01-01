@@ -69,14 +69,15 @@ public sealed record FamilyCardView(
     public IReadOnlyList<(string Ticker, string Note)> LeftOut { get; init; } = [];
 
     // Of those, how many were bought, how many wait for their price and how many have an order that ended with nothing bought: a
-    // night that stored no card of a stock is read off the page's own list of the orders still waiting.
+    // night that stored no card of a stock is read off the page's own list of the orders still waiting. One the strategy placed an
+    // order of its own on is held back by nothing and stands in none of them.
     public (int Bought, int Waiting, int Ended) HeldApart
     {
         get
         {
             var carded = HeldAgain.Where(card => card.HeldAgain is not null).Select(card => card.Ticker).ToHashSet(StringComparer.Ordinal);
-            var waiting = Math.Min(HeldBack, HeldAgain.Count(card => card.HeldAgain is { Waiting: true }) + HeldBackBy.Count(held => held.Waits && !carded.Contains(held.Ticker)));
-            var ended = Math.Min(HeldBack - waiting, HeldAgain.Count(card => card.HeldAgain is { Bought: false, Ended: not null }));
+            var waiting = Math.Min(HeldBack, HeldAgain.Count(card => card.HeldAgain is { Waiting: true, Ordered: false }) + HeldBackBy.Count(held => held.Waits && !carded.Contains(held.Ticker)));
+            var ended = Math.Min(HeldBack - waiting, HeldAgain.Count(card => card.HeldAgain is { Bought: false, Ended: not null, Ordered: false }));
 
             return (HeldBack - waiting - ended, waiting, ended);
         }
@@ -214,7 +215,11 @@ public sealed record MarketLineView(
 // family, its label, whether it left the family's list open, the check's words, and the breadth and floor it read, none
 // where it read none.
 // see: Each frozen rule on the S&P 400 and 600 reads its market check at the level its own sweep chose
-public sealed record MarketCheckView(string Family, string Setup, bool Open, string Words, double? Breadth = null, double? Floor = null);
+public sealed record MarketCheckView(string Family, string Setup, bool Open, string Words, double? Breadth = null, double? Floor = null)
+{
+    // A rule that reads no market check stores its answer with neither a share nor a level, and is open on every night.
+    public bool Reads => Breadth is not null || Floor is not null;
+}
 
 // One stock a single gate short of a buy point under one setup, as the shared list draws it: the setup's
 // word and label, the gate it missed, and that gate's own words.
@@ -464,62 +469,6 @@ public sealed partial class MarkRenderer
             : closed.Length == checks.Count
                 ? "the market check closed every list: " + string.Join("; ", closed.Select(Named))
                 : "the market check closed " + string.Join("; and ", closed.Select(Named)) + ", and left the others open";
-    }
-
-    // The market line, the first of Tonight in one minute's lines from 22.6: whether the market check left the setups open
-    // as a bold sentence, then the share of the index above its 200-day average against the floor the setups need and why
-    // the check exists; where an index's setups each read a check of their own, how many left their lists open and each
-    // that closed its list with what it needed; and the short-term dip's own setting. Every figure stands whole on the
-    // element.
-    public string MarketLine(MarketLineView line)
-    {
-        var body = new StringBuilder();
-        var index = line.Index;
-        var dipBuys = line.Dip is not null && line.DipOpen ? " but the short-term dip's own" : string.Empty;
-        string head;
-        string said;
-
-        if (line.Checks is { } checks)
-        {
-            var closing = checks.Where(check => !check.Open).ToArray();
-
-            head = closing.Length == 0
-                ? "Each setup checks the market its own way here, and every check left its list open."
-                : closing.Length == checks.Count
-                    ? "The market checks are closed: no new buys tonight" + dipBuys + "."
-                    : Formatted($"Each setup checks the market its own way here; {checks.Count - closing.Length} of {checks.Count} left their lists open.");
-            said = (line.Breadth is { } read
-                    ? Formatted($"{(read * 100).ToString("0.0", Invariant)}% of {index} stocks are above their 200-day average. ")
-                    : "The share of stocks above their 200-day average could not be read tonight. ")
-                + string.Concat(closing.Select(check => check.Floor is { } floor
-                    ? Formatted($"{EquityBrief.Core.Paper.StrategyNames.Owning(check.Family)} check needs {floor * 100:0.#}% and closed its list. ")
-                    : Formatted($"{EquityBrief.Core.Paper.StrategyNames.Owning(check.Family)} check closed its list. ")));
-        }
-        else
-        {
-            head = line.Open ? "The market is healthy enough to buy." : "The market check is closed: no new buys tonight" + dipBuys + ".";
-            said = line.Breadth is { } breadth && line.Floor is { } floor
-                ? Formatted($"{EquityBrief.Core.Cards.FloorShare.Percent(breadth, floor)}% of {index} stocks are above their 200-day average. {EquityBrief.Core.Paper.MarketCheckWords.BuyOnlyAt(FormattableString.Invariant($"{floor * 100:0.#}%"))} Buying when most stocks are falling has lost money in the past. ")
-                : "The share of stocks above their 200-day average could not be read tonight. ";
-        }
-
-        // From 22.17 the read-only copy says nothing of the market setting the dip reads, which states its threshold.
-        var dipSaid = line.Dip is { } dip && !Copying ? ReaderWords.Plain(dip) : null;
-
-        said += dipSaid is { Length: > 0 } ? char.ToUpperInvariant(dipSaid[0]) + dipSaid[1..] + "." : string.Empty;
-
-        body.Append(Invariant, $"<p class=\"market-line\" data-index=\"{Escaped(line.Index)}\" data-open=\"{Flag(line.Open)}\" data-breadth=\"{(line.Breadth is { } held ? held.ToString("R", Invariant) : "none")}\" data-floor=\"{(line.Floor is { } bar ? bar.ToString("R", Invariant) : "none")}\" ");
-        body.Append(Invariant, $"data-passed=\"{(line.Passed is { } passed ? passed.ToString(Invariant) : "none")}\" data-members=\"{(line.Members is { } members ? members.ToString(Invariant) : "none")}\" ");
-        body.Append(Invariant, $"data-buy-points=\"{line.BuyPoints}\" data-setups-listing=\"{line.SetupsListing}\" data-setups=\"{line.Setups}\" data-close=\"{(line.CloseRead ? line.Close.ToString(Invariant) : "none")}\" data-open-trades=\"{line.OpenTrades}\"");
-        body.Append(line.Dip is null ? string.Empty : Formatted($" data-dip=\"{(line.DipOpen ? "open" : "closed")}\""));
-        body.Append(line.Checks is { } closed ? Formatted($" data-closed=\"{Escaped(string.Join(" ", closed.Where(one => !one.Open).Select(one => one.Family)))}\">") : ">");
-
-        // The short-term dip reads its own market setting, so a night the check closed the swing setups says the dip's
-        // still buys where its own setting left it so, and every night says which setting the dip read.
-        // see: The dip lists last among the swing families on every index and gives way to every other family's list and open trades
-        body.Append(Invariant, $"<b class=\"market-{(line.Open ? "open" : "closed")}\">{Escaped(head)}</b> {Escaped(said.TrimEnd())}</p>");
-
-        return body.ToString();
     }
 
     // The one line a card draws under its standing while its family's recorded sweep found no setting that passed the

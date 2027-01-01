@@ -131,6 +131,9 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
     // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
     public OrderStatus? HeldThatDay { get; init; }
 
+    // The order as the day left it: the trade it held then where its account sold it on a later day, and itself otherwise.
+    public OrderStatus AsThatDayLeftIt() => HeldThatDay is { } open ? open with { Revision = Revision, Replaced = Replaced, BoughtAgain = BoughtAgain } : this;
+
     // What the rules restart gave it after the day, which an earlier night's page says apart from the exits it held; none for every
     // other.
     // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
@@ -751,7 +754,7 @@ public sealed class OrderStatusBook(DateOnly day, bool recorded, IReadOnlyList<O
     public OrderStatus? HeldOn(string family, string ticker) =>
         States
             .Where(state => state.Family == family && state.Ticker == ticker)
-            .Select(state => state.HeldThatDay is { } open ? open with { Revision = state.Revision, Replaced = state.Replaced, BoughtAgain = state.BoughtAgain } : state)
+            .Select(state => state.AsThatDayLeftIt())
             .Where(state => state.Kind is OrderStatus.Bought or OrderStatus.NotRecorded && state.BoughtOn <= Day)
             .MaxBy(state => state.Listed);
 
@@ -764,6 +767,15 @@ public sealed class OrderStatusBook(DateOnly day, bool recorded, IReadOnlyList<O
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
     public IReadOnlyList<OrderStatus> WaitingOfBooks =>
         [.. States.Where(state => HowItSells.IsBook(state.Family) && state.Listed <= Day && StillWaited(state) && (state.LastDay ?? BookRanges.LastDay(state.Family!, state.Listed)) > Day)];
+
+    // The books' orders of earlier nights their accounts bought on the day, each as the day left it.
+    // see: A stock bought on the latest trading day leaves the waiting list on every page and stands in a group of its own above it
+    public IReadOnlyList<OrderStatus> BoughtOfBooks =>
+        [.. States
+            .Where(state => HowItSells.IsBook(state.Family) && state.Listed < Day && state.Kind is OrderStatus.Bought or OrderStatus.Sold && state.BoughtOn == Day)
+            .Select(state => state.AsThatDayLeftIt())
+            .OrderBy(state => state.Listed)
+            .ThenBy(state => state.Ticker, StringComparer.Ordinal)];
 
     // The orders a book's account ended by the day with nothing bought, for the news or for its range, which its card names among no
     // holding.

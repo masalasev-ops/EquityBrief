@@ -4,9 +4,8 @@ using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Web.App;
 
-// Is each strategy worth running, a page under Paper trading over all three indexes, which opens on the report's first part: why the
-// paper trades the settings running now bought lost money.
-// see: The report comes first in two early parts, and no rule change is approved before the years to 2018 stand on its page
+// Is each strategy worth running, a page under Paper trading over all three indexes: why the paper trades the settings running now
+// bought lost money. It promises nothing more, since no other part of it is being built.
 public sealed partial class SinglePageApp
 {
     public const string WorthEntry = "Is each strategy worth running?";
@@ -15,7 +14,7 @@ public sealed partial class SinglePageApp
 
     public const string WorthScreen = "/screens/paper/worth";
 
-    const string WorthPart = "Early report, part 1";
+    const string WorthPart = "The paper trades";
 
     public static string WorthRegion(WorthView? view)
     {
@@ -23,7 +22,7 @@ public sealed partial class SinglePageApp
 
         html.Append(Cards.Masthead(
             WorthEntry,
-            $"<span class=\"m-screen\">{WorthEntry}</span> <span class=\"pill\">Early</span>",
+            $"<span class=\"m-screen\">{WorthEntry}</span>",
             "<span class=\"asof-words\">The settings running now, on all three indexes</span>"));
 
         if (view is null)

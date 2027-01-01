@@ -24,10 +24,11 @@ public static class RepeatedSentences
     // see: Each change on the Improvement loop says first whether anything is needed from the operator, and draws its newest run first
     static readonly string[] OnEachChange = [.. EquityBrief.Core.Loop.ChangeNeeds.Openings];
 
-    // And what each card the old results leave empty says of when its new ones come, whole on each of them.
+    // And what each card the old results leave empty says of when its new ones come, whole on each of them, as the share of the time a
+    // plan has to be right is on each plan's card.
     // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
     public static bool SaidOnEach(string sentence) =>
-        OldResults.SaysWhenNewCome(sentence) ||
+        OldResults.SaysWhenNewCome(sentence) || sentence.StartsWith(EquityBrief.Core.Cards.PlanWords.WorthTaking, StringComparison.Ordinal) ||
         OnEachChange.Any(opening => sentence.StartsWith(opening, StringComparison.Ordinal)) ||
         sentence.EndsWith(OnEachCard, StringComparison.Ordinal) || sentence.EndsWith(OverEachRecord, StringComparison.Ordinal);
 

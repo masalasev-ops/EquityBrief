@@ -253,6 +253,10 @@ public sealed record TakenTradeRow(
     string? EndReason = null,
     double? Result = null)
 {
+    // How many shares the operator says they bought, parts of a share allowed, and none for a trade recorded without them.
+    // see: The operator's own trades are counted in money from the shares they record, and one with no shares recorded stands in no total
+    public decimal? Shares { get; init; }
+
     // Open while neither the operator's exit nor the night's follower has ended it.
     public bool IsOpen => ExitDate is null && EndedOn is null;
 

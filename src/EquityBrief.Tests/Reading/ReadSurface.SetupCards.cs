@@ -744,7 +744,7 @@ public partial class ReadSurface
         Assert.Equal("Nothing held: only UT1 beat XLU over the 126 sessions to the 2026-10-01 rebalance, by 2.0 points, and it was not in an uptrend, the close above the 50-day average and that above the 200-day, which the rule requires.", TonightScreen.EmptySectorReason("Utilities", read, fundReturn: true, highBeta: true, lookBack: 126));
         Assert.Equal("Its last rebalance read none of its companies.", TonightScreen.EmptySectorReason("Health Care", read, fundReturn: true, highBeta: true));
         Assert.Equal("No rebalance has been read yet.", TonightScreen.EmptySectorReason("Energy", [], fundReturn: true, highBeta: true));
-        Assert.Equal("This book stores no reading for a sector it bought nothing in.", TonightScreen.StoresNoSectorReading);
+        Assert.Equal("It keeps no reading for a sector it bought nothing in.", TonightScreen.StoresNoSectorReading);
     }
 
     [Fact]
@@ -799,6 +799,30 @@ public partial class ReadSurface
         Assert.Equal(new StandingCloses(104m, 80m, 102m), await Read("2026-10-02T23:59:59Z"));
         Assert.Equal(new StandingCloses(104m, null, 102m), await Read("2026-10-03T00:00:01Z"));
         Assert.Equal(new StandingCloses(104m, 80m, 102m), await Read("2026-10-01T23:10:00Z", "2026-10-05T13:00:00Z"));
+    }
+
+    [Fact]
+    public async Task AHoldingsClosesReachBackToAPurchaseOlderThanTheLookBackAndASessionHeldTwiceCountsOnce()
+    {
+        // Three sessions before 10-02 is 09-29, and the holding was bought on 09-28, a session before that. 09-30 stands in the
+        // year and among the kept bars, and counts as one session at the year's own close. A session after the night, in the
+        // year or kept, is no part of an answer about the night.
+        using var store = new TemporaryStore().Migrated();
+
+        foreach (var (day, close) in new[] { ("2026-09-28", "98"), ("2026-09-29", "99"), ("2026-09-30", "100"), ("2026-10-01", "102"), ("2026-10-02", "104"), ("2026-10-05", "110") })
+        {
+            store.Execute($"INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at, raw_close) VALUES ('AAA', '{day}', '{close}', '{close}', '{close}', '{close}', 1000, 'bulk', '{day}T23:10:00Z', '{close}');");
+        }
+
+        foreach (var (day, kept) in new[] { ("2026-09-30", "2026-10-01"), ("2026-10-06", "2026-10-07") })
+        {
+            store.Execute($"INSERT INTO kept_bar (ticker, session_date, open, high, low, close, volume, source, observed_at, raw_close, kept_on) VALUES ('AAA', '{day}', '80', '80', '80', '80', 1000, 'bulk', '{day}T23:10:00Z', '80', '{kept}');");
+        }
+
+        var read = new ReadApi(store.DatabaseFile, EquityBrief.Core.Time.FixedClock.At(new DateTimeOffset(2026, 10, 2, 23, 50, 0, TimeSpan.Zero), EquityBrief.Core.Time.SessionZones.UnitedStates));
+
+        Assert.Equal(new StandingCloses(104m, 99m, 98m), (await read.StockStandingClosesAsync(["AAA"], new DateOnly(2026, 10, 2), 3, new DateOnly(2026, 9, 28)))["AAA"]);
+        Assert.Equal(new StandingCloses(104m, 100m, null), (await read.StockStandingClosesAsync(["AAA"], new DateOnly(2026, 10, 2), 2, null))["AAA"]);
     }
 
     [Fact]

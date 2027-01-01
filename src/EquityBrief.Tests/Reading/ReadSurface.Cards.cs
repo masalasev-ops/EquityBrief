@@ -222,11 +222,12 @@ public partial class ReadSurface
     {
         // On a phone's screen each line and each figure of the record stand in one column, the mark above its words, and
         // the card is no wider than the screen less the page's gutters, however wide the table holding it scrolls.
-        var narrow = Regex.Match(Stylesheet.Css, "@media \\(max-width:640px\\)\\{\n(.*?)\n\\}", RegexOptions.Singleline);
+        // The stylesheet states a phone's rules in more than one block, each beside what it is for.
+        var narrow = string.Join('\n', Regex.Matches(Stylesheet.Css, "@media \\(max-width:640px\\)\\{\n(.*?)\n\\}", RegexOptions.Singleline).Select(block => block.Groups[1].Value));
 
-        Assert.True(narrow.Success, "The stylesheet states no rules for a phone's screen.");
-        Assert.Contains(" .card-line,.card-figures{grid-template-columns:1fr}", narrow.Groups[1].Value, StringComparison.Ordinal);
-        Assert.Contains(" .card-mark{justify-self:start}", narrow.Groups[1].Value, StringComparison.Ordinal);
+        Assert.True(narrow.Length > 0, "The stylesheet states no rules for a phone's screen.");
+        Assert.Contains(" .card-line,.card-figures{grid-template-columns:1fr}", narrow, StringComparison.Ordinal);
+        Assert.Contains(" .card-mark{justify-self:start}", narrow, StringComparison.Ordinal);
         Assert.Contains(".card-line{display:grid;grid-template-columns:24px 150px minmax(0,1fr);", Stylesheet.Css, StringComparison.Ordinal);
         Assert.Contains(".decision-card{position:sticky;left:0;max-width:min(860px,calc(100vw - 2*var(--gutter) - 24px));", Stylesheet.Css, StringComparison.Ordinal);
 

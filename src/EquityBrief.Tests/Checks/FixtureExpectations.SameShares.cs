@@ -103,8 +103,8 @@ public partial class FixtureExpectations
 
         Assert.Equal(
             """
-            Plans: BROB 204, BROD 124, BROE 199, DIPB 200, DRIB 200, HEVB 45, PULB 200
-            Home: BROB 204, BROD 124, BROE 199, DIPB 200, DRIB 200, PULB 200
+            Plans: BROB 204, BROD 124, BROE 199, DIPB 200, DRIB 200, HEVB 45, IMPB 45, PULB 200, QUAB 45
+            Home: BROB 204, BROD 124, BROE 199, DIPB 200, DRIB 200, HEVB 45, IMPB 45, PULB 200, QUAB 45
             Orders: BROB 204, HEVB 45, IMPB 45, QUAB 45
             Accounts: BROB 204, HEVB 45, IMPB 45, QUAB 45
             Bounce in an uptrend: PULB 200

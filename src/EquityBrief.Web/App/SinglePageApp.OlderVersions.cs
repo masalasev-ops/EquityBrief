@@ -81,9 +81,18 @@ public sealed partial class SinglePageApp
 
         html.Append(Cards.Computed("Its settings", MarkRenderer.OlderSettings(view.Settings), title: "What it looked for, and how it bought and sold", region: "older-settings"));
         html.Append(Cards.Computed("Its trades", trades, title: counted, region: "older-trades"));
+        html.Append(version.Story is { } story ? Cards.Computed(MarkRenderer.OlderStoryTitle, MarkRenderer.OlderStory(account, story, NextAddress(view, chosen)), id: MarkRenderer.OlderStoryAt, region: "older-story") : string.Empty);
 
         return html.Append("</section>").ToString();
     }
+
+    // Where the version that took the picked one's place is drawn: its strategy's own page while it is the one running, and its own view
+    // of this page where it trades no more.
+    static string? NextAddress(OlderVersionsView view, UniverseChoice chosen) =>
+        view.Account?.Version.Next is not { } next ? null
+        : view.NextRunsNow ? Invariant($"{PaperRuleRoute}{view.Strategy}?{Universes.Query}={chosen.Word}")
+        : view.Versions.Any(one => one.Number == next.Number) ? OlderAddress(chosen, view.Strategy, next.Number)
+        : null;
 
     const string OlderChange = "What it changed, and why it stopped";
 

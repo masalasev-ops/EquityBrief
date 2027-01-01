@@ -213,6 +213,7 @@ public static partial class CodeWords
         Of(@"^setup$", _ => "dip check"),
         Said(@"through setup", "through the dip"),
         Said(@"the setup gate", "the dip check"),
+        Of(@"(?<=\d )the setup(?=, \d)", _ => "the pattern it looks for"),
         Said(@"by setup alone", "by the dip alone"),
         Said(@"a setup, a trigger", "a dip, a trigger"),
         Said(@"no setup band", "no band"),

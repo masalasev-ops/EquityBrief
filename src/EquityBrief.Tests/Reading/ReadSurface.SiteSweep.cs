@@ -65,6 +65,7 @@ public partial class ReadSurface
             mainPages: mainPages ? await read.MainPagesAsync(newest!.Value, EquityBrief.Core.Cards.AccountSettings.Example) : null,
             drawnAgainPast: drawnAgainPast,
             figures: read.StoredFiguresAsync,
+            marketChecks: read.StrategyChecksAsync,
             nightsPages: nights is null ? null : SiteSweep.NightsPages(nights),
             indexOf: async (ticker, on) => await read.IndexOfAsync(ticker, on is { } asked ? await read.NewestNightAsync(asked) ?? asked : newest!.Value));
     }

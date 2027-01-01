@@ -146,45 +146,4 @@ public sealed partial class MarkRenderer
             ? null
             : FormattableString.Invariant($"Holds {(twice.Length < SmallCounts.Length ? SmallCounts[twice.Length] : twice.Length.ToString(Invariant))} {(twice.Length == 1 ? "stock" : "stocks")} twice: {string.Join(", ", twice.Take(twice.Length - 1))}{(twice.Length > 1 ? " and " : string.Empty)}{twice[^1]}");
     }
-
-    // An open trade you took closes by the same press its card draws.
-    static string ExitPress(PaperBoughtView trade) =>
-        trade.TakenAt is not { } taken
-            ? string.Empty
-            : FormattableString.Invariant($"<form class=\"card-press\" method=\"post\" action=\"{App.SinglePageApp.ExitPostRoute}{Escaped(trade.Ticker)}/{Escaped(taken)}\"><label>Exit price <input name=\"price\" inputmode=\"decimal\" required></label> <label>on <input name=\"date\" type=\"date\" required></label> <button type=\"submit\">Record exit</button></form><p class=\"card-said\" aria-live=\"polite\"></p>");
-
-    // Your trades' rows, open first and then closed, each with what you paid, your shares and how it stands.
-    public static string YourRows(IReadOnlyList<PaperBoughtView> yours)
-    {
-        if (yours.Count == 0)
-        {
-            return string.Empty;
-        }
-
-        string Table(string name, string words, PaperBoughtView[] rows)
-        {
-            var counted = "paper-yours-" + name;
-            var html = new StringBuilder(FormattableString.Invariant($"<section class=\"rule-list\" data-list=\"{name}\"><div class=\"rule-list-h\"><h3>{words}</h3><em class=\"count\" data-count-of=\"{counted}\" data-count=\"{rows.Length}\">{rows.Length}</em></div>"));
-
-            if (rows.Length == 0)
-            {
-                return html.Append(FormattableString.Invariant($"<p class=\"degraded\" data-none-of=\"{counted}\">None.</p></section>")).ToString();
-            }
-
-            html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table yours-{name}\"><thead><tr><th>Stock</th><th>Rule</th><th class=\"r\">You bought</th><th class=\"r\">Shares</th><th class=\"r\">{(name == ClosedTab ? "Sold" : "Stop")}</th><th class=\"r\">{(name == ClosedTab ? "How it ended" : "Take profit")}</th><th class=\"r\">{(name == ClosedTab ? "Result" : "So far")}</th></tr></thead><tbody>"));
-
-            foreach (var trade in rows)
-            {
-                html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-listed=\"{trade.Listed:yyyy-MM-dd}\" data-row-of=\"{counted}\">{StockTd(trade.Ticker, trade.Company)}<td>{Escaped(FamilyName(trade.Family))}</td>{MoneyTd(trade.Buy, trade.Bought.ToString("d MMM", Invariant))}{SharesTd(SharesOf(trade), LeftOf(trade))}"));
-                html.Append(trade.Closed is { } ended
-                    ? MoneyTd(ended.Sale, trade.Ended?.ToString("d MMM", Invariant)) + FormattableString.Invariant($"<td class=\"r\">{Escaped(Capitalised(ended.Said))}</td><td class=\"r num\">{(ended.Fraction is { } made ? InPrice(made) : "<span class=\"degraded\">not read</span>")}</td></tr>")
-                    : MoneyTd(trade.Stop) + TakesProfitTd(trade) + FormattableString.Invariant($"<td class=\"r num\">{(trade.Open?.Fraction is { } so ? InPrice(so, true) : "<span class=\"degraded\">not read</span>")}{ExitPress(trade)}</td></tr>"));
-            }
-
-            return html.Append("</tbody></table></div></section>").ToString();
-        }
-
-        return Table(OpenTab, "Open", [.. yours.Where(trade => trade.Open is not null).OrderByDescending(trade => trade.Bought).ThenBy(trade => trade.Ticker, StringComparer.Ordinal)])
-            + Table(ClosedTab, "Closed", [.. yours.Where(trade => trade.Closed is not null).OrderByDescending(trade => trade.Ended).ThenBy(trade => trade.Ticker, StringComparer.Ordinal)]);
-    }
 }

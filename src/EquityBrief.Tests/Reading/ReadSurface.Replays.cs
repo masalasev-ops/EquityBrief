@@ -314,16 +314,16 @@ public partial class ReadSurface
 
     // The trade's own plan under its rule, its stop $4.00 under its buy and followed at the distance given, none for one that does
     // not trail.
-    static void PlannedReplay(TemporaryStore store, string family, double? trail)
+    static void PlannedReplay(TemporaryStore store, string family, double? trail, string by = "a constructed", string fill = "50")
     {
         var plan = new EquityBrief.Core.Loop.PlanOrder("a constructed plan", "the next open", null, 1, "a constructed stop", 46, null, 2, null, [], trail, null, 63).Json().Replace("'", "''", StringComparison.Ordinal);
 
         store.Execute(
             "INSERT INTO index_rule_trade (candidate, index_code, family, ticker, session_date, place, entry, stop, target, trail, cap, risk_moves, reward_to_risk, plan) VALUES "
-            + $"('a constructed {family}', 'MID', '{family}', 'RPL', '2026-09-15', 1, '50', '46', NULL, NULL, 63, 1.5, NULL, '{plan}');");
+            + $"('{by} {family}', 'MID', '{family}', 'RPL', '2026-09-15', 1, '50', '46', NULL, NULL, 63, 1.5, NULL, '{plan}');");
         store.Execute(
             "INSERT INTO trade_fill (source, index_code, owner, ticker, session_date, filled_on, fill, past, result, benchmark, members, edge, reason, filled_at, sold_on, sale) VALUES "
-            + $"('index_rule_trade', 'MID', 'a constructed {family}', 'RPL', '2026-09-15', '2026-09-16', '50', NULL, NULL, NULL, NULL, NULL, NULL, '2026-09-16T21:00:00Z', '2026-09-23', '48.40');");
+            + $"('index_rule_trade', 'MID', '{by} {family}', 'RPL', '2026-09-15', '2026-09-16', '{fill}', NULL, NULL, NULL, NULL, NULL, NULL, '2026-09-16T21:00:00Z', '2026-09-23', '48.40');");
     }
 
     // A stored raised stop is read for the trade whose own plan trails and for no other: the same four nights' rows stand under a
@@ -372,6 +372,46 @@ public partial class ReadSurface
         Assert.Equal(Trailed, await Drawn(ownHalves, own));
         Assert.Equal(AsPlaced, await Drawn(ownHalves, paper));
         Assert.Equal(AsPlaced, await Drawn(paperHalves, own with { Who = OrderChanges.PartnerWhoOn("S&P 400") }));
+    }
+
+    // Two versions bought RPL of one night's listing on one day, at $50 and at $51, and one alone raises its stop: each trade is followed
+    // as the plan of the price it paid says, whichever of the two was stored first. Where neither raises it, the night of 17 Sep stood
+    // each at a stop of its own version's, $46.50 and $47.50.
+    [Fact]
+    public async Task ATradesReplayReadsItsOwnVersionsPlanAndStopsWhereTwoVersionsBoughtTheOneListing()
+    {
+        async Task<string> Drawn(double? atFifty, double? atFiftyOne, bool fiftyFirst, OrderStatus state)
+        {
+            using var store = new TemporaryStore().Migrated();
+
+            ReplayedDaysStored(store);
+
+            foreach (var fifty in new[] { fiftyFirst, !fiftyFirst })
+            {
+                PlannedReplay(store, "breakout", fifty ? atFifty : atFiftyOne, fifty ? "one" : "another", fifty ? "50" : "51");
+            }
+
+            static string Holds(int place, string revision, string stop) =>
+                $"{place}, '{ReplayedSale.Who}', 'RPL', '2026-09-15', 'bought', 'breakout', NULL, 0, NULL, '2026-09-16', '2026-09-16', '50', 100, NULL, NULL, NULL, NULL, 0, '{revision}', 0, NULL, '{stop}', '60', NULL, 'Bought on 16 Sep'";
+
+            NightStored(store, "MID", "states-held", "2026-09-17", AccountSettings.Example, Holds(0, "Revision 4", "46.50"), Holds(1, "Revision 5", "47.50"));
+
+            return StopsOf((await new EquityBrief.Data.PaperReads(store.DatabaseFile).ReplayAsync(state))!);
+        }
+
+        const string Raised = " 17:46.00 18:48.00 21:50.50 22:50.50 23:50.50";
+        var fourth = ReplayedSale with { Revision = "Revision 4" };
+        var fifth = ReplayedSale with { Revision = "Revision 5", Paid = 51m };
+
+        foreach (var first in new[] { true, false })
+        {
+            Assert.EndsWith(Raised, await Drawn(4, null, first, fourth), StringComparison.Ordinal);
+            Assert.EndsWith(Raised, await Drawn(null, 4, first, fifth), StringComparison.Ordinal);
+            Assert.DoesNotContain("48.00", await Drawn(null, 4, first, fourth), StringComparison.Ordinal);
+        }
+
+        Assert.EndsWith("18:46.50 21:46.50 22:46.50 23:46.50", await Drawn(null, null, true, fourth), StringComparison.Ordinal);
+        Assert.EndsWith("18:47.50 21:47.50 22:47.50 23:47.50", await Drawn(null, null, true, fifth), StringComparison.Ordinal);
     }
 
     // A second finished trade, OTH over the same prices, bought on the same open and sold at the open of 25 Sep, stored by the same
@@ -474,6 +514,48 @@ public partial class ReadSurface
         Assert.Contains("data-no-replay", await client.GetStringAsync(SinglePageApp.ServerRouteOf(SinglePageApp.ReplayHref(open)!)!), StringComparison.Ordinal);
     }
 
+    // Worked by hand: two revisions of Breakout each bought RPL of the night of 15 Sep. Revision 4's 100 shares went from $50.00 on
+    // 16 Sep to $48.40 on 23 Sep, a loss of $160 before costs; revision 5's 50 went from $52.00 on 17 Sep to $48.00 on 24 Sep, a loss
+    // of $200. Each opens on its own figures, and an address kept from before it named a revision opens the first.
+    [Fact]
+    public async Task TwoRevisionsTradesOfOneListingOpenTwoReplays()
+    {
+        using var store = StatesStore();
+
+        ReplayedTradeStored(store);
+
+        var fourth = ReplayedSale with { Revision = "Revision 4" };
+        var fifth = ReplayedSale with { Revision = "Revision 5", BoughtOn = Sep(17), Paid = 52m, On = Sep(24), SoldAt = 48m, Shares = 50, Money = "50 shares, -$200.00" };
+
+        store.Execute(
+            "INSERT INTO plan_state (run_id, session_date, account_size, risk_percent, position_cap, index_code, place, who, ticker, listed, kind, family, ranged, on_day, bought_on, paid, shares, sold_at, reason, raw_reason, bought_again, revision, replaced, stop, take_profit, money, words, written_at) "
+            + "SELECT run_id, session_date, account_size, risk_percent, position_cap, index_code, 7, who, ticker, listed, kind, family, ranged, '2026-09-24', '2026-09-17', '52.00', 50, '48.00', reason, raw_reason, 0, 'Revision 5', 0, stop, take_profit, '50 shares, -$200.00', 'Sold on 24 Sep at $48.00, 50 shares: its trailing stop', written_at "
+            + "FROM plan_state WHERE run_id = 'states-sold' AND ticker = 'RPL';");
+
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+        var (first, second) = (SinglePageApp.ReplayHref(fourth)!, SinglePageApp.ReplayHref(fifth)!);
+
+        Assert.NotEqual(first, second);
+        Assert.EndsWith("?universe=400&revision=Revision%205", second, StringComparison.Ordinal);
+
+        async Task<string> Page(string address) => WebUtility.HtmlDecode(await client.GetStringAsync(SinglePageApp.ServerRouteOf(address)!));
+
+        foreach (var (address, revision, bought, other) in new[]
+        {
+            (first, "revision 4", "Bought 16 Sep at $50.00, sold 23 Sep at $48.40", "$52.00"),
+            (second, "revision 5", "Bought 17 Sep at $52.00, sold 24 Sep at $48.00", "sold 23 Sep"),
+            (first.Split('&')[0], "revision 4", "Bought 16 Sep at $50.00, sold 23 Sep at $48.40", "$52.00"),
+        })
+        {
+            var page = await Page(address);
+
+            Assert.Contains(bought, page, StringComparison.Ordinal);
+            Assert.Contains("the strategy's account, " + revision, page, StringComparison.Ordinal);
+            Assert.DoesNotContain(other, page, StringComparison.Ordinal);
+        }
+    }
+
     static string Plainly(string html) => Regex.Replace(html, " data-(?:fact|signed|as-worded)(?:=\"[^\"]*\")?", string.Empty);
 
     // The trade's replay opens from its row among the closed trades, from its card on the stock's page and from the night it sold
@@ -502,7 +584,7 @@ public partial class ReadSurface
 
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
-        var href = WebUtility.HtmlEncode(SinglePageApp.ReplayHref(ReplayedSale)!);
+        var href = WebUtility.HtmlEncode(SinglePageApp.ReplayHref(ReplayedSale with { Revision = "Revision 4" })!);
 
         Assert.Contains("data-replay-link href=\"" + href + "\"", await client.GetStringAsync(SinglePageApp.ServerRouteOf(SinglePageApp.ChartHref("RPL"))!), StringComparison.Ordinal);
     }

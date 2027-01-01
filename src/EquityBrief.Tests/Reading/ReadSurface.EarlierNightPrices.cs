@@ -60,9 +60,13 @@ public partial class ReadSurface
 
         // Every stored price of the night times 50 / 49: 49.00 is 50.00, 48.02 is 49.00 and 1.96 is 2.00.
         using var store = AdjustedSinceStore(laterNight: true);
+
+        // A name's closes are the night's and the one before it, and a third session further back is neither.
+        store.Execute("INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at, raw_close) VALUES ('AAA', '2026-09-30', '47', '47', '47', '47', 1000000, 'test', '2026-10-05T22:00:00Z', '48');");
+
         var read = Api(store);
 
-        Assert.Equal(50m / 49m, (await read.TradedThenAsync(night))["AAA"].Times);
+        Assert.Equal(50m / 49m,(await read.TradedThenAsync(night))["AAA"].Times);
         Assert.Equal(50m, (await read.IndexMembersAsync("MID", night)).Single(row => row.Ticker == "M2").Close);
 
         var member = (await read.UniverseAsync("GSPC", night)).Single(row => row.Ticker == "AAA");

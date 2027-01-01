@@ -14,22 +14,31 @@ public sealed partial class ReadApi
     // on one basis.
     // Whether one has is read off each instant the stock's bars were written at with the earliest session written then, a handful
     // an instant rather than every bar of its year again for each kept session.
+    // No session before the earliest one a stock is asked for can change its answer: the look-back's on its own bars, or the
+    // rebalance where that is earlier. So none is read, a kept one among them, and a close is read only of a session answered with.
     const string StockStandingClosesOn = @"
-        WITH written AS MATERIALIZED (
+        WITH reached AS MATERIALIZED (
+            SELECT a.value AS ticker,
+                   MIN(COALESCE((SELECT b.session_date FROM bar b WHERE b.ticker = a.value AND b.session_date <= $on ORDER BY b.session_date DESC LIMIT 1 OFFSET $back - 1), ''),
+                       CASE WHEN $rebalance = '' THEN $on ELSE $rebalance END) AS oldest
+            FROM (SELECT DISTINCT value FROM json_each($names)) a),
+        kept AS MATERIALIZED (
+            SELECT k.ticker, k.session_date, k.close, k.kept_on
+            FROM reached r JOIN kept_bar k ON k.ticker = r.ticker AND k.session_date >= r.oldest AND k.session_date <= $on
+            WHERE NOT EXISTS (SELECT 1 FROM bar b WHERE b.ticker = k.ticker AND b.session_date = k.session_date)),
+        written AS MATERIALIZED (
             SELECT ticker, observed_at, MIN(session_date) AS earliest FROM bar
-            WHERE ticker IN (SELECT value FROM json_each($names))
+            WHERE ticker IN (SELECT ticker FROM kept)
             GROUP BY ticker, observed_at)
-        SELECT ticker, session_date, close, back FROM (
+        SELECT s.ticker, s.session_date, COALESCE(s.close, (SELECT b.close FROM bar b WHERE b.ticker = s.ticker AND b.session_date = s.session_date)), s.back FROM (
             SELECT ticker, session_date, close, ROW_NUMBER() OVER (PARTITION BY ticker ORDER BY session_date DESC) AS back
             FROM (
-                SELECT ticker, session_date, close FROM bar
-                WHERE session_date <= $on AND ticker IN (SELECT value FROM json_each($names))
+                SELECT b.ticker, b.session_date, NULL AS close
+                FROM reached r JOIN bar b ON b.ticker = r.ticker AND b.session_date >= r.oldest AND b.session_date <= $on
                 UNION ALL
-                SELECT k.ticker, k.session_date, k.close FROM kept_bar k
-                WHERE k.session_date <= $on AND k.ticker IN (SELECT value FROM json_each($names))
-                  AND NOT EXISTS (SELECT 1 FROM bar b WHERE b.ticker = k.ticker AND b.session_date = k.session_date)
-                  AND NOT EXISTS (SELECT 1 FROM written w WHERE w.ticker = k.ticker AND w.earliest <= k.kept_on AND w.observed_at > date(k.kept_on, '+1 day') || 'T23:59:59Z')))
-        WHERE back = 1 OR back = $back OR session_date = $rebalance;";
+                SELECT k.ticker, k.session_date, k.close FROM kept k
+                WHERE NOT EXISTS (SELECT 1 FROM written w WHERE w.ticker = k.ticker AND w.earliest <= k.kept_on AND w.observed_at > date(k.kept_on, '+1 day') || 'T23:59:59Z'))) s
+        WHERE s.back = 1 OR s.back = $back OR s.session_date = $rebalance;";
 
     const string FundStandingClosesOn = @"
         SELECT series, session_date, close, back FROM (

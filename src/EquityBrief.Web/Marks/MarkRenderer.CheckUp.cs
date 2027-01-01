@@ -283,13 +283,13 @@ public sealed partial class MarkRenderer
         return html.ToString();
     }
 
-    // What a year's difference in points, or in gain for each $1 risked, comes to on an account: the difference times what the
-    // account risks on one trade.
+    // What a year's difference comes to on an account: a point of a monthly strategy as 1% of the account, and a gain for each $1
+    // risked as what the account risks on one trade.
     // see: Each change on the Improvement loop says first whether anything is needed from the operator, and draws its newest run first
     public static decimal YearMoney(LoopProposalRow proposal, LoopTestRow year, AccountSettings account) =>
-        decimal.Round(Core.Prices.Statistic.ToPrice((year.ProposedTotal - year.CurrentTotal) * (proposal.Unit == LoopPoints ? 100 : 1)) * RiskedATrade(account), 0, MidpointRounding.AwayFromZero);
+        decimal.Round(Core.Prices.Statistic.ToPrice((year.ProposedTotal - year.CurrentTotal) * (proposal.Unit == LoopPoints ? 100 : 1)) * CountedAs(proposal.Unit == LoopPoints, account), 0, MidpointRounding.AwayFromZero);
 
-    static decimal RiskedATrade(AccountSettings account) => account.Size * account.RiskPercent / 100m;
+    static decimal CountedAs(bool points, AccountSettings account) => account.Size * (points ? 1m : account.RiskPercent) / 100m;
 
     static string WholeDollars(decimal amount) => (amount < 0m ? "-$" : amount > 0m ? "+$" : "$") + Math.Abs(amount).ToString("#,##0", Invariant);
 
@@ -352,7 +352,7 @@ public sealed partial class MarkRenderer
     // them are worked from.
     static string YearsSaid(bool book, AccountSettings account) =>
         (book ? "Each year's total points ahead of the easy alternative, with no result left out, one point being 1% of the money put into a holding. " : "Each year's total gain over the easy alternative, risking $1 on each trade, with no result left out. ")
-        + $"The dollars are what the change adds to a year, {(book ? "each point" : "each $1")} counted as the ${RiskedATrade(account).ToString("#,##0.##", Invariant)} one trade puts at risk on your account of ${account.Size.ToString("#,##0", Invariant)}.";
+        + $"The dollars are what the change adds to a year, {(book ? "each point" : "each $1")} counted as {(book ? $"${CountedAs(true, account).ToString("#,##0.##", Invariant)}, 1% of" : $"the ${CountedAs(false, account).ToString("#,##0.##", Invariant)} one trade puts at risk on")} your account of ${account.Size.ToString("#,##0", Invariant)}.";
 
     // The changes tested for a strategy, under each kind of change, every row its own plain words and the tester's figures; and
     // beneath them one line naming every search that found nothing to change, as the month's page names them.

@@ -42,9 +42,12 @@ public static class PlanWords
     // see: Each plan states the share of the time it must reach its exit before its stop to break even, and whether its shares are the whole position
     public static decimal BreakEven(decimal rewardToRisk) => 1m / (1m + rewardToRisk);
 
+    // How the sentence stating it opens, which each plan's card says of its own plan.
+    public const string WorthTaking = "It is worth taking if it reaches ";
+
     // That share in the words the staged plan's arithmetic has used since 4.8, the exit named as the plan names it.
     public static string BreakEvenSaid(decimal rewardToRisk, string exit) =>
-        $"It is worth taking if it reaches {exit} before its stop more than {(BreakEven(rewardToRisk) * 100).ToString("0.0", CultureInfo.InvariantCulture)}% of the time.";
+        $"{WorthTaking}{exit} before its stop more than {(BreakEven(rewardToRisk) * 100).ToString("0.0", CultureInfo.InvariantCulture)}% of the time.";
 
     // A plan's shares named as the whole position where it is bought at once.
     public static string WholePosition(long shares) =>

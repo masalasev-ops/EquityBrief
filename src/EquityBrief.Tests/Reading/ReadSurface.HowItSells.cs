@@ -293,17 +293,20 @@ public partial class ReadSurface
         Assert.Single(Differs());
     }
 
-    // An earlier night's Plans says how many the picker picked that night with the way to that night's picks, none where it picked
-    // none, and draws no line where it did not pick; it never says the picker has yet to pick.
+    // An earlier night's Plans says how many the picker picked that night with the way to that night's picks, none where it picked none,
+    // and that it did not pick on a night it did not; it never says the picker has yet to pick.
     // see: An earlier night's Plans says how many the AI stock picker picked that night and never that it has yet to pick
     [Fact]
     public void AnEarlierNightsPlansSaysHowManyThePickerPickedThatNight()
     {
         var night = new DateOnly(2026, 12, 3);
 
-        Assert.Contains("The AI stock picker picked 3 on the night of 3 Dec. <a href=\"#/picker/2026-12-03?universe=400\">See its picks</a>", SinglePageApp.PickerNightLine(3, night, Universes.Mid), StringComparison.Ordinal);
-        Assert.Contains("picked none on the night of 3 Dec.", SinglePageApp.PickerNightLine(0, night, Universes.Mid), StringComparison.Ordinal);
-        Assert.Equal(string.Empty, SinglePageApp.PickerNightLine(null, night, Universes.Mid));
+        static string Box(string href, string marks, string figure, string words) =>
+            $"<a class=\"g-tile g-ai\" href=\"{href}\" data-glance=\"picker\" {marks}><span class=\"g-k\">AI stock picker</span><span class=\"g-v small\">{figure}</span><span class=\"g-s\">{words}</span></a>";
+
+        Assert.Equal(Box("#/picker/2026-12-03?universe=400", "data-picker-box=\"night\" data-picked=\"3\"", "3 picks", "On the night of 3 Dec. See its picks."), SinglePageApp.PickerNightBox(3, night, Universes.Mid));
+        Assert.Equal(Box("#/picker/2026-12-03?universe=400", "data-picker-box=\"night\" data-picked=\"0\"", "No picks", "None on the night of 3 Dec. See that night."), SinglePageApp.PickerNightBox(0, night, Universes.Mid));
+        Assert.Equal(Box("#/picker?universe=400", "data-picker-box=\"none\"", "No picks", "It did not pick on this night. See its last picks."), SinglePageApp.PickerNightBox(null, night, Universes.Mid));
     }
 
     // A small loss in dollars reads as the nought it rounds to, however it was stored, and the sweep fails a page drawing one with

@@ -138,6 +138,9 @@ public partial class ReadSurface
         var css = EquityBrief.Web.App.Stylesheet.Css;
 
         Assert.Contains(".home-prices div:has(>small.dist){flex-wrap:wrap;row-gap:0}.home-prices div>small.dist{flex-basis:100%;text-align:right}", css, StringComparison.Ordinal);
+
+        // A price with a whole sentence beside it gives the sentence the line beneath, so its label stays on one line.
+        Assert.Contains(".home-prices div:has(>.aim-from){flex-wrap:wrap;row-gap:0}.home-prices div>.aim-from{flex-basis:100%}", css, StringComparison.Ordinal);
         Assert.Contains(".lad-row small.dist{grid-column:2 / -1}", css, StringComparison.Ordinal);
 
         // On the ladder the too-few words stand on a line of their own under the label, which at 390 they squeezed until

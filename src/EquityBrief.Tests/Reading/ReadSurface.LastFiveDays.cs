@@ -239,7 +239,51 @@ public partial class ReadSurface
             Assert.Equal(int.Parse(line.Groups[at + 1].Value, System.Globalization.CultureInfo.InvariantCulture), rows.Count(row => row.Groups[1].Value == kind));
         }
 
-        Assert.Equal(rows.Select(row => row.Groups[2].Value).OrderDescending(StringComparer.Ordinal), rows.Select(row => row.Groups[2].Value));
+        // The newest first, the rows of a group among themselves and each group by its newest.
+        string[][] groups = [.. Blocks(tab.ToString(), "<tbody.*?</tbody>").Select(body => Regex.Matches(body, " data-on=\"([^\"]+)\"").Select(row => row.Groups[1].Value).ToArray())];
+
+        Assert.Equal(rows.Length, groups.Sum(group => group.Length));
+        Assert.All(groups.Append([.. groups.Select(group => group[0])]), days => Assert.Equal(days.OrderDescending(StringComparer.Ordinal), days));
         Assert.EndsWith("&tab=recent", line.Groups[5].Value, StringComparison.Ordinal);
+    }
+
+    // Six orders of one rule cancelled at their last day, a stock it bought between them and four cancelled of another: the six stand
+    // once as a group with their count, where the repeated rows' check found six alike; the buy and the four stand each on its own.
+    [Fact]
+    public void OrdersThatLeftAlikeStandAsOneGroupFromFive()
+    {
+        LeftOrderView Cancelled(string ticker, string family, int day) => new(ticker, new DateOnly(2026, 12, day), false, LeftOrderView.CancelledWords(ticker, new DateOnly(2026, 12, day)), "Revision 2")
+        {
+            Family = family,
+            Listed = new DateOnly(2026, 11, 20),
+            Price = 40m + day,
+            Result = "Not bought by its last day.",
+        };
+
+        var bought = new LeftOrderView("BUYS", new DateOnly(2026, 12, 22), true, "BUYS bought.", "Revision 2") { Family = "pullback", Listed = new DateOnly(2026, 11, 20), Price = 51m, Result = "Bought at the open." };
+        LeftOrderView[] left =
+        [
+            Cancelled("PAA", "pullback", 24), Cancelled("PBB", "pullback", 23), bought, Cancelled("PCC", "pullback", 22), Cancelled("PDD", "pullback", 21),
+            Cancelled("PEE", "pullback", 18), Cancelled("PFF", "pullback", 18),
+        ];
+
+        var drawn = MarkRenderer.RecentRows(left, "1");
+        var group = Assert.Single(Blocks(drawn, "<tbody class=\"row-group\".*?</tbody>"));
+
+        Assert.Equal("Cancelled, Bounce in an uptrend 6 orders", PlainText(Blocks(group, "<tr class=\"group-head\">.*?</tr>").Single()));
+        Assert.Equal(["PAA", "PBB", "PCC", "PDD", "PEE", "PFF"], Regex.Matches(group, "<tr data-ticker=\"([^\"]+)\"").Select(row => row.Groups[1].Value));
+        Assert.Equal(7, Regex.Matches(drawn, "<tr data-ticker=\"").Count);
+        Assert.Empty(RepeatedRows.Past(drawn));
+
+        LeftOrderView[] few = [Cancelled("BAA", "breakout", 24), Cancelled("BBB", "breakout", 23), Cancelled("BCC", "breakout", 22), Cancelled("BDD", "breakout", 21)];
+
+        Assert.DoesNotContain("row-group", MarkRenderer.RecentRows(few, "1"), StringComparison.Ordinal);
+
+        // Five are enough, and five bought are a group of trades.
+        string HeadOf(IEnumerable<LeftOrderView> rows) =>
+            PlainText(Blocks(MarkRenderer.RecentRows([.. rows], "1"), "<tr class=\"group-head\">.*?</tr>").Single());
+
+        Assert.Equal("Cancelled, Breakout 5 orders", HeadOf([.. few, Cancelled("BEE", "breakout", 18)]));
+        Assert.Equal("Bought, Bounce in an uptrend 5 trades", HeadOf(Enumerable.Range(0, 5).Select(at => bought with { Ticker = $"T{(char)('A' + at)}" })));
     }
 }

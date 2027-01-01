@@ -64,7 +64,7 @@ public partial class ReadSurface
             var page = WebUtility.HtmlDecode(await client.GetStringAsync(address));
 
             Assert.Equal((address, NotClosedYet), (address, OwnPickLine(page)));
-            Assert.Contains("Past cases most like this one: of the 40 most like it under this setup, 22 (55%) ended above their buy; on average $0.31 made or lost per $1 risked after trading costs.", page, StringComparison.Ordinal);
+            Assert.Contains("Past cases most like this one: of the 40 most like it under this setup since 2005, 22 (55%) ended above their buy; on average they made $0.31 per $1 risked after trading costs.", page, StringComparison.Ordinal);
         }
     }
 
@@ -138,6 +138,15 @@ public partial class ReadSurface
             Assert.Equal([(line, 3)], RepeatedSentences.Past(ListOf(3, line)));
             Assert.Empty(RepeatedSentences.Past(PageWords.Sent(ListOf(3, line))));
         });
+    }
+
+    // What the boxes for a stock bought by hand record stands on every card of a page that can take one, and every sentence of it is
+    // said once over them.
+    [Fact]
+    public void WhatTheBoxesForAStockBoughtByHandRecordIsSaidOnceAPage()
+    {
+        Assert.Equal(3, RepeatedSentences.Past(ListOf(3, MarkRenderer.TakenSays)).Count());
+        Assert.Empty(RepeatedSentences.Past(PageWords.Sent(ListOf(3, MarkRenderer.TakenSays))));
     }
 
     // Eight picks of 30 Nov on the picker's nights page, each with its 48 past cases: one its range never bought, whose record
@@ -271,7 +280,7 @@ public partial class ReadSurface
         Assert.Contains("(the 250 most like it, shown per 10)", first, StringComparison.Ordinal);
         Assert.Contains("Ran out of time means still open after 10 days, above the stop and below the take-profit.", first, StringComparison.Ordinal);
         Assert.Contains("Probable price in 10 days", first, StringComparison.Ordinal);
-        Assert.Contains($"of the 250 most like it under {walked}, 140 (56%) reached the take-profit or were sold at a stop that had risen; on average $0.31 made or lost per $1 risked after trading costs.", first, StringComparison.Ordinal);
+        Assert.Contains($"of the 250 most like it under {walked}, 140 (56%) reached the take-profit or were sold at a stop that had risen; on average they made $0.31 per $1 risked after trading costs.", first, StringComparison.Ordinal);
 
         Assert.Contains(WebUtility.HtmlDecode(PlanOddsMark.Block(PlanOddsView.Unworked(2.0, 1.0, 2.0, 5, PlanOdds.NotWorked))), second, StringComparison.Ordinal);
         Assert.Contains("<div class=\"oh\">Out of 10 trades with this plan</div>", second, StringComparison.Ordinal);

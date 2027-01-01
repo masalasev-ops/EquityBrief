@@ -315,9 +315,10 @@ public partial class ReadSurface
         }
     }
 
-    // Home and Plans of the night of 2 Oct, on which the breakout's account bought M2 at $47.50 on its order of 30 Sep, read after
-    // it sold on 5 Oct at $49.50, or on 2 Oct itself: the card each draws for it says its money is after its trading costs where
-    // the trade has a round trip its account charged, and before them where it has none.
+    // Home and Plans of the night of 2 Oct, on which the breakout's account bought M2 at $47.50 on its order of 30 Sep. Sold on
+    // 2 Oct itself, the card each draws for it says its money is after its trading costs where the trade has a round trip its
+    // account charged, and before them where it has none. Sold on 5 Oct, the night of 2 Oct still shows it as that night left it:
+    // held, with no sale named, and its money before the cost of a sale that had not been made.
     // see: A sold trade its account charged no trading cost says its money is before trading costs as its per cent does
     [Theory]
     [InlineData(true, "2026-10-05", "5 Oct")]
@@ -343,11 +344,12 @@ public partial class ReadSurface
         using var client = host.CreateClient();
         var home = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/home/{IndexNight}?universe=400"));
         var plans = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400"));
-        var own = charged ? SinglePageApp.AfterCosts : SinglePageApp.BeforeCosts;
+        var thatNight = string.CompareOrdinal(sold, $"{IndexNight}") <= 0;
+        var own = charged && thatNight ? SinglePageApp.AfterCosts : SinglePageApp.BeforeCosts;
         var card = Assert.Single(Places(home, "<article class=\"bt-card fam-edge\" data-family=\"breakout\" data-ticker=\"M2\"", "</article>"));
         var plan = Assert.Single(Places(plans, "<article class=\"pl-plan", "</article>"), one => one.Contains("data-plan=\"M2\" data-g=\"bought\"", StringComparison.Ordinal));
 
-        Assert.Contains($"sold on {said}", card, StringComparison.Ordinal);
+        Assert.Equal(thatNight, card.Contains($"sold on {said}", StringComparison.Ordinal));
         Assert.Matches($"<p class=\"bt-money\"[^>]*>[^<]*, {own}\\.</p>", card);
         Assert.Matches($"<div data-figure=\"rule-account\">.*?<dd[^>]*>[^<]*, {own}</dd>", plan);
     }

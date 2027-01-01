@@ -156,7 +156,7 @@ public partial class ReadSurface
         // the order's 47.50, its last day 14 Oct, the waiting group counted apart from the new.
         var tonight = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400"));
 
-        Assert.Contains("1 new pick, each bought only if its price dips to the buy price", tonight, StringComparison.Ordinal);
+        Assert.Contains("Bought only if the price dips to the buy price.", tonight, StringComparison.Ordinal);
         Assert.Contains("<div class=\"pl-g\" data-g=\"new\">New, bought only on a dip</div>", tonight, StringComparison.Ordinal);
         Assert.Contains("data-new=\"1\" data-waiting=\"1\"", tonight, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(tonight, "data-g=\"waiting\" data-ticker=\"M2\""));

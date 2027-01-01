@@ -347,30 +347,31 @@ public static partial class TonightScreen
     // year against the year before, as the scorecard stored them.
     static string Gained(ScorecardCheck check)
     {
-        static string Ratio(double value) => value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+        (string Now, string Before)? shares = check is { Now: { } of, YearBefore: { } then } ? Figures.SharesApart(of, then) : null;
+        (string Now, string Before)? ratios = check is { Now: { } ratio, YearBefore: { } earlier } ? Figures.RatiosApart(ratio, earlier) : null;
 
         return check.Number switch
         {
             1 => "Its profit over the last four quarters turned positive.",
             2 => "Its cash from operations over the last four quarters turned positive.",
-            3 => check is { YearBefore: { } before, Now: { } now }
-                ? $"Return on assets rose from {Figures.Share(before)} to {Figures.Share(now)}."
+            3 => shares is { } assets
+                ? $"Return on assets rose from {assets.Before} to {assets.Now}."
                 : "Return on assets rose.",
             4 => "It now brings in more cash than it reports as profit.",
-            5 => check is { YearBefore: { } before, Now: { } now }
-                ? $"Its long-term debt fell from {Figures.Share(before)} to {Figures.Share(now)} of its assets."
+            5 => shares is { } debt
+                ? $"Its long-term debt fell from {debt.Before} to {debt.Now} of its assets."
                 : "Its long-term debt fell against its assets.",
-            6 => check is { YearBefore: { } before, Now: { } now }
-                ? $"Current assets now cover current liabilities {Ratio(now)} times, up from {Ratio(before)}."
+            6 => ratios is { } cover
+                ? $"Current assets now cover current liabilities {cover.Now} times, up from {cover.Before}."
                 : "Current assets cover more of current liabilities.",
             7 => check.Now is { } moved && moved < 0
                 ? $"Shares outstanding fell {Figures.Share(-moved)}."
                 : "It issued no new shares beyond the scorecard's allowance.",
-            8 => check is { YearBefore: { } before, Now: { } now }
-                ? $"Gross margin widened from {Figures.Share(before)} to {Figures.Share(now)}."
+            8 => shares is { } margin
+                ? $"Gross margin widened from {margin.Before} to {margin.Now}."
                 : "Gross margin widened.",
-            _ => check is { YearBefore: { } before, Now: { } now }
-                ? $"Sales rose to {Ratio(now)} times its assets, up from {Ratio(before)}."
+            _ => ratios is { } turned
+                ? $"Sales rose to {turned.Now} times its assets, up from {turned.Before}."
                 : "Sales rose against its assets.",
         };
     }

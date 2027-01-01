@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using EquityBrief.Core.History;
 using EquityBrief.Tests.Harness;
+using EquityBrief.Web.App;
 using EquityBrief.Web.Marks;
 using Xunit;
 
@@ -38,6 +39,7 @@ public partial class ReadSurface
                 ('MID', 'pullback', 2008, 'as ruled', 12, 10, 4, 0.32, 0.30, 0, 0.30, '2026-11-06', 'r'),
                 ('MID', 'pullback', 2008, 'last price', 12, 10, 4, 0.32, 0.30, 0, 0.30, '2026-11-06', 'r'),
                 ('GSPC', 'pullback', 2019, 'as ruled', 20, 20, 8, 0.05, 0.04, 0, 0.04, '2026-11-06', 'r'),
+                ('GSPC', 'quality', 2019, 'as ruled', 12, 12, 0, 0.02, 0.02, 0, 0.02, '2026-11-06', 'r'),
                 ('GSPC', 'drift', 2008, 'as ruled', 5, 5, 1, 0.2, 0.2, 0, 0.2, '2026-11-06', 'r');");
 
         using var written = new Host(store.Root);
@@ -54,14 +56,20 @@ public partial class ReadSurface
         Assert.Contains("<summary>Bounce in an uptrend: 60 past cases, 2008 to 2019</summary>", pullback, StringComparison.Ordinal);
         Assert.Equal(
         [
-            "30", "40%", "+0.10 R last price +0.06 R",
-            "10", "40%", "+0.30 R last price +0.30 R",
+            "30", "40%", "+$0.10 last price +$0.06",
+            "10", "40%", "+$0.30 last price +$0.30",
             "0", "none", "none last price none",
-            "40", "40%", "+0.15 R last price +0.12 R",
+            "40", "40%", "+$0.15 last price +$0.12",
         ], cells);
+        Assert.Equal(4, Regex.Count(pullback, $"<th class=\"r\">{Regex.Escape(SinglePageApp.LongYearsAheadARisk)}</th>"));
         Assert.Contains("<tr data-year=\"2019\" data-chosen=\"settings chosen on it\">", pullback, StringComparison.Ordinal);
         Assert.Contains($"title=\"{LongFloors.LowerLabel}\" data-note=\"lower\"", crisis, StringComparison.Ordinal);
         Assert.DoesNotContain("data-note=\"survivors\"", pullback, StringComparison.Ordinal);
+
+        // A monthly strategy risks no dollar a trade, so its heading names none.
+        var quality = Regex.Match(page, "<details data-family=\"quality\">(.*?)</details>", RegexOptions.Singleline).Groups[1].Value;
+
+        Assert.Equal(4, Regex.Count(quality, $"<th class=\"r\">{Regex.Escape(SinglePageApp.LongYearsAhead)}</th>"));
 
         var drift = Regex.Match(page, "<details data-family=\"drift\">(.*?)</details>", RegexOptions.Singleline).Groups[1].Value;
 

@@ -125,6 +125,13 @@ public sealed partial class MarkRenderer
         html.Append("</div>");
         html.Append(notFiled > 0 ? Formatted($"<p class=\"oneline\" data-not-filed=\"{notFiled}\">{notFiled} {(notFiled == 1 ? "member files" : "members file")} no sector and {(notFiled == 1 ? "is" : "are")} counted in none.</p>") : string.Empty);
 
+        // Beside Home's share of stocks above their 200-day average, a smaller share here reads as a fault unless the page says why.
+        html.Append(tiles.Any(tile => tile.TrendRead) ? Formatted($"<p class=\"oneline\" data-uptrend-test>{UptrendTest}</p>") : string.Empty);
+
         return html.ToString();
     }
+
+    // What an uptrend asks of a stock beyond the one average Home counts, as TrendSeries reads it: its highs are read for a downtrend alone.
+    // see: The trend state is read from the averages and the last two swings, and a name that cannot be classified says so
+    public const string UptrendTest = "In an uptrend is a stricter test than Home's: the price must also be above its 50-day average, that average above the 200-day one, and the stock's latest low above the low before it, so fewer stocks pass.";
 }

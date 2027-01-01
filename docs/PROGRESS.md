@@ -21012,3 +21012,110 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    the months to December 2026 worked on the live store once, on the operator's word, and December itself after the first sums run
             that reaches its last session for every strategy.
+
+### 28.7b - The small page faults are put right, the top of Plans is six boxes and one card, and each older version's page ends with the full story of why it was stopped   2027-01-01
+
+Queue:      done, 28.0 to 28.7a and 28.7c; in progress, this; next, 28.8 and then 28.9.
+Ordered:    by the operator on 2026-12-29, 2026-12-30 and 2027-01-01, word for word in `prompts/2026-12-29-28.0-phase-28-plan-order.md`,
+            `prompts/2026-12-30-28.7-plans-top-order.md`, `prompts/2027-01-01-28.7b-28.9-operators-order.md` and
+            `prompts/2027-01-01-28.7b-market-word-watch-list-your-trades-operators-order.md`.
+Built:      - *the 45 numbered faults of this stage,* each with a line before and after in `prompts/2027-01-01-28.7b-before-and-after.md`, and
+              the three jobs beside them: each page's time told on a quiet machine, a replay's address that tells two versions' trades
+              apart, and a check that no card says it has no record beside one.
+            - *the top of Plans* as its mockup draws it, each fact said once, its market box counted from the strategies' own checks.
+            - *one word for the market* on Home, Plans and the Run page, by one rule, never healthy while a strategy's own check is closed.
+            - *the watch list in whole sentences,* every column and the picture kept.
+            - *the operator's own trades in money,* from a number of shares they may leave empty and add or put right later.
+            - *the full story of each older version,* five parts at the foot of its page, and a short reason near the top for the four
+              accounts that showed none.
+Checks:     the sweep of every page holds the market's word and box to the strategies' stored checks, the totals of Your trades to their
+            rows, each older version's page to its five parts, and no card to saying it has no record beside one. It reads no fault in
+            Run's own list of what it found last, nor in a figure said to have fallen to its opposite.
+Record:     the past tests' figures each older version's page tells, gathered here from the record of 2026-11-10 and 2026-11-15, the
+            stored reports of 2026-11-18 under `data/loop/checks/`, and the decisions of October and December 2026. No test was run
+            for them. Each is how far a trade ended ahead for each $1 at risk, to 2018 and from 2019, of the version stopped and of the
+            one in its place from the day named, beside every other stock bought the same way and beside the fund.
+            | Evaluator | From | Stocks, old | Stocks, new | Fund, old | Fund, new |
+            |---|---|---|---|---|---|
+            | swing-filter | 2026-11-16 | -0.104 / -0.124 | +0.266 / +0.060 | -0.052 / -0.196 | +0.198 / -0.282 |
+            | breakout | 2026-11-10 | -0.132 / -0.097 | +0.269 / +0.246 | -0.088 / -0.231 | +0.122 / +0.054 |
+            | breakout | 2026-11-16 | +0.269 / +0.246 | +0.265 / +0.236 | +0.122 / +0.054 | +0.118 / +0.047 |
+            | drift | 2026-11-10 | -0.028 / -0.192 | +0.380 / +0.151 | -0.074 / -0.286 | +0.186 / -0.004 |
+            | drift | 2026-11-16 | +0.380 / +0.150 | +0.381 / +0.151 | +0.186 / -0.004 | +0.186 / -0.004 |
+            | dip-500 | 2026-11-10 | -0.029 / -0.038 | +0.037 / +0.024 | -0.038 / -0.061 | +0.019 / +0.005 |
+            | dip-500 | 2026-11-16 | +0.037 / +0.024 | +0.037 / +0.025 | +0.019 / +0.005 | +0.019 / +0.005 |
+            | pullback-400 | 2026-11-10 | -0.060 / -0.099 | +0.320 / +0.545 | -0.024 / -0.133 | +0.081 / +0.285 |
+            | pullback-400 | 2026-11-16 | +0.320 / +0.532 | +0.326 / +0.492 | +0.081 / +0.285 | +0.091 / +0.173 |
+            | breakout-400 | 2026-11-10 | -0.137 / -0.081 | +0.236 / +0.117 | -0.048 / -0.030 | +0.065 / +0.008 |
+            | breakout-400 | 2026-11-16 | +0.117 / +0.052 | +0.097 / +0.062 | +0.065 / +0.008 | +0.049 / +0.027 |
+            | drift-400 | 2026-11-10 | -0.035 / +0.003 | +0.323 / +0.119 | -0.040 / -0.064 | - |
+            | drift-400 | 2026-11-16 | - | +0.238 / +0.143 | - | +0.129 / +0.039 |
+            | dip-400 | 2026-11-10 | -0.029 / -0.037 | +0.036 / +0.023 | -0.038 / -0.044 | +0.025 / +0.018 |
+            | dip-400 | 2026-11-16 | +0.035 / +0.022 | +0.035 / +0.023 | +0.025 / +0.018 | +0.025 / +0.018 |
+            | pullback-600 | 2026-11-10 | -0.147 / +0.059 | +0.587 / +0.466 | -0.101 / +0.093 | +0.543 / +0.366 |
+            | pullback-600 | 2026-11-16 | +0.599 / +0.472 | +0.630 / +0.529 | +0.543 / +0.366 | +0.601 / +0.414 |
+            | breakout-600 | 2026-11-10 | -0.234 / -0.085 | +0.235 / +0.205 | -0.090 / -0.024 | +0.068 / +0.031 |
+            | breakout-600 | 2026-11-16 | +0.115 / +0.100 | +0.111 / +0.093 | +0.068 / +0.031 | +0.063 / +0.029 |
+            | drift-600 | 2026-11-16 | +0.159 / +0.257 | +0.037 / +0.125 | +0.108 / +0.163 | +0.002 / +0.046 |
+            | dip-600 | 2026-11-10 | -0.017 / -0.029 | +0.050 / +0.051 | -0.029 / -0.034 | +0.029 / +0.028 |
+            | dip-600 | 2026-11-16 | +0.052 / +0.051 | +0.052 / +0.050 | +0.029 / +0.028 | +0.029 / +0.028 |
+
+            The rest, each counting what its third column names, the fund where the same record holds it:
+            | Evaluator | From | Counts | Years | Old | New | Fund |
+            |---|---|---|---|---|---|---|
+            | swing-filter | 2026-09-28 | moves | 2018 to 2026 | 0.69 | 1.18 | - |
+            | swing-filter | 2026-10-02 | lead | from 2019 | 0.065 | 0.099 | - |
+            | drift-400 | 2026-10-21 | lead | from 2019 | - | 0.098 | - |
+            | improving-400 | 2026-11-02 | points | before 2025 | 0.49 | 0.18 | - |
+            | improving-400 | 2026-11-02 | points | from 2025 | -0.12 | 0.17 | - |
+            | improving-600 | 2026-11-02 | points | before 2025 | 1.41 | 0.08 | - |
+            | improving-600 | 2026-11-02 | points | from 2025 | -0.04 | 0.59 | - |
+            | improving-500 | 2026-11-16 | points | from 2019 | 0.13 | -0.06 | - |
+            | heavyweight | 2026-11-16 | points | from 2023 | -0.04 | -0.13 | - |
+            | quality-500 | 2026-11-16 | points | from 2019 | - | -0.36 | - |
+            | improving-400 | 2026-11-16 | points | from 2019 | 0.10 | 0.07 | - |
+            | heavyweight-400 | 2026-11-16 | points | from 2023 | 0.78 | 0.42 | - |
+            | quality-400 | 2026-11-16 | points | from 2019 | 0.16 | -0.01 | - |
+            | improving-600 | 2026-11-16 | points | from 2019 | 0.06 | 0.92 | - |
+            | heavyweight-600 | 2026-11-16 | points | from 2023 | 0.55 | 0.63 | - |
+            | quality-600 | 2026-11-16 | points | from 2019 | 0.30 | -0.32 | - |
+            | dip-500 | 2026-12-25 | dollars | from 2019 | 85125 | - | 330392 |
+            | dip-400 | 2026-12-25 | dollars | from 2019 | 107398 | - | 242913 |
+            | dip-600 | 2026-12-25 | dollars | from 2019 | 89290 | - | 218202 |
+            | drift-400 | 2026-12-28 | dollars | 2016 to 2018 | 117439 | 121333 | 124636 |
+            | drift-400 | 2026-12-28 | dollars | from 2019 | 91545 | 105894 | 244169 |
+            | drift-600 | 2026-12-28 | dollars | 2016 to 2018 | 130416 | 132384 | 131048 |
+            | drift-600 | 2026-12-28 | dollars | from 2019 | 95417 | 140734 | 219378 |
+            | improving-500 | 2026-12-31 | dollars | before 2019 | 118753 | 122639 | - |
+            | improving-500 | 2026-12-31 | dollars | from 2019 | 113409 | 123143 | 331215 |
+            | improving-400 | 2026-12-31 | dollars | before 2019 | 120966 | 129089 | - |
+            | improving-400 | 2026-12-31 | dollars | from 2019 | 187692 | 198398 | 242880 |
+            | improving-600 | 2026-12-31 | dollars | before 2019 | 113857 | 115178 | - |
+            | improving-600 | 2026-12-31 | dollars | from 2019 | 150663 | 157900 | 218464 |
+Found:      most of the ways of taking profit chosen on 16 November did a little worse from 2019 than what they replaced, which the operator
+            was told on 15 November; the S&P 500's Bounce did worse against its fund from 2019 under its new way, and the S&P 600's Strong
+            earnings worse than its old one on both spans. Each page says its own.
+Measured:   thirty pages over a copy of the store on a disk of its own, nothing else running, opened once and again. Home of four earlier
+            nights took 2.7 to 3.3 s the first time and 0.4 to 0.6 s again, against 9 to 10 s when the fault was listed. The first page
+            after a start, Home of the S&P 500, took 11.1 s, and the newest Run page 10.7 s, each about a second again. Every other
+            took 3.2 s or less the first time and 1.1 s or less again.
+            The check of every page over the same copy drew 5,203 screens and made 187,587 assertions. Of its six findings one was this
+            stage's, two closes of about two cents both said as $0.02 on Marking, put right since; two were pages past three seconds
+            beside other work, 1.7 s and 1.6 s on a quiet machine; and three stand from before it, one a cent on a take-profit and two a
+            trade's cost and shares, on accounts of the AI stock picker kept on paper on the S&P 600.
+Moved:      no pinned file of a live rule changed. The sums' own fingerprint moved, since files they read changed,
+            `3f332580954b0cd4` to `5411c25d6b8c837d`.
+Guide:      the top of Plans, the watch list, the universe, I bought this, Your trades, What changed since yesterday and the page of older
+            versions.
+Tests:      7,123, 115 more than the entry of 28.6.
+Mutated:    218, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
+            wrong one. 160 turned a test red that was chosen for them before the run, and 58 did over more of the tests or once a check
+            was written for them. Two more changed nothing, and the code they bent was taken out.
+Claims:     1,971, none more: every row this touches is of a page that had one.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 7,123 of 7,123 tests ran with none failed, migrations 0 to
+            239 with none pending, schema version 239, against `data-ci` and never `data`; the phase report 74 tables, 1,971
+            claims, 1,971 passing, none out of scope and none unexamined, 1,989 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    a trade of the operator's sold after a split that came while they held it reads its per cent and its money from the price they
+            typed before the split. None recorded is one.

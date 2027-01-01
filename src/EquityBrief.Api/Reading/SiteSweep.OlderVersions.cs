@@ -5,6 +5,7 @@ using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Paper;
 using EquityBrief.Web.App;
 using EquityBrief.Web.Cloudflare;
+using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
 
@@ -15,7 +16,7 @@ namespace EquityBrief.Api.Reading;
 // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
 public static partial class SiteSweep
 {
-    const int OlderAssertions = 5;
+    const int OlderAssertions = 6;
 
     // What a page is told an older version by: the settings each strategy runs on each index now, the strategies stopped, and the tests
     // stopped by the names they were registered under and the keys their accounts' addresses carried.
@@ -72,6 +73,12 @@ public static partial class SiteSweep
             yield break;
         }
 
+        // One that bought nothing has no result to add up, and owes its full story all the same.
+        foreach (var missing in OlderStoryLacks(html, page.Groups["older"].Value))
+        {
+            yield return missing;
+        }
+
         if (OlderFigure(html, "now") is not { } now)
         {
             if (rows.Count > 0)
@@ -108,6 +115,33 @@ public static partial class SiteSweep
         }
     }
 
+    // What an older version's page lacks of why it was stopped: a part of its full story with no heading or no words under it, and for a
+    // version nothing took the place of, the short reason near its top. A stopped test was no version of its rule and says its own.
+    // see: An older version's page ends with the full story of why it was stopped in five parts, each taken from the record and from no new run
+    static IEnumerable<string> OlderStoryLacks(string html, string picked)
+    {
+        if (!OlderVersionPicked().IsMatch(picked))
+        {
+            yield break;
+        }
+
+        foreach (var (part, heading) in MarkRenderer.OlderStoryParts)
+        {
+            var drawn = Regex.Match(html, "<section class=\"ov-part\" data-story-part=\"" + part + "\">(?<body>.*?)</section>", RegexOptions.CultureInvariant | RegexOptions.Singleline);
+            var words = drawn.Success ? Plain(drawn.Groups["body"].Value).Trim() : string.Empty;
+
+            if (!words.StartsWith(heading, StringComparison.Ordinal) || words.Length <= heading.Length + 1)
+            {
+                yield return $"its full story has no part \"{heading}\"";
+            }
+        }
+
+        if (html.Contains("Nothing took its place.", StringComparison.Ordinal) && !html.Contains("data-why-stopped", StringComparison.Ordinal))
+        {
+            yield return "nothing took its place, and it does not say near its top why it was stopped";
+        }
+    }
+
     static bool OlderStrategyPicked(string html) =>
         OlderIndexPicked().Match(html) is { Success: true } picked && picked.Groups["address"].Value.Contains(SinglePageApp.OlderOfKey + "=", StringComparison.Ordinal);
 
@@ -121,6 +155,9 @@ public static partial class SiteSweep
         {
             return [];
         }
+
+        // What an earlier check found is listed with each page it was found on, an older version's or a stopped test's among them.
+        html = FindingsList().Replace(html, string.Empty);
 
         var found = new List<string>();
 
@@ -203,6 +240,9 @@ public static partial class SiteSweep
     [GeneratedRegex("<div class=\"pk-line\"[^>]*\\bdata-older-row=\"[^\"]*\" data-ticker=\"(?<ticker>[^\"]*)\">(?<body>.*?)</div>", RegexOptions.CultureInvariant | RegexOptions.Singleline)]
     private static partial Regex OlderRow();
 
+    [GeneratedRegex(" [0-9]+$", RegexOptions.CultureInvariant)]
+    private static partial Regex OlderVersionPicked();
+
     [GeneratedRegex("\\bRevision [0-9]", RegexOptions.CultureInvariant)]
     private static partial Regex RevisionNamed();
 
@@ -214,6 +254,9 @@ public static partial class SiteSweep
 
     [GeneratedRegex("\\b(?:href|value)=\"(?<address>#/paper/older\\?[^\"]*)\"", RegexOptions.CultureInvariant)]
     private static partial Regex OlderLink();
+
+    [GeneratedRegex("<ol class=\"proof-list\">.*?</ol>", RegexOptions.CultureInvariant | RegexOptions.Singleline)]
+    private static partial Regex FindingsList();
 
     [GeneratedRegex("\\bfixed[- ]5(?: account| under prompt|'s)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex FixedFiveNamed();

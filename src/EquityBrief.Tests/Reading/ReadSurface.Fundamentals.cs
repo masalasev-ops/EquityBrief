@@ -59,7 +59,7 @@ public partial class ReadSurface
         Assert.DoesNotContain("data-family=\"fundamentals\"", Assert.Single(Blocks(mid, "<section[^>]*id=\"setups\".*?</section>")), StringComparison.Ordinal);
         Assert.DoesNotMatch("data-g=\"new\"[^>]*data-family=\"fundamentals\"", mid);
         Assert.Contains("id=\"setup-improving\"", mid, StringComparison.Ordinal);
-        Assert.Contains("data-passed=\"2\"", Assert.Single(Blocks(mid, "<p class=\"market-line\".*?</p>")), StringComparison.Ordinal);
+        Assert.Contains("data-passed=\"2\"", MarketLineOf(mid), StringComparison.Ordinal);
 
         // Nor is the family named on another family's card: no label beside M1's breakout row, and the note on M3 names
         // the trade holding it back without naming its family.
@@ -124,7 +124,7 @@ public partial class ReadSurface
             Text(store, $"SELECT COUNT(*) FROM (SELECT ticker FROM gate_result WHERE session_date = '{TheSwitch}' AND passed = 1 UNION SELECT ticker FROM family_result WHERE session_date = '{TheSwitch}' AND passed = 1);"),
             System.Globalization.CultureInfo.InvariantCulture);
 
-        Assert.Contains($"data-passed=\"{ownPasses}\"", Assert.Single(Blocks(page, "<p class=\"market-line\".*?</p>")), StringComparison.Ordinal);
+        Assert.Contains($"data-passed=\"{ownPasses}\"", MarketLineOf(page), StringComparison.Ordinal);
         Assert.DoesNotMatch("data-g=\"new\"[^>]*data-family=\"fundamentals\"", page);
 
         // Paper trading's accounts draw none of its trades.

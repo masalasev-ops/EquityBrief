@@ -321,7 +321,9 @@ public static partial class SiteCopy
         // A night picker over nights the copy does not hold, and never Reached today's, whose days it holds.
         text = Removed(text, "span", start => HasClass(start, "night-picker") && !HasClass(start, App.Cards.KeptPicker));
 
-        // The line on Tonight and Paper trading to the AI stock picker's own pages, which the copy holds no page of.
+        // The box on Plans and the line on Paper trading to the AI stock picker's own pages, which the copy holds no page of.
+        text = Removed(text, "a", start => HasClass(start, App.SinglePageApp.PickerBoxClass));
+        text = Removed(text, "div", start => HasClass(start, App.SinglePageApp.PickerBoxClass));
         text = Removed(text, "p", start => HasClass(start, "picker-line") || HasClass(start, "export") || HasClass(start, "research-cost") || (HasClass(start, "card-money") && AttributeOf(start, "data-account") == "unset"));
         text = Removed(text, "li", start => AttributeOf(start, "data-line") == "size");
         text = Removed(text, "div", start => HasClass(start, "rs-controls") || HasClass(start, "firm-actions"));

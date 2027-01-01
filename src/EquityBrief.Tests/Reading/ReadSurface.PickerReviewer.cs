@@ -49,7 +49,7 @@ public partial class ReadSurface
         var card = Assert.Single(Blocks(page, "<article class=\"home-idea judge-card\" data-ticker=\"BBB\">.*?</article>"));
 
         Assert.Contains("data-cases=\"48\"", card, StringComparison.Ordinal);
-        Assert.Contains($"of the 48 most like it under {Core.Loop.PickerCases.PlanWords(hold, JudgeMenu.Whole)}, 24 (50%) reached the take-profit before the stop; on average $0.50 made or lost per $1 risked after trading costs.", card, StringComparison.Ordinal);
+        Assert.Contains($"of the 48 most like it under {Core.Loop.PickerCases.PlanWords(hold, JudgeMenu.Whole)}, 24 (50%) reached the take-profit before the stop; on average they made $0.50 per $1 risked after trading costs.", card, StringComparison.Ordinal);
         Assert.Contains("data-random=\"0.2\"", card, StringComparison.Ordinal);
         Assert.Contains("Random picks, 100 of the night's members drawn at random of the S&P 500, under the same plan and matched the same way, made $0.20 per $1 risked on average by their past cases after trading costs.", card, StringComparison.Ordinal);
 
@@ -57,6 +57,6 @@ public partial class ReadSurface
         // take-profit, and its line says so.
         var trailing = Assert.Single(Blocks(page, "<article class=\"home-idea judge-card\" data-ticker=\"CCC\">.*?</article>"));
 
-        Assert.Contains($"of the 40 most like it under {Core.Loop.PickerCases.PlanWords(hold, JudgeMenu.HalfThenGiveUp)}, 26 (65%) reached the take-profit or were sold at a stop that had risen; on average $0.25 made or lost per $1 risked after trading costs.", trailing, StringComparison.Ordinal);
+        Assert.Contains($"of the 40 most like it under {Core.Loop.PickerCases.PlanWords(hold, JudgeMenu.HalfThenGiveUp)}, 26 (65%) reached the take-profit or were sold at a stop that had risen; on average they made $0.25 per $1 risked after trading costs.", trailing, StringComparison.Ordinal);
     }
 }

@@ -375,20 +375,20 @@ public partial class FixtureExpectations
         string Sent(string ticker) => Assert.Single(sent, message => TickerOf(message.Text) == ticker).Text;
 
         Assert.Equal(
-            "Reached its price, held back by the news: PULA (Bounce in an uptrend on the S&P 500, S&P 500, picked 21 Dec), seen by the 10 am check. It buys nothing today; price at the check $49.80. Delayed quote. "
+            "Reached its price, held back by the news: PULA (Bounce in an uptrend on the S&P 500, picked 21 Dec), seen by the 10 am check. It buys nothing today; price at the check $49.80. Delayed quote. "
                 + "News read from 7 Dec. Held back by the news until 8 Jan. \"Pulmont cuts its forecast\", example.invalid, 22 Dec. " + NoCloseBefore + ". " + MarketSaid("GSPC", OrderReadDay) + ".",
             Sent("PULA"));
         Assert.Equal(
-            "Reached its buy price: HEVA (Sector heavyweights on the S&P 500, S&P 500, picked 4 Jan), seen by the 10 am check. Order filled at $100.50; price at the check $99.90. Delayed quote; confirmed by tonight's run. "
+            "Reached its buy price: HEVA (Sector heavyweights on the S&P 500, picked 4 Jan), seen by the 10 am check. Order filled at $100.50; price at the check $99.90. Delayed quote; confirmed by tonight's run. "
                 + "News read from 17 Dec. Nothing bad found, read at 10 am. " + MarketSaid("GSPC", OrderReadDay) + ".",
             Sent("HEVA"));
-        Assert.StartsWith("Reached its price, held back by the news: DRIC (Strong earnings on the S&P 600, S&P 600, picked 21 Dec), seen by the 10 am check. It buys nothing today; ", Sent("DRIC"), StringComparison.Ordinal);
+        Assert.StartsWith("Reached its price, held back by the news: DRIC (Strong earnings on the S&P 600, picked 21 Dec), seen by the 10 am check. It buys nothing today; ", Sent("DRIC"), StringComparison.Ordinal);
         Assert.Contains(" News not read, so not bought", Sent("DRIC"), StringComparison.Ordinal);
         Assert.StartsWith("Reached its buy price: PICA (", Sent("PICA"), StringComparison.Ordinal);
         Assert.EndsWith("It stops buys to 7 Jan. " + NoCloseBefore + ". It does not stop the AI stock picker. " + MarketSaid("GSPC", OrderReadDay) + ".", Sent("PICA"), StringComparison.Ordinal);
 
         // The story of 9:41 am stands beside the morning's answer with its time, and the order it came too late for reads as bought.
-        Assert.StartsWith("Reached its buy price: BROA (New high on the S&P 500, S&P 500, picked 21 Dec), seen by the 10 am check. Order filled at $50.00; ", Sent("BROA"), StringComparison.Ordinal);
+        Assert.StartsWith("Reached its buy price: BROA (Breakout on the S&P 500, picked 21 Dec), seen by the 10 am check. Order filled at $50.00; ", Sent("BROA"), StringComparison.Ordinal);
         Assert.Contains("Bad company news: \"Brodale warns on its year\", example.invalid, 5 Jan", Sent("BROA"), StringComparison.Ordinal);
         Assert.Contains("came out at 9:41 am", Sent("BROA"), StringComparison.Ordinal);
 
@@ -432,7 +432,7 @@ public partial class FixtureExpectations
 
         Assert.Equal(
             (FillCheck.ReachedTitle,
-                "Reached its buy price: PULA (the AI stock picker on the S&P 500, S&P 500, picked 4 Jan), seen by the 10 am check. Order filled at $51.00; price at the check $49.80. Delayed quote; confirmed by tonight's run. "
+                "Reached its buy price: PULA (the AI stock picker on the S&P 500, picked 4 Jan), seen by the 10 am check. Order filled at $51.00; price at the check $49.80. Delayed quote; confirmed by tonight's run. "
                     + "News read from 17 Dec. Bad company news: \"Picton cuts its forecast\", example.invalid, 22 Dec, before it was picked. It stops buys to 7 Jan. " + NoCloseBefore + ". It does not stop the AI stock picker. "
                     + MarketSaid("GSPC", OrderReadDay) + ". Also held back by the news, so not bought: Bounce in an uptrend on the S&P 500."),
             Assert.Single(phone.Sent));

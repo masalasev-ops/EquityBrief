@@ -1,6 +1,9 @@
 using System.Globalization;
 using System.Text;
+using EquityBrief.Core.Cards;
 using EquityBrief.Core.Families;
+using EquityBrief.Core.Filter;
+using EquityBrief.Core.Paper;
 using EquityBrief.Web.Marks;
 using static System.FormattableString;
 
@@ -52,9 +55,8 @@ public sealed record HomeRuleRow(string Family, string Revision, DateOnly? Since
 }
 
 // Home as code draws it from the newest night: the index, the night drawn and whether a later night is still running; the
-// share of the index's stocks above their 200-day average with the floor the rules buy at and whether the market check
-// opened, or on the S&P 400 and 600, where each rule checks its own market level, how many of its rules are open to buy
-// and no floor; the index's move on the day and the other two's; the VIX's move on the day and whether it stands above its
+// share of the index's stocks above their 200-day average with the floor the rules buy at, none where each strategy that
+// checks the market has a level of its own; the index's move on the day and the other two's; the VIX's move on the day and whether it stands above its
 // median of the year before; tonight's ideas, the session they are bought at and why there are none; and past ideas.
 public sealed record HomeView(
     UniverseChoice Reading,
@@ -62,7 +64,6 @@ public sealed record HomeView(
     bool Running,
     double? Share,
     double? Floor,
-    bool Open,
     double? Moved,
     IReadOnlyList<(string Name, double? Moved)> Others,
     double? VixMoved,
@@ -71,10 +72,24 @@ public sealed record HomeView(
     int IdeasCount,
     string OpensOn,
     string? NoIdeas,
-    HomePast? Past,
-    int? RulesOpen = null,
-    int? Rules = null)
+    HomePast? Past)
 {
+    // Each strategy that checks the market, whether its own check let it buy and the level it needs: the list Plans' market box
+    // counts, so the two pages can't say two things.
+    // see: Home and Plans and the Run page name a night's market by one rule, and never as healthy while a strategy's own check is closed
+    public IReadOnlyList<StrategyCheck> Checks { get; init; } = [];
+
+    // Of the strategies that check the market how many can buy, where each has a level of its own; none where they share one.
+    public int? Rules => Floor is null && Checks.Count > 0 ? Checks.Count : null;
+
+    public int? RulesOpen => Rules is null ? null : Checks.Count(check => check.CanBuy);
+
+    public bool NoneCanBuy => Checks.Count > 0 && Checks.All(check => !check.CanBuy);
+
+    // A night the index's stocks were read on before any strategy ran: no market check closed anything, and the share of stocks
+    // above their 200-day average is drawn with no level beside it, as Plans draws it that night.
+    public bool BeforeStrategies { get; init; }
+
     // The buys whose setup lost over the long history, in Tonight's order, drawn as watched cards after the ideas to buy.
     public IReadOnlyList<HomeIdea> Watching { get; init; } = [];
 
@@ -165,7 +180,7 @@ public sealed record SiteUploadView(EquityBrief.Core.Cloudflare.SiteUpload? Reco
 
         if (Record is { Failed: { } why } attempt)
         {
-            said += " The newest attempt, at " + DateWords.At(attempt.Attempted) + ", failed: " + why + ".";
+            said += " The newest attempt, at " + DateWords.At(attempt.Attempted) + ", failed: " + why.TrimEnd('.', ' ') + ".";
         }
 
         return said;
@@ -389,30 +404,30 @@ public sealed partial class SinglePageApp
     // reshuffle, which draw How it sells in a plan's place.
     public static bool Planless(string family) => family is ImprovingRule.Name or HeavyweightRule.Name or QualityRule.Name;
 
-    // Which headline the day reads: weak where no rule buys, shaky where the rules buy after a fall of a percent or more,
-    // mixed where some of an S&P 400's or 600's rules buy and healthy where all do.
-    public static string HomeMarket(HomeView view)
-    {
-        if (view.Rules is { } rules && view.RulesOpen is { } open)
-        {
-            return open == 0 ? "weak" : view.Moved is { } fell && fell <= -ShakyFall ? "shaky" : open < rules ? "mixed" : "healthy";
-        }
+    // The market's own word on the night, by the rule Plans' box and the Run page name it by.
+    // see: Home and Plans and the Run page name a night's market by one rule, and never as healthy while a strategy's own check is closed
+    static string MarketWordOf(HomeView view) => MarketCheckSaid.StateOf(view.Share, view.Checks);
 
-        var buying = view.Share is { } share && view.Floor is { } floor ? share >= floor : view.Open;
+    // Which headline the day reads: weak where no strategy that checks the market can buy, shaky where any can after a fall of a
+    // percent or more, and otherwise the market's word; early on a night no strategy had run on.
+    public static string HomeMarket(HomeView view) =>
+        view.BeforeStrategies ? "early"
+        : MarketWordOf(view) is var word && word is MarketLabel.Healthy or MarketLabel.Mixed && view.Moved is { } moved && moved <= -ShakyFall ? "shaky"
+        : MarketWordOf(view);
 
-        return !buying ? "weak" : view.Moved is { } moved && moved <= -ShakyFall ? "shaky" : "healthy";
-    }
-
-    // The headline code chooses: a night still running says so, and otherwise the market's word.
+    // The headline code chooses: a night still running says so, and otherwise the market's word and what it lets the strategies do.
     public static string HomeHeadline(HomeView view) =>
         view.Running
             ? "Tonight's run hasn't finished yet. Showing " + view.Night.ToString("dddd", CultureInfo.InvariantCulture) + "'s results."
             : HomeMarket(view) switch
             {
-                "weak" => "A weak market: the market check closed our rules tonight.",
+                MarketLabel.Weak => "A weak market: the market check closed our rules tonight.",
                 "shaky" => "A shaky day, but still a market our rules will buy in.",
-                "mixed" => "A mixed market: some of our rules are buying.",
-                _ => "A healthy market: our rules are buying.",
+                MarketLabel.Mixed when view.Checks.All(check => check.CanBuy) => "A mixed market: our rules can still buy.",
+                MarketLabel.Mixed => "A mixed market: some of our rules can buy.",
+                "early" => "An early night: our strategies had not started yet.",
+                MarketCheckSaid.Unread => "The market could not be read tonight.",
+                _ => "A healthy market: our rules can buy.",
             };
 
     // On a night the market check closed, what still buys and what does not: a new idea of a strategy whose own check let it buy,
@@ -435,11 +450,16 @@ public sealed partial class SinglePageApp
         return Invariant($"<p class=\"still-buys\" data-still-buys data-ideas=\"{ideas}\" data-waiting=\"{waiting}\">{Escaped(still)}{(heldBack is null ? string.Empty : " " + Escaped(heldBack))} Not buying: a new pick of any strategy the market check closed.</p>");
     }
 
-    // The line saying how many of an S&P 400's or 600's rules are open to buy.
-    static string OpenLine(int open, int rules) => Invariant($"Each rule here checks its own market level; tonight {open} of {rules} are open to buy.");
+    // How many of the strategies that check the market can buy, where each has a level of its own.
+    static string OpenLine(int open, int rules) => Invariant($"Each rule here that checks the market has a level of its own; tonight {open} of {rules} can buy.");
 
-    // The day in two sentences: how the index moved and whether investors got more nervous, then how many stocks are in
-    // long-term uptrends against the share the rules need.
+    // The share in whole per cent, and to a tenth where the whole one would stand at a level the share is under: the level a strategy
+    // needs, or the one a market is called healthy from.
+    static string ShareSaid(HomeView view, double share) =>
+        FloorShare.Whole(share, view.Checks.Select(check => check.Needs).Append(view.Floor).Append(MarketLabel.HealthyFrom).OfType<double>());
+
+    // The day in two sentences: how the index moved and whether investors got more nervous, then how many stocks are above
+    // their average price of the last 200 days against the share the rules need.
     public static string HomeSummary(HomeView view)
     {
         var said = new StringBuilder();
@@ -458,23 +478,16 @@ public sealed partial class SinglePageApp
             : string.Empty);
         said.Append(". ");
 
-        if (view.Share is { } share && view.Floor is { } floor)
+        if (view.Share is not { } share)
         {
-            said.Append(share >= 0.5 ? "Most stocks are"
-                : share >= floor ? Invariant($"{Percent(share)} of stocks are")
-                : Invariant($"Fewer than {Percent(floor)} of stocks are"));
-            said.Append(" in long-term uptrends. ").Append(EquityBrief.Core.Paper.MarketCheckWords.BuyOnlyAt(Percent(floor)));
-        }
-        else if (view.Share is { } own && view.Rules is { } rules && view.RulesOpen is { } open)
-        {
-            said.Append(Invariant($"{(own >= 0.5 ? "Most stocks are" : Percent(own) + " of stocks are")} in long-term uptrends. {OpenLine(open, rules)}"));
-        }
-        else
-        {
-            said.Append("No share of stocks in long-term uptrends is stored for today.");
+            return said.Append("The share of stocks above their average price of the last 200 days is not stored for today.").ToString();
         }
 
-        return said.ToString();
+        said.Append(Invariant($"{ShareSaid(view, share)} of stocks are above their average price of the last 200 days."));
+
+        return (view.Floor is { } floor ? said.Append(' ').Append(MarketCheckWords.BuyOnlyAt(Percent(floor)))
+            : view.Rules is { } rules && view.RulesOpen is { } open ? said.Append(' ').Append(OpenLine(open, rules))
+            : said).ToString();
     }
 
     static string Percent(double share) => Invariant($"{Math.Round(share * 100):0}%");
@@ -526,7 +539,7 @@ public sealed partial class SinglePageApp
         region.Append(Invariant($"<section class=\"card home-day\" data-headline=\"{(view.Running ? "running" : HomeMarket(view))}\"><div class=\"card-h\"><div><div class=\"lbl\">{Escaped(view.Night.ToString("dddd d MMM", CultureInfo.InvariantCulture))} · after the market closed</div><h2>{Escaped(HomeHeadline(view))}</h2></div><div>{stamp}</div></div><div class=\"card-b\">"));
         region.Append(Invariant($"<p class=\"card-summary\">{Escaped(HomeSummary(view))}</p>"));
 
-        if (!view.Running && HomeMarket(view) == "weak")
+        if (!view.Running && view.NoneCanBuy && !view.BeforeStrategies)
         {
             region.Append(StillBuysLine(view.IdeasCount, view.StillWaiting.Count, [.. IdeasNews(view), .. view.StillWaiting.Select(order => order.News)]));
         }
@@ -538,20 +551,25 @@ public sealed partial class SinglePageApp
             var filled = Math.Clamp(share, 0, 1) * 100;
             var marked = Math.Clamp(floor, 0, 1) * 100;
 
-            region.Append(Invariant($"<div class=\"market-bar\"><svg viewBox=\"0 0 100 6\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"{Percent(share)} above their 200-day average; {EquityBrief.Core.Paper.MarketCheckWords.Short(Percent(floor))}\"><rect class=\"bar-track\" x=\"0\" y=\"1\" width=\"100\" height=\"4\" rx=\"2\"/><rect class=\"bar-fill{(share >= floor ? " open" : " closed")}\" x=\"0\" y=\"1\" width=\"{filled.ToString("0.##", CultureInfo.InvariantCulture)}\" height=\"4\" rx=\"2\"/><rect class=\"bar-floor\" x=\"{marked.ToString("0.##", CultureInfo.InvariantCulture)}\" y=\"0\" width=\"0.6\" height=\"6\"/></svg><p class=\"bar-labels\"><span>0%</span><span>needs {Percent(floor)}</span><span>100%</span></p></div>"));
+            region.Append(Invariant($"<div class=\"market-bar\"><svg viewBox=\"0 0 100 6\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"{ShareSaid(view, share)} above their 200-day average; {MarketCheckWords.Short(Percent(floor))}\"><rect class=\"bar-track\" x=\"0\" y=\"1\" width=\"100\" height=\"4\" rx=\"2\"/><rect class=\"bar-fill{(share >= floor ? " open" : " closed")}\" x=\"0\" y=\"1\" width=\"{filled.ToString("0.##", CultureInfo.InvariantCulture)}\" height=\"4\" rx=\"2\"/><rect class=\"bar-floor\" x=\"{marked.ToString("0.##", CultureInfo.InvariantCulture)}\" y=\"0\" width=\"0.6\" height=\"6\"/></svg><p class=\"bar-labels\"><span>0%</span><span>needs {Percent(floor)}</span><span>100%</span></p></div>"));
         }
         else if (view.Share is { } own && view.Rules is not null)
         {
             var filled = Math.Clamp(own, 0, 1) * 100;
 
-            region.Append(Invariant($"<div class=\"market-bar\"><svg viewBox=\"0 0 100 6\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"{Percent(own)} above their 200-day average\"><rect class=\"bar-track\" x=\"0\" y=\"1\" width=\"100\" height=\"4\" rx=\"2\"/><rect class=\"bar-fill{(view.RulesOpen > 0 ? " open" : " closed")}\" x=\"0\" y=\"1\" width=\"{filled.ToString("0.##", CultureInfo.InvariantCulture)}\" height=\"4\" rx=\"2\"/></svg><p class=\"bar-labels\"><span>0%</span><span>100%</span></p></div>"));
+            region.Append(Invariant($"<div class=\"market-bar\"><svg viewBox=\"0 0 100 6\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"{ShareSaid(view, own)} above their 200-day average\"><rect class=\"bar-track\" x=\"0\" y=\"1\" width=\"100\" height=\"4\" rx=\"2\"/><rect class=\"bar-fill{(view.RulesOpen > 0 ? " open" : " closed")}\" x=\"0\" y=\"1\" width=\"{filled.ToString("0.##", CultureInfo.InvariantCulture)}\" height=\"4\" rx=\"2\"/></svg><p class=\"bar-labels\"><span>0%</span><span>100%</span></p></div>"));
         }
 
         region.Append("<div class=\"home-signals\">");
-        region.Append(view.Share is { } trend && view.Floor is { } needs
-            ? Signal("trend", "Long-term trend", trend >= needs ? "good" : "bad", trend >= needs ? "Healthy" : "Weak", Invariant($"{Percent(trend)} of these companies trade above their 200-day average. {EquityBrief.Core.Paper.MarketCheckWords.Need(Percent(needs))}"))
-            : view.Share is { } held && view.Rules is { } rules && view.RulesOpen is { } open
-            ? Signal("trend", "Long-term trend", open == rules ? "good" : open > 0 ? "care" : "bad", open == rules ? "Healthy" : open > 0 ? "Mixed" : "Weak", Invariant($"{Percent(held)} of these companies trade above their 200-day average. {OpenLine(open, rules)}"))
+
+        // The tile's word is the market's own, the one Plans' box and the Run page say of the night.
+        var market = MarketWordOf(view);
+        var tone = market switch { MarketLabel.Healthy => "good", MarketLabel.Weak => "bad", _ => "care" };
+
+        region.Append(view.Share is { } trend && view.Checks.Count > 0
+            ? Signal("trend", "Long-term trend", tone, char.ToUpperInvariant(market[0]) + market[1..], Invariant($"{ShareSaid(view, trend)} of these companies trade above their 200-day average. {(view.Floor is { } needs ? MarketCheckWords.Need(Percent(needs)) : OpenLine(view.RulesOpen ?? 0, view.Rules ?? 0))}"))
+            : view.BeforeStrategies && view.Share is { } early
+            ? Signal("trend", "Long-term trend", "care", Percent(early), "The share of these companies that trade above their 200-day average. The strategies that check it started later.")
             : Signal("trend", "Long-term trend", "care", "No figure", NoFigure));
         region.Append(view.VixAbove is { } above
             ? Signal("vix", "Nervousness (the VIX)", above ? "care" : "good", above ? "Higher than usual" : "Calmer than usual", above ? "The market's fear gauge is above its typical level for the past year. Expect bigger swings." : "The market's fear gauge is below its typical level for the past year.")

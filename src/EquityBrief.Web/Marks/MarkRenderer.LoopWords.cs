@@ -3,7 +3,7 @@ using EquityBrief.Core.Loop;
 namespace EquityBrief.Web.Marks;
 
 // From 21.13 each card of the Loop page opens on one sentence from its numbers, and each row of its summary on how many
-// changes were tested for the setup and whether one beat luck, in the reader's words.
+// changes were tested for the setup and whether one passed every check, in the reader's words.
 // see: A redesigned page speaks in the reader's words: every card opens on a sentence from its numbers, and no internal term reaches the screen outside the glossary
 public sealed partial class MarkRenderer
 {
@@ -61,7 +61,7 @@ public sealed partial class MarkRenderer
         var did = passed == 1 ? "one passed" : Formatted($"{passed} passed");
 
         return opening + (passed == 0
-            ? (tries.Tested == 1 ? "it did not beat luck." : "none beat luck.")
+            ? (tries.Tested == 1 ? "it did not pass every check." : "none passed every check.")
             : !put
                 ? did + ", and none is put to you this month."
                 : waiting
@@ -79,10 +79,11 @@ public sealed partial class MarkRenderer
 
         var put = rows.Count(row => row.Put is not null);
         var waiting = rows.Count(row => row.Put is not null && row.Word is null);
-        var came = put == 0 ? (tries.Tested == 1 ? "it did not beat luck" : "none beat luck")
-            : waiting == 0 ? (put == 1 ? "one beat luck and you have decided on it" : Formatted($"{put} beat luck and you have decided on them"))
-            : waiting == 1 ? "one beat luck and waits for your word"
-            : Formatted($"{waiting} beat luck and wait for your word");
+        // A change can beat luck and fail another of its checks, and one that passed them all can be put to nobody beside a stronger one.
+        var came = put == 0 ? (tries.Tested == 1 ? "it is not put to you" : "none is put to you")
+            : waiting == 0 ? (put == 1 ? "one passed every check and you have decided on it" : Formatted($"{put} passed every check and you have decided on them"))
+            : waiting == 1 ? "one passed every check and waits for your word"
+            : Formatted($"{waiting} passed every check and wait for your word");
 
         return $"The run for {month} looked at {Counted(tries.Strategies, "strategy", "strategies")} and tested {(tries.Tested == 0 ? "no change" : Counted(tries.Tested, "change", "changes") + "; " + came)}." + tries.QuietSaid;
     }

@@ -4,7 +4,7 @@ using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
 
-// The Run page's card of the scheduled tasks, from the file tools/schedule writes as each job starts.
+// The Run page's card of the scheduled tasks, from the files tools/schedule writes as each job starts and as it ends.
 // see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run
 public static class ScheduleScreen
 {
@@ -24,6 +24,7 @@ public static class ScheduleScreen
     {
         var found = row.FoundAt is { } at ? ", found so at " + OffPeakScreen.Stated(at, now, zone) : string.Empty;
         var follows = row.Task.Follows;
+        var ended = row.EndedAt is { } end ? " at " + OffPeakScreen.Stated(end, now, zone) : string.Empty;
 
         return new ScheduledTaskView(
             row.Task.Words,
@@ -45,12 +46,12 @@ public static class ScheduleScreen
             row.LastResult switch
             {
                 null or NotYetRun => string.Empty,
-                0 => "ended well",
+                0 => "ended well" + ended,
                 Running => "was running when read",
                 Ended => "was stopped before it ended",
                 // see: A scheduled task whose last run ended in an error says on the Run page the last line its run printed
-                _ when row.Said is { } said => "ended in an error: " + said,
-                { } code => "ended in an error, code " + code.ToString(CultureInfo.InvariantCulture) + ", and no log of the run was found",
+                _ when row.Said is { } said => "ended in an error" + ended + ": " + said,
+                { } code => "ended in an error" + ended + ", code " + code.ToString(CultureInfo.InvariantCulture) + ", and no log of the run was found",
             },
             row.Next is { } next ? (follows ? "After the monthly run at " : string.Empty) + OffPeakScreen.Stated(next, now, zone) : row.State == ScheduledTasks.On ? "Not stated by this computer's scheduler" : "None while it is off")
         {

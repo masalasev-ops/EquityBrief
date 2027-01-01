@@ -201,65 +201,6 @@ public sealed partial class MarkRenderer
     // A share as a whole per cent with one place, as the page reads it.
     static string Percent(double share) => (share * 100).ToString("0.#", Invariant) + "%";
 
-    // Tonight in one minute: four lines, each a bold sentence from tonight's numbers with one line beneath. The first,
-    // the market, is the card's summary: whether the market check left the setups open, the share of the index above its
-    // 200-day average against the floor with why the check exists and a bar marking the floor, on an S&P 400 or 600 night
-    // each setup's own check, and the short-term dip's own setting named. Then tonight's picks and the setups they came
-    // from, the trades from earlier nights still open with those that ended tonight, and the stocks one step from
-    // qualifying, linking to them. The market line keeps every figure it states whole on its element.
-    public string OneMinute(OneMinuteView view)
-    {
-        var line = view.Line;
-        var body = new StringBuilder();
-
-        body.Append(Invariant, $"<div class=\"one-minute\" data-picks=\"{line.BuyPoints}\" data-open-trades=\"{line.OpenTrades}\" data-ended=\"{view.Selling?.Count.ToString(Invariant) ?? "none"}\" data-one-step=\"{(line.CloseRead ? line.Close.ToString(Invariant) : "none")}\">");
-
-        // The market, the card's summary.
-        body.Append("<div class=\"minute-line\" data-line=\"market\" data-summary>");
-        body.Append(MarketLine(line));
-        body.Append(MarketBar(line));
-        body.Append("</div>");
-
-        var (picks, said) = PicksWords(view);
-
-        body.Append(Invariant, $"<div class=\"minute-line\" data-line=\"picks\"><p class=\"minute-head\"><b>{Escaped(picks)}</b></p><p class=\"minute-said\">{Escaped(said)}</p></div>");
-
-        var (open, why) = OpenWords(view);
-        var paper = OpenLinks(view);
-
-        body.Append(Invariant, $"<div class=\"minute-line\" data-line=\"open\"><p class=\"minute-head\"><b>{Escaped(open)} {why}</b></p><p class=\"minute-said\">{paper}</p></div>");
-
-        // The orders earlier nights placed still waiting for their price, a group of their own, in none of the counts above,
-        // drawn as Home draws them.
-        // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
-        if ((view.Groups ?? line.Groups) is { } waiting && (waiting.StillWaitingOrders.Count > 0 || waiting.BoughtTodayOrders.Count > 0 || waiting.LeftOrders.Count > 0))
-        {
-            // see: A stock bought on the latest trading day leaves the waiting list on every page and stands in a group of its own above it
-            body.Append(Invariant, $"<div class=\"minute-line\" data-line=\"still-waiting\">{BoughtGroup(waiting.BoughtTodayOrders, line.Index, view.Night, plain: Copying)}{WaitingCarousel(waiting.StillWaitingOrders, line.Index, view.Night, waiting.LeftOrders, plain: Copying)}</div>");
-        }
-
-        body.Append(OneStepLine(line));
-        body.Append("</div>");
-
-        return body.ToString();
-    }
-
-    // The way to the open trades, on Paper trading's Accounts.
-    public static string OpenLinks(OneMinuteView view)
-    {
-        var line = view.Line;
-
-        return Formatted($"See them on <a href=\"{App.SinglePageApp.PaperAccountsRoute}{(line.Universe is { } chosen ? "?universe=" + Uri.EscapeDataString(chosen) : string.Empty)}\">Paper trading's Accounts</a>");
-    }
-
-    // The open trades in a sentence beneath the tiles, with the way to them; those that ended tonight stand on the tile.
-    public static string OpenLine(OneMinuteView view)
-    {
-        var (open, _) = OpenWords(view);
-
-        return Formatted($"<p class=\"tn-open\" data-line=\"open\">{Escaped(open)} {OpenLinks(view)}</p>");
-    }
-
     // How many setups found a pick tonight, in a sentence: of those whose running settings had begun by the night where some began
     // later, and nothing where none had.
     public static string FindingWords(int finding, int setups, int newer = 0)
@@ -277,8 +218,29 @@ public sealed partial class MarkRenderer
         };
     }
 
-    // The setups that found nothing tonight, or the stocks met again, as the one-minute card's line beneath the picks said it.
-    public static string QuietWords(OneMinuteView view) => PicksWords(view).Said;
+    // The setups that found nothing tonight, or the stocks met again. From the operator's order of 2026-11-14 in their words: on a night
+    // with picks the setups that found nothing named; on one without, a stock its setup's rules met again while held named with where
+    // its card is, or that no stock met all the rules of any setup.
+    // see: A stock a setup's rules met again while a trade holds it is drawn as a full card of its own, bought again by nothing and counted in nothing
+    public static string QuietWords(OneMinuteView view)
+    {
+        if (FoundTonight(view).Found > 0)
+        {
+            var quiet = view.Tiles
+                .Where(tile => tile.Family != EquityBrief.Core.Families.HeavyweightRule.Name && tile.Family != EquityBrief.Core.Families.QualityRule.Name && !view.Found(tile) && !view.Newer.Contains(tile.Family))
+                .Select(tile => FamilyName(tile.Family))
+                .ToList();
+
+            return quiet.Count > 0 ? Listed(quiet) + " found nothing tonight."
+                : view.Newer.Count == 0 ? "Every setup found something new tonight." : string.Empty;
+        }
+
+        return view.HeldAgain.Count > 0
+            ? "No new picks. " + string.Join(" ", view.HeldAgain.Select(held => FormattableString.Invariant($"{held.Ticker} met the {FamilyName(held.Family)} rules again but {(view.NotFilled.Contains(held.Ticker) ? "its earlier order has not been filled" : "is already held")}; its card is below.")))
+            : view.Newer.Count > 0 ? string.Empty
+            : view.Line.Passed is 0 ? $"No {view.Line.Index} stock met all the rules of any setup tonight."
+            : "No setup found anything new.";
+    }
 
     // The words the page's fold holds, the read-only copy's leaving out a variant and a stock one step short, which it draws
     // none of.
@@ -312,154 +274,6 @@ public sealed partial class MarkRenderer
 
         return Formatted($"<div class=\"minute-line\" data-line=\"one-step\"><p class=\"minute-head\"><b>{Escaped(near)}</b></p>{(beneath.Length == 0 ? string.Empty : Formatted($"<p class=\"minute-said\">{beneath}</p>"))}</div>");
     }
-
-    // Tonight's new picks in a sentence, and beneath it the setups that found nothing or the stocks met again.
-    static (string Picks, string Said) PicksWords(OneMinuteView view)
-    {
-        var line = view.Line;
-
-        // Tonight's picks and the setups they came from.
-        var listing = view.Tiles.Where(tile => tile.Family != EquityBrief.Core.Families.HeavyweightRule.Name && view.Found(tile)).Select(tile => FamilyName(tile.Family)).ToList();
-        var setups = view.Tiles.Count(tile => tile.Family != EquityBrief.Core.Families.HeavyweightRule.Name) + (view.Fundamentals is null ? 0 : 1);
-
-        if (view.Fundamentals > 0)
-        {
-            listing.Add(FamilyName(EquityBrief.Core.Families.ImprovingRule.Name));
-        }
-
-        var from = listing.Count switch
-        {
-            0 => string.Empty,
-            1 => ", all from " + listing[0],
-            _ => ", from " + Listed(listing),
-        };
-        var opens = OpenDay(view.Night);
-        var newPicks = line.BuyPoints + (view.Fundamentals ?? 0) + view.AlsoOrdered.Count;
-        var reshuffled = (view.Groups ?? line.Groups)?.ToBuyFromReshuffles ?? 0;
-
-        // On the operator's answers of 2026-11-16, item 1a: the picks bought at the next session's open and those bought only on
-        // a dip counted apart, the session named from the calendar.
-        // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
-        var onDip = Math.Min(view.OnDip, newPicks);
-        var atOpen = newPicks - onDip;
-        var picks = (newPicks == 0
-            ? "No new picks to buy at " + opens + " open" + (view.Newer.Count == 0 ? string.Empty : " from the settings running now") + "."
-            : onDip == 0
-                ? Counted(newPicks, "new pick", "new picks") + " to buy at " + opens + " open" + from + "."
-                : atOpen == 0
-                    ? Counted(onDip, "new pick", "new picks") + ", each bought only if its price dips to the buy price" + from + "."
-                    : Counted(atOpen, "new pick", "new picks") + " to buy at " + opens + " open, " + Formatted($"{onDip} more bought only on a dip") + from + ".")
-            + (reshuffled == 0 ? string.Empty : Formatted($" The monthly books' reshuffle adds {reshuffled} more."));
-
-        // From the operator's order of 2026-11-14 the line beneath in their words: on a night with picks the setups that found
-        // nothing named; on one without, a stock its setup's rules met again while held named with where its card is, or that
-        // no stock met all the rules of any setup.
-        // see: A stock a setup's rules met again while a trade holds it is drawn as a full card of its own, bought again by nothing and counted in nothing
-        var quietSetups = view.Tiles
-            .Where(tile => tile.Family != EquityBrief.Core.Families.HeavyweightRule.Name && tile.Family != EquityBrief.Core.Families.QualityRule.Name && !view.Found(tile) && !view.Newer.Contains(tile.Family))
-            .Select(tile => FamilyName(tile.Family))
-            .ToList();
-        var said = newPicks > 0
-            ? quietSetups.Count == 0
-                ? view.Newer.Count == 0 ? "Every setup found something new tonight." : string.Empty
-                : Listed(quietSetups) + " found nothing tonight."
-            : view.HeldAgain.Count > 0
-                ? "No new picks. " + string.Join(" ", view.HeldAgain.Select(held => FormattableString.Invariant($"{held.Ticker} met the {FamilyName(held.Family)} rules again but {(view.NotFilled.Contains(held.Ticker) ? "its earlier order has not been filled" : "is already held")}; its card is below.")))
-                : view.Newer.Count > 0
-                    ? string.Empty
-                    : line.Passed is 0
-                        ? Formatted($"No {line.Index} stock met all the rules of any of the {setups} setups tonight.")
-                        : "No setup found anything new.";
-
-        return (picks, said);
-    }
-
-    // The trades from earlier nights still open in a sentence, and those that sell at the next open with why, its names marked.
-    static (string Open, string Why) OpenWords(OneMinuteView view)
-    {
-        var line = view.Line;
-        var opens = OpenDay(view.Night);
-
-        // The system's trades still open on the index, every setup's live or provisional rule under any version, how many of
-        // them the current rules bought since they started, and those that ended tonight, each named, selling at the next
-        // session's open, in the operator's words of 2026-11-14.
-        // see: Every count of trades names its group and one function works the four groups
-        var open = (view.Groups ?? line.Groups) is { } groups
-            ? groups.OpenLine(line.Index)
-            : line.OpenTrades == 0
-                ? "No trade from an earlier night is still open."
-                : Counted(line.OpenTrades, "trade from an earlier night is still open.", "trades from earlier nights are still open.");
-        var why = view.Selling is { Count: > 0 } selling ? SellingWords(selling, opens) : view.Newer.Count == 0 ? "None ended tonight." : "None of them ended tonight.";
-
-        return view.Newer.Count == 0 ? (open, why) : (open + " Older settings' trades are not counted.", "Bought by the settings running now. " + why);
-    }
-
-    // From the operator's order of 2026-11-26 Tonight's five tiles at a glance, each a sentence and one press: the market check
-    // with its gauge, tonight's new ideas, the orders waiting to buy, the open trades, each opening its group of the plans, and
-    // the last five trading days, opening Paper trading's tab.
-    // see: Tonight lists every plan the rules hold on the night in one place, each at its own address in one design
-    public string Glance(OneMinuteView view, int newIdeas, IReadOnlyList<PlanEntryView> plans, string recentHref)
-    {
-        var line = view.Line;
-        var groups = view.Groups ?? line.Groups;
-        var body = new StringBuilder(Formatted($"<section class=\"tn-glance\" aria-label=\"Tonight at a glance\" data-card=\"one-minute\" data-picks=\"{line.BuyPoints}\" data-open-trades=\"{line.OpenTrades}\" data-ended=\"{view.Selling?.Count.ToString(Invariant) ?? "none"}\" data-one-step=\"{(line.CloseRead ? line.Close.ToString(Invariant) : "none")}\">"));
-        var share = line.Breadth is { } breadth && line.Floor is { } floor
-            ? Formatted($"{Percent(breadth)} of stocks above their 200-day average; {EquityBrief.Core.Paper.MarketCheckWords.Short(Percent(floor))}.")
-            : "Each setup that checks the market reads its own level; their states are under the markets.";
-
-        body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-scroll=\"mk\" data-glance=\"market\" data-open=\"{Flag(line.Open)}\"><span class=\"g-k\">The market check</span><span class=\"g-v {(line.Open ? "ok" : "no")}\">{(line.Open ? "Healthy: the rules buy" : "Weak: no new pick of the rules it closed")}</span>{GlanceGauge(line)}<span class=\"g-s\">{Escaped(share)}</span></button>");
-
-        // Beside each count of orders to buy, how many of them the news of the next morning holds back.
-        // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
-        string HeldBackOf(string group, int of) =>
-            EquityBrief.Core.OrderNews.HeldWords.OfThem(plans.Where(plan => plan.Group == group).Select(plan => plan.News), of) is { } held ? " " + held : string.Empty;
-
-        var (picks, _) = PicksWords(view);
-
-        body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-ld-list=\"{PlanEntryView.New}\" data-glance=\"new\"><span class=\"g-k\">New ideas</span><span class=\"g-v\">{newIdeas}</span><span class=\"g-s\">{Escaped(picks + HeldBackOf(PlanEntryView.New, newIdeas))}</span></button>");
-
-        // A book's order on its second morning may already stand at the most it pays or under it, with nothing left to fall.
-        var waiting = plans.Where(plan => plan.Group == PlanEntryView.Waiting).ToArray();
-        decimal[] gaps = [.. waiting.Select(plan => plan.Gap).OfType<decimal>()];
-        var there = gaps.Count(gap => gap <= 0m);
-        var waits = waiting.Length == 0
-            ? view.Newer.Count == 0 ? "No order from an earlier night waits for its price." : "No order of the settings running now waits for its price."
-            : "Orders from earlier nights."
-                + (there > 0 ? Formatted($" {there} of them {(there == 1 ? "stands" : "stand")} at or below {(there == 1 ? "its" : "their")} buy price now.")
-                    : gaps.Length > 0 ? Formatted($" The nearest needs to fall {gaps.Min() * 100:0.0}% from its last close to reach its buy price.") : string.Empty)
-                + HeldBackOf(PlanEntryView.Waiting, waiting.Length);
-
-        body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-ld-list=\"{PlanEntryView.Waiting}\" data-glance=\"waiting\"><span class=\"g-k\">Waiting to buy</span><span class=\"g-v\">{waiting.Length}</span><span class=\"g-s\">{Escaped(waits)}</span></button>");
-
-        var (_, why) = OpenWords(view);
-        var again = plans.Count(plan => plan.Group == PlanEntryView.Held);
-
-        body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-ld-list=\"{PlanEntryView.Held}\" data-glance=\"open\"><span class=\"g-k\">Open trades</span><span class=\"g-v\">{groups?.System.Open ?? line.OpenTrades}</span><span class=\"g-s\">{why}{Escaped(again == 0 ? string.Empty : " " + Counted(again, "met the rules again.", "met the rules again."))}</span></button>");
-
-        var left = groups?.LeftOrders ?? [];
-        var counts = LeftOrderView.Kinds.ToDictionary(kind => kind, kind => left.Count(row => row.Kind == kind), StringComparer.Ordinal);
-
-        body.Append(Invariant, $"<a class=\"g-tile\" href=\"{Escaped(recentHref)}\" data-glance=\"recent\" data-bought=\"{counts[LeftOrderView.BoughtKind]}\" data-sold=\"{counts[LeftOrderView.SoldKind]}\" data-cancelled=\"{counts[LeftOrderView.CancelledKind]}\" data-not-placed=\"{counts[LeftOrderView.NotPlacedKind]}\"><span class=\"g-k\">Last {LeftOrderView.Sessions} trading days</span><span class=\"g-v\">{counts[LeftOrderView.BoughtKind]} {LeftOrderView.BoughtKind}, {counts[LeftOrderView.SoldKind]} {LeftOrderView.SoldKind}</span><span class=\"g-s\">{counts[LeftOrderView.CancelledKind]} {LeftOrderView.CancelledKind}, {counts[LeftOrderView.NotPlacedKind]} {LeftOrderView.NotPlacedKind}. Listed on Paper trading.</span></a>");
-
-        // On a night the market check closed, what still buys and what does not, as Home says it.
-        if (!line.Open)
-        {
-            body.Append(App.SinglePageApp.StillBuysLine(newIdeas, waiting.Length, [.. plans.Where(plan => plan.Group is PlanEntryView.New or PlanEntryView.Waiting).Select(plan => plan.News)]));
-        }
-
-        return body.Append("</section>").ToString();
-    }
-
-    // The market tile's gauge: the share above the 200-day average filled, the floor marked; none where either is unread.
-    static string GlanceGauge(MarketLineView line) =>
-        line.Breadth is { } share && line.Floor is { } floor
-            ? Formatted($"<span class=\"g-gauge\" data-share=\"{share.ToString("R", Invariant)}\" data-floor=\"{floor.ToString("R", Invariant)}\"><i class=\"{(line.Open ? "open" : "closed")}\" style=\"width:{(Math.Clamp(share, 0, 1) * 100).ToString("0.#", Invariant)}%\"></i><b style=\"left:{(Math.Clamp(floor, 0, 1) * 100).ToString("0.#", Invariant)}%\"></b></span>")
-            : string.Empty;
-
-    // The market check's sentence as the one-minute card states it, each index's setups' own checks among it, beneath the
-    // markets.
-    public string MarketCheckLine(MarketLineView line) =>
-        Formatted($"<div class=\"tn-check\" data-line=\"market\">{MarketLine(line)}{MarketBar(line)}</div>");
 
     // Why the trades the next open sells are sold, each group's stocks named off the account's own trades: "2 reached their target
     // and sell at Monday's open: TTWO and ROP." Two rules' trades of one stock are each named with their rule, and each name
@@ -498,21 +312,6 @@ public sealed partial class MarkRenderer
             1 => names[0],
             _ => string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1],
         };
-
-    // The market check's bar: the share of the index above its 200-day average drawn against the floor the setups need,
-    // the floor marked; none where the night read no share or no floor.
-    static string MarketBar(MarketLineView line)
-    {
-        if (line.Breadth is not { } share || line.Floor is not { } floor)
-        {
-            return string.Empty;
-        }
-
-        var filled = Math.Clamp(share, 0, 1) * 100;
-        var marked = Math.Clamp(floor, 0, 1) * 100;
-
-        return Formatted($"<div class=\"market-bar\"><svg viewBox=\"0 0 100 6\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"{Escaped(Percent(share))} above their 200-day average; the setups need {Escaped(Percent(floor))}\"><rect class=\"bar-track\" x=\"0\" y=\"1\" width=\"100\" height=\"4\" rx=\"2\"/><rect class=\"bar-fill{(line.Open ? " open" : " closed")}\" x=\"0\" y=\"1\" width=\"{filled.ToString("0.##", Invariant)}\" height=\"4\" rx=\"2\"/><rect class=\"bar-floor\" x=\"{marked.ToString("0.##", Invariant)}\" y=\"0\" width=\"0.6\" height=\"6\"/></svg><p class=\"bar-labels\"><span>0%</span><span>needs {Escaped(Percent(floor))}</span><span>100%</span></p></div>");
-    }
 
     // The six setups: a tile each, its name, whether it is live and since when or not yet tested, a line on what it looks
     // for, and tonight's line, opening the setup's card.

@@ -356,7 +356,7 @@ public sealed partial class SinglePageApp
               history.pushState(null, '', list === 'all' ? base : base + (base.includes('?') ? '&' : '?') + 'list=' + list);
               ldShow(list, first.getAttribute('data-ld-row'), false);
             }
-            if (filter.classList.contains('g-tile')) { box.scrollIntoView({ block: 'start' }); }
+            if (filter.closest('.g-tile')) { box.scrollIntoView({ block: 'start' }); }
             return;
           }
           const goTo = event.target.closest('[data-scroll]');

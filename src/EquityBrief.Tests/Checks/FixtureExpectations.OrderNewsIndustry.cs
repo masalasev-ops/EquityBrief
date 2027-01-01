@@ -171,7 +171,9 @@ public partial class FixtureExpectations
     static Dictionary<string, (string State, string Reasons, string Line)> IndustryAnswers(OrderNewsRun run) =>
         run.Orders.ToDictionary(read => read.Order.Ticker, read => (read.Morning.State, string.Join(',', read.Morning.Reasons), SaidOf(read)), StringComparer.Ordinal);
 
-    const string StrikeHolds = "Bad industry news: \"Missiles hit a Caribbean port\", example.invalid, 5 Jan. It stops buys today and is read again tomorrow";
+    const string StrikeTold = "Bad industry news: \"Missiles hit a Caribbean port\", example.invalid, 5 Jan";
+
+    const string StrikeHolds = StrikeTold + ". It stops buys today and is read again tomorrow";
 
     const string BroxtonHeld = "News read from 7 Dec. Held back by the news until 14 Jan. \"Broxton cuts it again\", example.invalid, 29 Dec. " + NoCloseBefore;
 
@@ -214,8 +216,7 @@ public partial class FixtureExpectations
         Assert.Equal(("held", "bad-industry-news", "News read from 7 Dec. " + StrikeHolds), said["DRIB"]);
         Assert.Equal(("held", "bad-news,bad-industry-news", BroxtonHeld + ". " + StrikeHolds), said["BROB"]);
         Assert.Equal("shown", said["PICA"].State);
-        Assert.Contains("It stops buys to 7 Jan. " + NoCloseBefore + ". " + StrikeHolds, said["PICA"].Line, StringComparison.Ordinal);
-        Assert.EndsWith(". It does not stop the AI stock picker", said["PICA"].Line, StringComparison.Ordinal);
+        Assert.EndsWith("It stops buys to 7 Jan. " + NoCloseBefore + ". " + StrikeTold + ". It does not stop the AI stock picker", said["PICA"].Line, StringComparison.Ordinal);
 
         // Every other order answers as it does with no industry read, one the store holds no industry for saying so.
         const string AloneDecides = ". Its industry's news could not be read, so its company's news alone decides";
@@ -445,6 +446,12 @@ public partial class FixtureExpectations
 
         Assert.Equal((broken ? "bad-industry-news" : "not-read,bad-industry-news", true), (string.Join(',', said.Morning.Reasons), said.Morning.Industry!.Holds));
         Assert.Contains(StrikeHolds + ". Its industry's news could not be read today, so it stays held", SaidOf(said), StringComparison.Ordinal);
+
+        // No news of an industry holds an order of the AI stock picker, so the same morning says of one only that it was not read.
+        var shown = ButTheMarket(OrderNewsWords.Text(OrderNewsWords.Line(said.Morning with { Stops = false })));
+
+        Assert.Contains(StrikeTold + ". Its industry's news could not be read today", shown, StringComparison.Ordinal);
+        Assert.DoesNotContain("stays held", shown, StringComparison.Ordinal);
         Assert.Equal(broken, Of(run, "PULC").Morning.Industry is { Holds: false, NotRead: not null });
         Assert.Empty(market.Asked);
         Assert.Equal(

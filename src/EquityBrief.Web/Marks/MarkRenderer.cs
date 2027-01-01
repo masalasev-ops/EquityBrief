@@ -423,7 +423,11 @@ public sealed record BreadthPoint(DateOnly Session, double Share, int Counted);
 // The market as the Run page pictures it: the night's stored reading, the floor of the market gate the
 // night ran under, and the breadth over the sessions before it that the store holds averages for.
 // see: The market on the Run page is named in one word by a stated rule that moves no gate
-public sealed record MarketPicture(DateOnly Session, MarketView? Night, double Floor, IReadOnlyList<BreadthPoint> Line);
+public sealed record MarketPicture(DateOnly Session, MarketView? Night, double Floor, IReadOnlyList<BreadthPoint> Line)
+{
+    // The strategies' own market checks that night, where the night stored them; none, and the floor alone names the market.
+    public IReadOnlyList<EquityBrief.Core.Paper.StrategyCheck>? Checks { get; init; }
+}
 
 // The states a night can be in, as the Run page and the notice on tonight's page name them.
 // see: A night's state is read off its own run log rows and its tries, and the pages that state it read that one state
@@ -892,15 +896,30 @@ public sealed record FilterGate(string Name, bool Passed, string Reason);
 
 // A name the operator watches as its page draws it: the night's row for it, its company, the day it was
 // added, what the swing filter said of it that night, and whether that was a place on the list.
-public sealed record WatchCell(ListingCell Row, string? Company, DateOnly Added, string Filter, bool Listed, NearestSetup? Nearest = null, UniverseCell? Cell = null);
+public sealed record WatchCell(ListingCell Row, string? Company, DateOnly Added, string Filter, bool Listed, NearestSetup? Nearest = null, UniverseCell? Cell = null)
+{
+    // What the price checks said of it in whole sentences, as the page draws it.
+    // see: The watch list says in whole sentences what each stock still misses and how near it is to a price where it turned before
+    public string Said { get; init; } = WatchWords.NoAnswer;
+}
 
 // A watched name's nearest setup across every family on the night: the family, how many of its gates the name missed,
 // none where it passed, and the first it missed in short words and in the gate's own words.
-public sealed record NearestSetup(string Family, int Missed, string? Gate, string? Words);
+public sealed record NearestSetup(string Family, int Missed, string? Gate, string? Words)
+{
+    // Every check it missed, and what leaves it out, each in the reader's words.
+    public IReadOnlyList<WatchMiss> Misses { get; init; } = [];
+}
+
+// One check a watched stock missed in the reader's words, and what the check found of it, none where it leaves the stock out by a word.
+public sealed record WatchMiss(string Words, string? Found = null);
 
 // Why a name the swing filter listed is on the list: the evening, each gate with why it passed, and the
-// reasons that fired on it, as context.
-public sealed record FilterWhy(DateOnly Evening, IReadOnlyList<FilterGate> Gates, IReadOnlyList<string> Reasons);
+// reasons that fired on it, as context; or that the gates passed it and the night's list left it out, and why in a sentence.
+public sealed record FilterWhy(DateOnly Evening, IReadOnlyList<FilterGate> Gates, IReadOnlyList<string> Reasons)
+{
+    public string? LeftOut { get; init; }
+}
 
 // The list from night to night: of the night's names, how many were on the list the evening before, and how
 // many at least once over the five and the twenty evenings before, each evening read by the rule that
@@ -3068,7 +3087,9 @@ public sealed partial class MarkRenderer : IComponent
         var region = new StringBuilder();
 
         region.Append(Invariant, $"<section class=\"why-it-is-here\" data-ticker=\"{Escaped(ticker)}\" data-rule=\"{ListRules.Filter}\" data-gates=\"{why.Gates.Count}\">");
-        region.Append(Invariant, $"<p class=\"list-rule\">{Escaped(ticker)} was {Escaped(ListRules.ByFilter)} on {why.Evening:yyyy-MM-dd}.</p>");
+        region.Append(why.LeftOut is null
+            ? FormattableString.Invariant($"<p class=\"list-rule\">{Escaped(ticker)} was {Escaped(ListRules.ByFilter)} on {why.Evening:yyyy-MM-dd}.</p>")
+            : FormattableString.Invariant($"<p class=\"list-rule\" data-left-out>{Escaped(ticker)} passed every gate on {why.Evening:yyyy-MM-dd} and was not listed.</p>"));
 
         foreach (var gate in why.Gates)
         {
@@ -3413,7 +3434,7 @@ public sealed partial class MarkRenderer : IComponent
         if (rows.Count == 0)
         {
             list.Append(byFilter && rule is { Reached.Count: 4 } none
-                ? Formatted($"<p class=\"degraded\" data-fired=\"0\" data-passed=\"0\">No name passed the swing filter tonight: {none.Reached[0]} passed the trend and strength gate, {none.Reached[1]} the setup, {none.Reached[2]} the trigger and {none.Reached[3]} the trade, and none of those past the exclusions.</p></section>")
+                ? Formatted($"<p class=\"degraded\" data-fired=\"0\" data-passed=\"0\">No name passed the swing filter tonight: {none.Reached[0]} passed the trend and strength gate, {none.Reached[1]} the dip check, {none.Reached[2]} the trigger and {none.Reached[3]} the trade, and none of those past the exclusions.</p></section>")
                 : "<p class=\"degraded\" data-fired=\"0\">no name fired a reason tonight</p></section>");
 
             return list.ToString();
@@ -3605,7 +3626,7 @@ public sealed partial class MarkRenderer : IComponent
             else if (byFilter)
             {
                 list.Append(row.Filter is { } gates
-                    ? Formatted($"<td class=\"gates\" data-rank=\"{gates.Rank}\" data-family=\"{Escaped(gates.Family ?? "none")}\" data-arrived=\"{Escaped(gates.Arrived)}\" data-input=\"{Escaped(gates.Input)}\" title=\"{Escaped(string.Join("; ", gates.Gates.Select(gate => gate.Name + ": " + StoredWords(gate.Reason))))}\">{Escaped(gates.Family ?? "no family")}, arrived {Escaped(gates.Arrived)}; {Escaped(PlanWords(gates.Input))}, reward to risk {Hundredths(gates.RewardToRisk)}, its stop {Hundredths(gates.StopMoves)} typical moves below the entry</td>")
+                    ? Formatted($"<td class=\"gates\" data-rank=\"{gates.Rank}\" data-family=\"{Escaped(gates.Family ?? "none")}\" data-arrived=\"{Escaped(gates.Arrived)}\" data-input=\"{Escaped(gates.Input)}\" title=\"{Escaped(string.Join("; ", gates.Gates.Select(gate => gate.Name + ": " + StoredWords(gate.Reason))))}\">{Escaped(gates.Family ?? "no price pattern")}, arrived {Escaped(gates.Arrived)}; {Escaped(PlanWords(gates.Input))}, reward to risk {Hundredths(gates.RewardToRisk)}, its stop {Hundredths(gates.StopMoves)} typical moves below the entry</td>")
                     : "<td class=\"gates\"><span class=\"degraded\">no gate result stored</span></td>");
             }
 
@@ -4693,7 +4714,9 @@ public sealed partial class MarkRenderer : IComponent
             ? FormattableString.Invariant($"Held on the trade {FamilyName(trade.Card.Family)} picked it for on {trade.Pick.Night:yyyy-MM-dd}, {PickStatus.Words(trade.Pick.Status, trade.Pick.Night).ToLowerInvariant()}{(trade.Pick.Buy is { } fill ? ", bought at " + Price(fill) : string.Empty)}{(trade.RewardToRisk is { } heldRatio ? FormattableString.Invariant($", its reward to risk at the fill {heldRatio:0.00}") : string.Empty)}. ")
             : string.Empty;
 
-        var why = holding + (passed is { } through
+        var why = holding + (passed is { LeftOut: { } leftOut } over
+            ? FormattableString.Invariant($"Not on the list on {over.Evening:yyyy-MM-dd}, though the swing filter passed it on all five gates. {leftOut}")
+            : passed is { } through
             ? FormattableString.Invariant($"On the list on {through.Evening:yyyy-MM-dd}: the swing filter passed it on all five gates{(gates?.Family is { Length: > 0 } family ? ", a " + family + " setup" : string.Empty)}.")
             : missed is { } near
                 ? FormattableString.Invariant($"Close to a buy point on {near.Evening:yyyy-MM-dd}: one gate short, the {near.Gate.Gate} gate, {near.Gate.Words}. It is not a pick.")
@@ -6408,7 +6431,9 @@ public sealed partial class MarkRenderer : IComponent
     //
     // A name with neither edge draws a rule and says so. An absence drawn as a
     // shape at one end is a shape a reader will read.
-    public string DistanceRow(UniverseCell row)
+    //
+    // A page that says the two distances in its own words beside the mark hands them over, and the mark's description says the same.
+    public string DistanceRow(UniverseCell row, string? said = null)
     {
         // The close fixed at the centre, the nearest support a block to its left and
         // below the line, the nearest resistance a block to its right and above it, one
@@ -6498,9 +6523,10 @@ public sealed partial class MarkRenderer : IComponent
         // subject.
         mark.Append(Invariant, $"<rect class=\"close\" x=\"{Number(Centre - 1)}\" y=\"{Middle - 12}\" width=\"2\" height=\"24\" fill=\"var(--ink, #1c1c1c)\" />");
 
-        mark.Append(row.ToSupport is null && row.ToResistance is null
+        mark.Append(said is not null ? Formatted($"<title>{Escaped(row.Ticker)}: {Escaped(said)}</title>")
+            : row.ToSupport is null && row.ToResistance is null
             ? Formatted($"<title>{Escaped(row.Ticker)}: no band on either side yet</title>")
-            : Formatted($"<title>{Escaped(row.Ticker)}: {Reads(row.ToSupport, "support")}, {Reads(row.ToResistance, "resistance")}</title>"));
+            :Formatted($"<title>{Escaped(row.Ticker)}: {Reads(row.ToSupport, "support")}, {Reads(row.ToResistance, "resistance")}</title>"));
 
         mark.Append("</svg>");
 
@@ -6577,7 +6603,7 @@ public sealed partial class MarkRenderer : IComponent
         .. oneGateShort
             ? new[] { ("Gate missed", GateMissedSays) }
             : byFilter
-            ? new[] { ("Gates", "How the swing filter passed the stock: the strategy it matched, the session its trigger arrived on, and the plan the trade gate read with its reward to risk and how far its stop sits below the entry in typical days' moves. Hold the pointer on the cell for each gate's reason.") }
+            ? new[] { ("Gates", "How the swing filter passed the stock: the price pattern it matched, the session its trigger arrived on, and the plan the trade gate read with its reward to risk and how far its stop sits below the entry in typical days' moves. Hold the pointer on the cell for each gate's reason.") }
             : Array.Empty<(string, string)>(),
     ];
 
@@ -8103,11 +8129,12 @@ public sealed partial class MarkRenderer : IComponent
     // the index's volume against its own, the rule in words, and the breadth line over the sessions up to
     // the night that the store holds averages for.
     // see: The market on the Run page is named in one word by a stated rule that moves no gate
+    // see: Home and Plans and the Run page name a night's market by one rule, and never as healthy while a strategy's own check is closed
     public string MarketRegion(MarketPicture picture)
     {
         var night = picture.Night;
         var breadth = night?.Breadth;
-        var label = MarketLabel.For(breadth, picture.Floor);
+        var label = picture.Checks is { Count: > 0 } checks ? MarketLabel.Of(breadth, checks.Count(check => check.CanBuy), checks.Count) : MarketLabel.For(breadth, picture.Floor);
         var region = new StringBuilder();
 
         region.Append(Invariant, $"<div class=\"market-picture\" data-session=\"{picture.Session:yyyy-MM-dd}\" data-breadth=\"{Whole(breadth)}\" data-floor=\"{picture.Floor.ToString("R", Invariant)}\" data-healthy-from=\"{MarketLabel.HealthyFrom.ToString("R", Invariant)}\" data-label=\"{label}\" data-line=\"{picture.Line.Count}\">");
@@ -8118,7 +8145,7 @@ public sealed partial class MarkRenderer : IComponent
         region.Append(Invariant, $"<p data-part=\"context\"><b>{(night?.BreadthContext is { } context ? Formatted($"{context * 100:0}%") : "none")}</b> above their {SwingReadings.ContextAverageSessions}-day average</p>");
         region.Append(Invariant, $"<p data-part=\"volume\"><b>{(night?.MedianVolumeRatio is { } ratio ? Formatted($"{ratio:0.00}&#215;") : "none")}</b> the index's usual volume, its median against the fifty-day average</p>");
         region.Append("</div></div>");
-        region.Append(Invariant, $"<p class=\"mp-rule\">Weak below {picture.Floor * 100:0}%, the market gate's floor, where the list lists nobody; healthy from {MarketLabel.HealthyFrom * 100:0}%; mixed between.</p>");
+        region.Append(Invariant, $"<p class=\"mp-rule\">Weak below {picture.Floor * 100:0}%, the market gate's floor, where the list lists nobody; healthy from {MarketLabel.HealthyFrom * 100:0}% where every strategy that checks the market can buy; mixed between.</p>");
         region.Append(BreadthLine(picture));
         region.Append("</div>");
 

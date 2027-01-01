@@ -30,11 +30,13 @@ public partial class ReadSurface
         Assert.Contains(PicksProof.Tally, await client.GetStringAsync(PicksProof.Route + "?format=text"), StringComparison.Ordinal);
     }
 
-    // Tonight's opening lines sit in one column no wider than the page, so the waiting orders' row of cards scrolls inside it
-    // and the page never scrolls sideways on a phone: read on 2026-11-25 at 660 pixels wide at 390.
+    // Plans' row of boxes wraps to two columns no wider than the page on a phone, the market check's and the AI stock picker's each
+    // across both, so the page never scrolls sideways.
     [Fact]
-    public void TonightsOpeningLinesStayWithinThePagesWidth()
+    public void PlansRowOfBoxesStaysWithinThePagesWidth()
     {
-        Assert.Contains(".one-minute{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}", Stylesheet.Css, StringComparison.Ordinal);
+        var phone = Stylesheet.Css[Stylesheet.Css.IndexOf("@media (max-width:800px){.tn-glance", StringComparison.Ordinal)..];
+
+        Assert.StartsWith("@media (max-width:800px){.tn-glance:not(.g-alone){grid-template-columns:repeat(2,minmax(0,1fr))", phone, StringComparison.Ordinal);
     }
 }

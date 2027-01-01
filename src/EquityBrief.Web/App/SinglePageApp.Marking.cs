@@ -111,15 +111,13 @@ public sealed partial class SinglePageApp
             number++;
             body = new StringBuilder();
 
-            var around = string.Join(" ", row.Evidence.Around.Select(one => one.Session == row.Session
-                ? Invariant($"<b>{one.Close:0.00} ({Volume(one.Volume)})</b>")
-                : Invariant($"{one.Close:0.00} ({Volume(one.Volume)})")));
+            var around = string.Join(" ", row.Evidence.Around.Select(one => DayAround(one.Close, one.Volume, one.Session == row.Session)));
             var median = row.Evidence.MedianVolume is { } held ? "median " + Volume((long)Math.Round(held)) : "no median";
             var filings = row.Evidence.Filings.Count == 0
                 ? "none"
                 : string.Join("; ", row.Evidence.Filings.Select(filing => Invariant($"{Escaped(filing.Form)}{(filing.Items is { } items ? " " + Escaped(items) : string.Empty)} {filing.Filed:yyyy-MM-dd}")));
 
-            body.Append(FormattableString.Invariant($"<tr data-mark=\"{Escaped(row.Key)}\"><td class=\"n\">{number}</td><td>{Escaped(row.Ticker)}</td><td class=\"n\">{row.Session:yyyy-MM-dd}</td><td class=\"muted\">{around}<br>{median}{(row.Says is { } says ? "<br>" + Escaped(says) : string.Empty)}</td><td>{filings}</td><td>"));
+            body.Append(FormattableString.Invariant($"<tr data-mark=\"{Escaped(row.Key)}\"><td class=\"n\">{number}</td><td>{Escaped(row.Ticker)}</td><td class=\"n\">{row.Session:yyyy-MM-dd}</td><td class=\"muted\">{around}<br>{median}{(row.Says is { } says ? "<br>" + Escaped(DataCheck.Said(says)) : string.Empty)}</td><td>{filings}</td><td>"));
 
             var partner = partners.GetValueOrDefault(row.Key);
 
@@ -251,9 +249,7 @@ public sealed partial class SinglePageApp
         {
             number++;
 
-            var around = string.Join(" ", row.Evidence.Around.Select(one => one.Session == row.Session
-                ? Invariant($"<b>{one.Close:0.00} ({Volume(one.Volume)})</b>")
-                : Invariant($"{one.Close:0.00} ({Volume(one.Volume)})")));
+            var around = string.Join(" ", row.Evidence.Around.Select(one => DayAround(one.Close, one.Volume, one.Session == row.Session)));
             var filings = row.Evidence.Filings.Count == 0
                 ? "none"
                 : string.Join("; ", row.Evidence.Filings.Select(filing => Invariant($"{Escaped(filing.Form)}{(filing.Items is { } items ? " " + Escaped(items) : string.Empty)} {filing.Filed:yyyy-MM-dd}")));
@@ -277,6 +273,14 @@ public sealed partial class SinglePageApp
         }
 
         body.Append("</tbody></table></div>");
+    }
+
+    // A day's close and its volume beneath a jump or an end, the day itself in bold.
+    static string DayAround(double close, long volume, bool itself)
+    {
+        var said = Invariant($"${DataCheck.Money(EquityBrief.Core.Prices.Statistic.ToPrice(close))} ({Volume(volume)})");
+
+        return itself ? $"<b>{said}</b>" : said;
     }
 
     static string Volume(long shares) =>

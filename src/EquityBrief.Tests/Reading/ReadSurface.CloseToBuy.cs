@@ -46,7 +46,7 @@ public partial class ReadSurface
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{TheSwitch}"));
         var card = CloseCard(page);
-        var line = Assert.Single(Blocks(page, "<p class=\"market-line\".*?</p>"));
+        var line = MarketLineOf(page);
         var families = SetupFamilies.InPageOrder.Select(family => (family: family.Name, FamilyCloseRows(page, family.Name))).ToArray();
 
         Assert.Contains("data-count=\"2\"", card, StringComparison.Ordinal);
@@ -89,7 +89,7 @@ public partial class ReadSurface
 
             Assert.Contains("data-count=\"none\"", CloseCard(index), StringComparison.Ordinal);
             Assert.Contains("Which stocks are one step from qualifying is not read on this index tonight: its night stores only the first step each stock missed.", CloseCard(index), StringComparison.Ordinal);
-            Assert.Contains("data-close=\"none\"", Assert.Single(Blocks(index, "<p class=\"market-line\".*?</p>")), StringComparison.Ordinal);
+            Assert.Contains("data-close=\"none\"", MarketLineOf(index), StringComparison.Ordinal);
             Assert.Equal(0, SetupFamilies.InPageOrder.Sum(family => FamilyCloseRows(index, family.Name).Count));
         }
     }
@@ -118,7 +118,7 @@ public partial class ReadSurface
         Assert.Contains("data-count=\"4\"", card, StringComparison.Ordinal);
         Assert.Equal(["IA", "IB", "IC", "ID"], Regex.Matches(card, "<tr data-ticker=\"([^\"]+)\" data-family=\"breakout\" data-gate=\"market\"").Select(match => match.Groups[1].Value));
         Assert.Equal(4, Regex.Matches(card, "<td class=\"close-had\">the index's own share above the 200-day average 41.2% below its floor of 45%</td>").Count);
-        Assert.Contains("data-close=\"4\"", Assert.Single(Blocks(tonight, "<p class=\"market-line\".*?</p>")), StringComparison.Ordinal);
+        Assert.Contains("data-close=\"4\"", MarketLineOf(tonight), StringComparison.Ordinal);
         Assert.DoesNotContain("<form", card, StringComparison.Ordinal);
         Assert.DoesNotContain("close-universe", card, StringComparison.Ordinal);
         Assert.Equal(["IA", "IB", "IC", "ID"], FamilyCloseRows(tonight, BreakoutRule.Name).Rows);
@@ -166,7 +166,7 @@ public partial class ReadSurface
         // Its trading days to its report on the card and on the watch list, counted alike; K3 holds no dated report.
         Assert.Contains("<td class=\"r num\" data-sessions=\"3\">in 3 trading days</td>", row, StringComparison.Ordinal);
         Assert.Contains("<td class=\"r\"><span class=\"degraded\">no date on file</span></td>", Assert.Single(Blocks(CloseCard(watching), "<tr data-ticker=\"K3\".*?</tr>")), StringComparison.Ordinal);
-        Assert.Contains("data-sessions=\"3\">3 session(s)</td>", Assert.Single(Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/watch")), "<tr data-ticker=\"N1\".*?</tr>")), StringComparison.Ordinal);
+        Assert.Contains("data-sessions=\"3\">3 trading days</td>", Assert.Single(Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/watch")), "<tr data-ticker=\"N1\".*?</tr>")), StringComparison.Ordinal);
 
         // Again for a name held: refused, nothing written twice.
         Assert.Equal(HttpStatusCode.Conflict, await Press("N1"));

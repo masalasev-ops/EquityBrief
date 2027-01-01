@@ -220,7 +220,7 @@ public partial class ReadSurface
         {
             var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{TheSwitch}"));
 
-            Assert.Contains("data-open=\"false\"", Assert.Single(Blocks(page, "<p class=\"market-line\".*?</p>")), StringComparison.Ordinal);
+            Assert.Contains("data-open=\"false\"", MarketLineOf(page), StringComparison.Ordinal);
             Assert.Contains("data-holdings=\"3\"", HeavyweightCardOf(page), StringComparison.Ordinal);
         }
 

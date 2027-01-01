@@ -14,8 +14,6 @@ public sealed partial class SinglePageApp
     static string TonightCards(
         MarkRenderer marks,
         DateOnly night,
-        string runHref,
-        int? watching,
         MarketLineView line,
         IReadOnlyList<FamilyCardView> families,
         HeavyweightCardView? heavyweights,
@@ -55,10 +53,6 @@ public sealed partial class SinglePageApp
 
         var readsNoStep = families.Count > 0 && families.All(card => newer.ContainsKey(card.Family));
 
-        // The page's links: what ran tonight, and on the S&P 500 the watch list with how many it holds.
-        region.Append(Invariant($"<p class=\"tonight-links\"><a class=\"market-run\" href=\"{Escaped(runHref)}\">What ran tonight</a>"));
-        region.Append(watching is { } held ? Invariant($" · <a class=\"market-watch\" data-watching=\"{held}\" href=\"{WatchRoute}\">Your watch list ({held})</a>") : string.Empty);
-        region.Append("</p>");
         region.Append(MarkRenderer.NewSettingsLine(index, night));
 
         var (tiles, points) = TopOf(families, heavyweights, line.Open, night, line.Checks, line.DipOpen);
@@ -114,8 +108,7 @@ public sealed partial class SinglePageApp
 
         region.Append("<div class=\"tn\" data-redesigned=\"2026-11-26\">");
         region.Append(marks.Glance(view, newIdeas, entries, (new PaperLink(universe) { Tab = MarkRenderer.RecentTab }).Href));
-        region.Append(MarkRenderer.OpenLine(view));
-        region.Append(MarketsBox(extras?.Strip, marks.MarketCheckLine(line)));
+        region.Append(extras?.Strip);
         region.Append(marks.EveryPlan(entries, night, universe, extras?.Plan, open, plans, addressed, extras?.Accounts, extras?.Asked, MarkRenderer.WaitingCashLines(extras?.WaitingCash ?? [], Universes.Of(universe).Code, past: extras?.Asked?.Past is not null)));
 
         // The setups: each tile's badge from its card's standing, and its line from tonight's picks, its holdings or the
@@ -199,24 +192,34 @@ public sealed partial class SinglePageApp
         return region.ToString();
     }
 
-    // The markets box: the strip's own card carrying the market check's line, one card and not a card inside a box, on the
-    // operator's order of 2026-11-28; a page with no strip draws the line in a card of its own.
+    // The markets' card, which the market check's box presses to: the strip's own card named so.
     // see: Every top-level box starts its text the same distance in and draws the same top border, as the five tiles do
-    internal static string MarketsBox(string? strip, string check)
+    public static string MarketsBox(string strip)
     {
         const string Opens = "<section class=\"card\"";
-        const string Closes = "</div></section>";
-        const string Named = "<section class=\"card tn-markets\" id=\"mk\" aria-label=\"The markets\"";
 
-        return strip is { } card && card.StartsWith(Opens, StringComparison.Ordinal) && card.EndsWith(Closes, StringComparison.Ordinal)
-            ? Named + card[Opens.Length..^Closes.Length] + check + Closes
-            : Named + "><div class=\"card-b\">" + (strip ?? string.Empty) + check + Closes;
+        return "<section class=\"card tn-markets\" id=\"mk\" aria-label=\"The markets\"" + strip[Opens.Length..];
     }
+
+    // What stands at the right of Plans' date line: what ran that night, with when it finished once it has; the watch list with how many
+    // it holds; and the place the line saying when the page was drawn moves into.
+    // see: The top of Plans says each fact once, and its market box counts the strategies whose own check lets them buy
+    static string HeadLinks(string runHref, int? watching, DateTimeOffset? finished) =>
+        $"<span class=\"m-links\"><span><a class=\"market-run\" href=\"{Escaped(runHref)}\">What ran tonight</a>"
+            + (finished is { } at ? $"<span data-finished=\"{at.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture)}\">, finished at {DateWords.Clock(at)}</span>" : string.Empty)
+            + "</span>"
+            + (watching is { } held ? Invariant($"<a class=\"market-watch\" data-watching=\"{held}\" href=\"{WatchRoute}\">Your watch list ({held})</a>") : string.Empty)
+            + "<span data-drawn-here></span></span>";
 
     // What a page reading Tonight hands it beyond its cards: the market strip, drawn beneath the tiles; the card each waiting
     // order's night stored for it, by its setup, stock and night; the plan its address names; and the setup its link opens.
     public sealed record TonightExtras(string Strip, IReadOnlyDictionary<string, DecisionCardView> Placed, string? Plan = null, string? Setup = null)
     {
+        // How many stocks the watch list holds, and when the night the page draws finished, none where it has not.
+        public int? Watching { get; init; }
+
+        public DateTimeOffset? Finished { get; init; }
+
         // The filter and the entry the address names, and the earlier night whose page it is.
         // see: A plan opens on the filter that holds it with its row marked and its place said, and every filter and plan has an address of its own
         public PlansAsked? Asked { get; init; }
@@ -313,8 +316,9 @@ public sealed partial class SinglePageApp
                 Order = one.Order,
                 Since = one.Order.Listed,
                 Listed = one.Order.Listed,
-                MetAgain = again.Any(card => card.Ticker == one.Order.Ticker && card.HeldAgain is { Waiting: true }),
-                Again = again.FirstOrDefault(card => card.Ticker == one.Order.Ticker && card.HeldAgain is { Waiting: true }),
+                // A stock another strategy ordered for itself tonight is that strategy's own new plan, and its waiting order says nothing of it.
+                MetAgain = again.Any(card => card.Ticker == one.Order.Ticker && card.HeldAgain is { Waiting: true, Ordered: false }),
+                Again = again.FirstOrDefault(card => card.Ticker == one.Order.Ticker && card.HeldAgain is { Waiting: true, Ordered: false }),
                 Close = one.Order.LastClose,
             })
             .OrderBy(entry => entry.Gap ?? decimal.MaxValue)

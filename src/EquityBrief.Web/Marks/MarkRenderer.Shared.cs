@@ -297,7 +297,7 @@ public sealed partial class MarkRenderer
 
         static string BuysAt(SharedWaiting order) =>
             order.Price is not { } price ? "the next open"
-            : order.Floor is { } floor ? $"between {DollarsOf(floor)} and {DollarsOf(price)}"
+            : order.Floor is { } floor ? DollarsOf(floor) == DollarsOf(price) ? $"at {DollarsOf(price)}" : $"between {DollarsOf(floor)} and {DollarsOf(price)}"
             : $"{DollarsOf(price)} or less";
 
         static string WouldBuy(SharedWaiting order) =>

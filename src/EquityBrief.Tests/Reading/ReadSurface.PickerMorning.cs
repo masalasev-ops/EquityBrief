@@ -34,19 +34,23 @@ public partial class ReadSurface
         void Ran(string run, string ended, string standing) =>
             store.Execute($"INSERT INTO judge_run (run_id, session_date, fact_version, pin_id, seed, outcome, started_at, ended_at, screened, kept, asks, asks_failed, detail, index_code, standing) VALUES ('{run}', '{StatesDay}', '{JudgeFacts.Version}', NULL, 20261005, 'picked', '2026-10-06T08:35:00Z', '{ended}', 10, 2, 2, 0, '', 'GSPC', '{standing}');");
 
-        // Stored before 9:30 am: for that morning's open, on Plans, the picker's picks and its trades.
+        // Stored before 9:30 am: for that morning's open, in Plans' box, over the picker's picks and over its trades.
         Ran("judge-pick-20261006T083500Z-500", "2026-10-06T13:29:00Z", "running");
 
         var before = "<p class=\"picker-line\" data-picker-open=\"2026-10-06\">The AI stock picker's picks of Mon 5 Oct are for the open of Tue 6 Oct.</p>";
 
-        Assert.Contains(before, await Page("/screens/tonight"), StringComparison.Ordinal);
+        static string Box(string open, string day) =>
+            $"data-glance=\"picker\" data-picker-box=\"tonight\" data-picked=\"0\" data-picker-open=\"{open}\"><span class=\"g-k\">AI stock picker</span><span class=\"g-v small\">No picks</span><span class=\"g-s\">None for the open of {day}. See its page.</span></a>";
+
+        Assert.Contains(Box("2026-10-06", "Tue 6 Oct"), await Page("/screens/tonight"), StringComparison.Ordinal);
         Assert.Contains(before, await Page("/screens/judge"), StringComparison.Ordinal);
         Assert.Contains(before, await Page("/screens/judge-trades"), StringComparison.Ordinal);
 
         // Stored at 9:30 am: for the next market day's.
         Ran("judge-pick-20261006T083600Z-500", "2026-10-06T13:30:00Z", "running");
 
-        Assert.Contains("<p class=\"picker-line\" data-picker-open=\"2026-10-07\">The AI stock picker's picks of Mon 5 Oct are for the open of Wed 7 Oct.</p>", await Page("/screens/tonight"), StringComparison.Ordinal);
+        Assert.Contains("<p class=\"picker-line\" data-picker-open=\"2026-10-07\">The AI stock picker's picks of Mon 5 Oct are for the open of Wed 7 Oct.</p>", await Page("/screens/judge"), StringComparison.Ordinal);
+        Assert.Contains(Box("2026-10-07", "Wed 7 Oct"), await Page("/screens/tonight"), StringComparison.Ordinal);
 
         // A paper version that ended at 7:42 am, which the Run page states with when the picker starts and its picks' open, as
         // RUNBOOK does; no failure line while the picker has not failed.
@@ -58,19 +62,30 @@ public partial class ReadSurface
         Assert.Contains($"<p class=\"card-summary\" data-picker-times>{PickerMorning.Times}</p>", run, StringComparison.Ordinal);
         Assert.Contains(PickerMorning.Times, File.ReadAllText(Path.Combine(Repository.Root, "docs/RUNBOOK.md")), StringComparison.Ordinal);
         Assert.DoesNotContain("did not run this morning", run, StringComparison.Ordinal);
-        Assert.Contains("data-picker-line=\"tonight\"", await Page("/screens/tonight"), StringComparison.Ordinal);
+        Assert.Contains("data-picker-box=\"tonight\"", await Page("/screens/tonight"), StringComparison.Ordinal);
 
-        // A morning it failed: that the night has no picks in place of its count on Plans, and the failure in its row of the Run
-        // page's list.
+        // The morning after a holiday finds the night picked already and is refused: no failure on either page, the night's picks as
+        // they stood.
+        store.Execute($"INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES ('judge-pick-20261006T143000Z', 'judge-pick', '2026-10-06T13:40:00Z', '2026-10-06T13:41:00Z', 'refused', 0, 0, 0, '0', '{{\"night\":\"{StatesDay}\",\"why\":\"the night has its run already\"}}');");
+
+        var again = await Page("/screens/tonight");
+
+        Assert.Contains("data-picker-box=\"tonight\"", again, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-picker-box=\"not-run\"", again, StringComparison.Ordinal);
+        Assert.DoesNotContain("did not run this morning", await Page("/screens/run"), StringComparison.Ordinal);
+
+        // A morning it failed with nothing picked: that the night has no picks in place of its count on Plans, and the failure in its
+        // row of the Run page's list.
         // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
+        store.Execute("DELETE FROM judge_run WHERE standing = 'running';");
         store.Execute($"INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES ('judge-pick-20261006T150000Z', 'judge-pick', '2026-10-06T14:00:00Z', '2026-10-06T14:01:00Z', 'failed', 0, 0, 0, '0', '{{\"night\":\"{StatesDay}\",\"why\":\"the local model did not answer\"}}');");
 
         var line = "The AI stock picker did not run this morning: the local model did not answer.";
 
         var plans = await Page("/screens/tonight");
 
-        Assert.Contains("<p class=\"picker-line\" data-picker-line=\"not-run\">The AI stock picker has no picks for this night, since its run did not finish. <a href=\"#/run/?row=task-equitybrief-picker\">See why on Run</a> <a href=\"#/picker", plans, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-picker-line=\"tonight\"", plans, StringComparison.Ordinal);
+        Assert.Contains("data-picker-box=\"not-run\"><span class=\"g-k\">AI stock picker</span><span class=\"g-v small\">No picks</span><span class=\"g-s\">Its run did not finish. <a href=\"#/run/?row=task-equitybrief-picker\">See why on Run</a> · <a href=\"#/picker?universe=500\">See its last picks</a></span></div>", plans, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-picker-box=\"tonight\"", plans, StringComparison.Ordinal);
         Assert.DoesNotContain("the local model did not answer", plans, StringComparison.Ordinal);
         Assert.Contains($"<b>{line}</b>", Blocks(await Page("/screens/run"), "<details class=\"sb-row sb-warns\" id=\"status-task-equitybrief-picker\".*?</details>").Single(), StringComparison.Ordinal);
     }
@@ -101,14 +116,14 @@ public partial class ReadSurface
         var plans = await Page("/screens/tonight");
         var home = await Page("/screens/home");
 
-        Assert.Contains($"<p class=\"picker-line\" data-picker-line=\"waiting\">{EquityBrief.Web.App.SinglePageApp.PickerNotYet} <a href=\"#/picker", plans, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-picker-line=\"tonight\"", plans, StringComparison.Ordinal);
+        Assert.Contains("href=\"#/picker?universe=500\" data-glance=\"picker\" data-picker-box=\"waiting\"><span class=\"g-k\">AI stock picker</span><span class=\"g-v small\">Not yet</span><span class=\"g-s\">It starts once the store's copy ends. See its last picks.</span></a>", plans, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-picker-box=\"tonight\"", plans, StringComparison.Ordinal);
         Assert.Contains($"data-picked=\"not-yet\"><b>AI stock picker</b> {EquityBrief.Web.App.SinglePageApp.PickerNotYet}", home, StringComparison.Ordinal);
         Assert.DoesNotContain("tonight in its own paper account", home, StringComparison.Ordinal);
 
         Ran("judge-pick-20261006T083500Z-500", StatesDay);
 
-        Assert.Contains("data-picker-line=\"tonight\" data-picked=\"0\">The AI stock picker picked none tonight.", await Page("/screens/tonight"), StringComparison.Ordinal);
+        Assert.Contains("data-picker-box=\"tonight\" data-picked=\"0\"", await Page("/screens/tonight"), StringComparison.Ordinal);
         Assert.DoesNotContain("data-picked=\"not-yet\"", await Page("/screens/home"), StringComparison.Ordinal);
     }
 }

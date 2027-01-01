@@ -73,6 +73,17 @@ public sealed partial class MarkRenderer
         return svg.ToString();
     }
 
+    // Where the page's first lines state the provider's mean target and Yahoo's of another day stands here, which of the two is newer.
+    public static string NewerTarget(AnalystReading? provider, YahooAnalystView yahoo)
+    {
+        if (provider is not { Target: { } first, FetchedOn: var fetched } || yahoo.Answer.TargetMean is not { } second || AskedDay(yahoo.AskedAt) is var asked && asked == fetched)
+        {
+            return string.Empty;
+        }
+
+        return $"<p class=\"mark-note\" data-newer-target=\"{DayOf(fetched < asked ? asked : fetched)}\">Two mean targets stand on this page: {Figures.Dollars(first)} of {LongDay(fetched)}, at its top, and {Figures.Dollars(second)} of {LongDay(asked)}, here. {(fetched < asked ? "This one" : "The one at its top")} is the newer.</p>";
+    }
+
     // Yahoo's counts by month as the rating bars read the provider's: each month Yahoo labels, "0m" the month of the UTC
     // day it was asked and "-1m" the one before, oldest first, each as fetched on that day.
     public static AnalystReading YahooMonths(YahooAnalystView yahoo)

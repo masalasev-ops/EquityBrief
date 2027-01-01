@@ -48,7 +48,7 @@ public partial class FixtureExpectations
         Assert.Equal((ChanceForm.Target, 250, 250, 1.0), (made.Form, made.Count, made.Won, made.Share));
         Assert.Equal((0.5, 0.5, 0.5), (made.Mean, made.Low, made.High));
         Assert.Equal(
-            "Of the 250 past setups most like this one under this setup, 250 (100%) reached their target before their stop. On average they made $0.50 per $1 risked after costs, and nine times in ten that average falls between $0.50 and $0.50. This is those setups' record, not this stock's chance.",
+            "Of the 250 past setups most like this one under this setup since 2019, 250 (100%) reached their target before their stop. On average they made $0.50 per $1 risked after costs, and nine times in ten that average falls between $0.50 and $0.50. This is those setups' record, not this stock's chance.",
             Said(made));
 
         // The other side: among the 250, winning 0.8 of a risk and losing one in turn, and every setup outside them winning
@@ -61,7 +61,7 @@ public partial class FixtureExpectations
         Assert.Equal(-0.1 - (SimilarSetups.Z * 0.9 / Math.Sqrt(249)), lost.Low, 12);
         Assert.Equal(-0.1 + (SimilarSetups.Z * 0.9 / Math.Sqrt(249)), lost.High, 12);
         Assert.Equal(
-            "Of the 250 past setups most like this one under this setup, 125 (50%) reached their target before their stop. On average they lost $0.10 per $1 risked after costs, and nine times in ten that average falls between -$0.19 and -$0.01. This is those setups' record, not this stock's chance.",
+            "Of the 250 past setups most like this one under this setup since 2019, 125 (50%) reached their target before their stop. On average they lost $0.10 per $1 risked after costs, and nine times in ten that average falls between -$0.19 and -$0.01. This is those setups' record, not this stock's chance.",
             Said(lost));
 
         // Forty matched, the first so many holding a result and a win and the rest neither: thirty draw the chance, every
@@ -146,12 +146,12 @@ public partial class FixtureExpectations
         var target = Said(new SetupChance(ChanceForm.Target, 250, 112, 0.21, 0.1, 0.32));
 
         Assert.Equal(
-            "Of the 40 past setups most like this one under this setup, 22 (55%) ended above their buy. On average they made $0.25 per $1 risked after costs, and nine times in ten that average falls between $0.05 and $0.45. This is those setups' record, not this stock's chance.",
+            "Of the 40 past setups most like this one under this setup since 2019, 22 (55%) ended above their buy. On average they made $0.25 per $1 risked after costs, and nine times in ten that average falls between $0.05 and $0.45. This is those setups' record, not this stock's chance.",
             trailing);
         Assert.Equal(
-            "Of the 36 past setups most like this one under this setup, 21 (58%) ended above the easy alternative, the same money spread across every stock of the index. On average they returned +2.5 points of their buying price after costs, and nine times in ten that average falls between -0.7 points and +5.7 points. This is those setups' record, not this stock's chance.",
+            "Of the 36 past setups most like this one under this setup since 2019, 21 (58%) ended above the easy alternative, the same money spread across every stock of the index. On average they returned +2.5 points of their buying price after costs, and nine times in ten that average falls between -0.7 points and +5.7 points. This is those setups' record, not this stock's chance.",
             book);
-        Assert.StartsWith("Of the 250 past setups most like this one under this setup, 112 (45%) reached their target before their stop. On average they made $0.21 per $1 risked after costs", target, StringComparison.Ordinal);
+        Assert.StartsWith("Of the 250 past setups most like this one under this setup since 2019, 112 (45%) reached their target before their stop. On average they made $0.21 per $1 risked after costs", target, StringComparison.Ordinal);
 
         var named = ReaderWords.Plain(TheSetupFamilies.BreakoutExpected.Candidate);
 

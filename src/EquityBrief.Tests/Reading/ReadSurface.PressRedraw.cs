@@ -7,6 +7,7 @@ using EquityBrief.Core.Time;
 using EquityBrief.Tests.Checks;
 using EquityBrief.Tests.Harness;
 using EquityBrief.Web.App;
+using EquityBrief.Web.Marks;
 using EquityBrief.Worker.Cards;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -284,6 +285,12 @@ public partial class ReadSurface
 
         var again = await surface.PressAsync(page, $"{SinglePageApp.TakenPostRoute}MID/{IndexNight}/breakout/M1", ("price", "51.25"), ("date", "2026-10-05"));
         var held = Regex.Match(again.After, "data-taken-at=\"([^\"]+)\"").Groups[1].Value;
+        var counted = await surface.PressAsync(page, $"{SinglePageApp.SharesPostRoute}M1/{held}", ("shares", "12.5"));
+
+        Assert.Contains(MarkRenderer.SharesNotRecorded, counted.Before, StringComparison.Ordinal);
+        Assert.Contains("You bought 12.5 shares at 51.25 for", counted.After, StringComparison.Ordinal);
+        Assert.DoesNotContain(MarkRenderer.SharesNotRecorded, counted.After, StringComparison.Ordinal);
+
         var sold = await surface.PressAsync(page, $"{SinglePageApp.ExitPostRoute}M1/{held}", ("price", "55"), ("date", "2026-10-06"));
 
         Assert.DoesNotContain("you sold at 55.00 on 2026-10-06", sold.Before, StringComparison.Ordinal);

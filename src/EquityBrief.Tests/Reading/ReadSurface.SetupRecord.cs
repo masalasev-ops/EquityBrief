@@ -400,4 +400,42 @@ public partial class ReadSurface
         pages.Remove(SiteSweep.RulePageOf(BreakoutRule.Name, Universes.Large));
         Assert.Empty(Found(breakout.Replace("data-units=\"2200\"", "data-units=\"1928\"", StringComparison.Ordinal)));
     }
+
+    // The most pages the check of every page draws is the number its decision states.
+    [Fact]
+    public void ThePageCheckDrawsUpToTheNumberOfPagesItsDecisionStates() =>
+        Assert.Contains(
+            FormattableString.Invariant($"**The check of every page draws up to {SiteSweep.Bound:N0} pages and names as one finding what lies past them**"),
+            File.ReadAllText(Path.Combine(Repository.Root, "docs", "DECISIONS.md")),
+            StringComparison.Ordinal);
+
+    // No card says it has no record yet beside its record: a line saying so planted in the breakout's row of Plans' table of strategies,
+    // whose record stands there, is found on that page; the drift's own, which draws no record, is none, and neither is one planted
+    // beside a record short of the trades it needs.
+    [Fact]
+    public async Task ThePageCheckFindsACardSayingItHasNoRecordYetBesideItsRecord()
+    {
+        const string None = "<p class=\"degraded\">No record yet: the strategy's record is drawn once a monthly run has tested it.</p>";
+        const string Made = "<span class=\"tile-record\" data-record=\"made\">";
+
+        using var store = UniversesStore();
+
+        SeedLongRecords(store);
+
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+        var page = await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400");
+
+        Assert.Single(Regex.Matches(page, Regex.Escape(Made)));
+        Assert.True(SiteSweep.SaysNoRecord(page));
+        Assert.Empty(SiteSweep.NoRecordBesideOne(page));
+        Assert.Equal(["Breakout is said to have no record yet beside its record"], SiteSweep.NoRecordBesideOne(page.Replace(Made, None + Made, StringComparison.Ordinal)));
+        Assert.Empty(SiteSweep.NoRecordBesideOne(page.Replace(Made, None + "<span class=\"tile-record\" data-record=\"short\">", StringComparison.Ordinal)));
+
+        var clean = await SweepAsync(store);
+        var planted = await SweepAsync(store, (route, status, body) => Task.FromResult((status, body.Replace(Made, None + Made, StringComparison.Ordinal))));
+
+        Assert.DoesNotContain(clean.Findings, finding => finding.Words.Contains("no record yet beside its record", StringComparison.Ordinal));
+        Assert.Contains(planted.Findings, finding => finding.Page == "Plans (#/plans?universe=400)" && finding.Words == "Breakout is said to have no record yet beside its record");
+    }
 }

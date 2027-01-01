@@ -11,6 +11,9 @@ public sealed partial class SinglePageApp
 {
     public const string TradeKey = "trade";
 
+    // The revision an address names beside its trade, since two revisions of one rule can each buy a stock picked on one night.
+    public const string RevisionKey = "revision";
+
     public const string RowOnAccounts = "Its row in Accounts";
 
     public const string RowOnClosed = "Its row in Closed trades";
@@ -64,6 +67,15 @@ public sealed partial class SinglePageApp
     // Whether a row is the trade an address names.
     public static bool IsTrade(OrderStatus? state, string? asked) =>
         asked is { Length: > 0 } key && state is not null && string.Equals(StateKey(state.Who, state.Ticker, state.Listed), key, StringComparison.Ordinal);
+
+    // The one of an index's states an address names: the trade of the revision it names, and the first at its key where it names none
+    // or one its states no longer carry, as an address kept from before it named any does.
+    public static OrderStatus? TradeAt(IEnumerable<OrderStatus> states, string? asked, string? revision)
+    {
+        var at = states.Where(state => IsTrade(state, asked)).ToArray();
+
+        return at.FirstOrDefault(state => revision is { Length: > 0 } && string.Equals(state.Revision, revision, StringComparison.Ordinal)) ?? at.FirstOrDefault();
+    }
 
     // The page of a list of so many rows a page that holds the trade an address names; none where the list holds no such row.
     public static int? PageHolding<T>(IReadOnlyList<T> rows, Func<T, OrderStatus?> stateOf, string? asked, int aPage)
