@@ -1,5 +1,7 @@
 using System.Net;
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 
 using EquityBrief.Api.Reading;
@@ -54,7 +56,14 @@ public partial class FixtureExpectations
     static Task<IReadOnlyDictionary<int, string>> ReachedPages(TemporaryStore store, DateTimeOffset at, bool asSent = false) => PagesAt(store, "reached", at, asSent);
 
     // Each order a group of the page draws, in every account's section, with the words beneath it.
-    static string[] LinesIn(string page, string group) => [.. RowsIn(page, group).Select(row => row.Ticker + ": " + TextOf(row.News)).Order(StringComparer.Ordinal)];
+    static string[] LinesIn(string page, string group) => [.. RowsIn(page, group).Select(row => row.Ticker + ": " + NewsWordsOf(row.News)).Order(StringComparer.Ordinal)];
+
+    // What a line says, its buttons left out, each of which marks a story of the line's own stock or takes that back.
+    static string NewsWordsOf(string markup) => TextOf(Regex.Replace(markup, " <button type=\"button\" class=\"ws[^>]* data-press=\"/news/wrong/[A-Z]+\"[^>]*>(?:Wrong story|Take it back)</button>", string.Empty));
+
+    // The button beside a news story of a stock's line, by the address the story stands at.
+    internal static string ButtonFor(string ticker, string link) =>
+        $" <button type=\"button\" class=\"ws\" data-press=\"/news/wrong/{ticker}\" data-story=\"{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(link)))[..16]}\" data-wrong=\"yes\" aria-label=\"Wrong story for {ticker}\">Wrong story</button>";
 
     static IReadOnlyList<(string Ticker, string Row, string News)> RowsIn(string page, string group) =>
     [
@@ -138,7 +147,7 @@ public partial class FixtureExpectations
         Assert.Contains("<td class=\"num\" data-filled=\"none\" data-from=\"quote\">Not bought today<small>Buy price $50.00 · day low $49.50 · from the delayed quote</small>", held.Row, StringComparison.Ordinal);
         Assert.Equal(
             "<tr class=\"rt-news\" data-news-of=\"PULA\"><td></td><td colspan=\"6\"><p class=\"order-news\" data-news=\"held\" data-news-day=\"2027-01-05\" data-as-worded>News read from 7 Dec. Held back by the news until 8 Jan. " +
-            "<a class=\"news-title\" href=\"https://example.invalid/PULA/2026-12-22-15\" rel=\"noopener\" target=\"_blank\" data-as-filed>&quot;Pulmont cuts its forecast&quot;</a>, example.invalid, 22 Dec. " + NoCloseBefore + ". " +
+            "<a class=\"news-title\" href=\"https://example.invalid/PULA/2026-12-22-15\" rel=\"noopener\" target=\"_blank\" data-as-filed>&quot;Pulmont cuts its forecast&quot;</a>, example.invalid, 22 Dec" + ButtonFor("PULA", "https://example.invalid/PULA/2026-12-22-15") + ". " + NoCloseBefore + ". " +
             WebUtility.HtmlEncode(MarketSaid("GSPC", OrderReadDay)) + "</p></td></tr>",
             held.News);
         Assert.Contains($"<section class=\"grp warnline\" data-group=\"held-back\"><div class=\"gh\"><i class=\"lamp amber\" style=\"--d:13px\" aria-hidden=\"true\"></i><div><b>{SinglePageApp.HeldBackTitle}</b><span>{SinglePageApp.HeldBackMeaning}</span></div><em>3 stocks</em></div>", WebUtility.HtmlDecode(pages[500]), StringComparison.Ordinal);

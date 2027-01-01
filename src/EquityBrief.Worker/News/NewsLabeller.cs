@@ -14,10 +14,10 @@ using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Worker.News;
 
-// What one run of the labeller came to: the names it reached, the labels written, the answers kept as
-// unreadable by cause, the stories the runtime did not answer, which the next run takes up, the articles not sent for
-// their admissibility, the ones labelled already, what the run cost and what the month has, nothing on the local
-// model, what stopped it, and how long it waited for the local model's lock.
+// What one run of the labeller came to: the names it reached, the labels written, the stories that are not their
+// company's news, the answers kept as unreadable by cause, the stories the runtime did not answer, which the next run
+// takes up, the articles not sent for their admissibility, the ones labelled already, what the run cost and what the
+// month has, nothing on the local model, what stopped it, and how long it waited for the local model's lock.
 public sealed record NewsLabelOutcome(
     int Names,
     int NamesReached,
@@ -29,7 +29,8 @@ public sealed record NewsLabelOutcome(
     decimal MonthCost,
     string Stop,
     int NotAnswered = 0,
-    TimeSpan Waited = default)
+    TimeSpan Waited = default,
+    int NotIts = 0)
 {
     public int UnreadableCount => Unreadable.Values.Sum();
 }
@@ -54,10 +55,12 @@ public sealed record LabelPin(
 
 // The news labeller. A process of its own the off-peak run starts, and run by hand: it reads tonight's list in the order
 // it is drawn, then each name a report is written for and then every other member of the three indices holding a story it
-// has not labelled, for each name its own stored, admitted articles of the thirty
-// days before the night, newest first and every one of them, not yet labelled by the local profile under the
-// instruction's version, and asks the local model for a label one article at a time under the labeller's own pin, the
-// answer held by the runtime's structured output to the instruction's keys and to a reason with no digit. No paid
+// has not labelled, for each name its stored, admitted articles of the thirty
+// days before the night, newest first and every one of them, not yet read by the local profile under the
+// question's version. A story whose words settle that it is another company's is kept as that with no model asked. Every
+// other is asked of the local model one at a time under the labeller's own pin: whose news it is and what it says of the
+// company, and of an analyst's story whether a rating or a price target was changed. A story found to be somebody else's is
+// kept as that with why, and only the company's own holds a label. No paid
 // model is asked and nothing is spent. Every call sits on this run and never on the night's.
 //
 // It labels nothing where no pin is written or the model, its file, the instruction or the window differs from the
@@ -73,9 +76,10 @@ public sealed record LabelPin(
 // story the runtime does not answer is left with no row for the next run, and a runtime gone stops the run there. A
 // label is never overwritten: the insert ignores a conflict, and after a switch the new profile writes rows of its own,
 // the paid profile's labels standing beside them.
+// see: Every news line is about the right company and says what its story says, whether or not it stops a buy
 // see: The news labeller is a process of its own the off-peak run starts, and labels on the local model under a pin of its own
 // see: The news labeller waits for the local model's lock and stops before the local run's next slot, its time limit counted from its start
-// see: A label's reason is one sentence holding no digit, and an answer code cannot read is asked once more and then kept as unreadable with its cause
+// see: What a story says of its company is kept beside its label without a figure, and an answer code cannot read is kept as unreadable with its cause
 // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
 public sealed class NewsLabeller : IComponent
 {
@@ -92,6 +96,7 @@ public sealed class NewsLabeller : IComponent
             new StoreTouch(Store.NewsLabel, Touch.Read | Touch.Insert | Touch.Delete),
             new StoreTouch(Store.ResearchRequest, Touch.Read),
             new StoreTouch(Store.LabelPin, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.NewsTestRun, Touch.Read),
             new StoreTouch(Store.RunLog, Touch.Read | Touch.Insert),
         ],
         Feeds: [Feed.LocalModel]);
@@ -102,6 +107,7 @@ public sealed class NewsLabeller : IComponent
     public const string Stage = NewsLabelling.Stage;
     public const string NightStage = NewsLabelling.NightStage;
     public const string Labelled = NewsLabelling.Labelled;
+    public const string NotIts = NewsLabelling.NotIts;
     public const string Unreadable = NewsLabelling.Unreadable;
     public const string Finished = NewsLabelling.Finished;
     public const string MonthLimitReached = NewsLabelling.MonthLimitReached;
@@ -120,6 +126,10 @@ public sealed class NewsLabeller : IComponent
     public const string PinUnchanged = "the pin holds this model, its file, the instruction and the window already";
     public const string PinRefused = "the probe was not answered by the profile's own model on a runtime that names itself";
     public const string ModelFileNotSet = "the local profile names no model file";
+
+    // What a pinning run comes to where the marked stories have not been read under this question by this model.
+    // see: A change of the news question or its model goes live only after the marked stories are read again
+    public const string TestNotRun = "the marked stories have not been read again under this question by this model, which news-test does";
 
     // The window read.
     public const int WindowDays = NewsLabelling.WindowDays;
@@ -175,8 +185,7 @@ public sealed class NewsLabeller : IComponent
         ORDER BY MIN(CASE m.index_code WHEN 'GSPC' THEN 0 WHEN 'MID' THEN 1 ELSE 2 END), m.ticker;
     ";
 
-    // A member's admitted articles of the window not yet labelled under the local profile and version, newest first,
-    // which the run reads the member's own stories from.
+    // A member's admitted articles of the window not yet read under the local profile and version, newest first.
     static readonly string ArticlesToLabel = @"
         SELECT a.article_id, a.title, a.text
         FROM news_article a
@@ -228,7 +237,7 @@ public sealed class NewsLabeller : IComponent
 
     // A story kept as unreadable for a read that has since been mended, which the next run asks of the model again. Of the stories
     // still read alone: an older one would never be asked again, so its answer stays as it was kept.
-    // see: A label's reason is one sentence holding no digit, and an answer code cannot read is asked once more and then kept as unreadable with its cause
+    // see: What a story says of its company is kept beside its label without a figure, and an answer code cannot read is kept as unreadable with its cause
     static readonly string ForgetNotOneSentence = @"
         DELETE FROM news_label
         WHERE outcome = 'unreadable' AND cause = $cause AND instruction_version = $version
@@ -328,15 +337,9 @@ public sealed class NewsLabeller : IComponent
                     counting.Refused += await CountAsync(connection, ArticlesRefused, ticker, from, to, cancellation);
                     counting.Already += await CountAsync(connection, ArticlesLabelled, ticker, from, to, cancellation);
 
-                    // The member's own stories alone, newest first and every one of them in the run: a story the feed
-                    // tagged with another company's listing of the same ticker is never sent.
-                    // see: A story is a member's where its title or its opening names the company by its name or its American listing, and no other story is drawn or counted
+                    // Every story the member is tagged with, newest first and all of them in the run.
                     // see: The news labeller labels the S&P 500's list, every name a report is written for and then every other member holding a story it has not labelled
-                    var own = (await ArticlesAsync(connection, ticker, from, to, cancellation))
-                        .Where(article => StoryMatch.IsAbout(article.Title, article.Text, ticker, company))
-                        .ToList();
-
-                    foreach (var (articleId, title, text) in own)
+                    foreach (var (articleId, title, text) in await ArticlesAsync(connection, ticker, from, to, cancellation))
                     {
                         if (!await ask(ticker, company, articleId, title, text))
                         {
@@ -350,8 +353,8 @@ public sealed class NewsLabeller : IComponent
             cancellation);
     }
 
-    // Every admitted story still read labelled on the local model once, the member's own alone, newest first, until
-    // the instant given, before which the batch stops for the next writer's slot.
+    // Every admitted story still read asked about once, newest first, until the instant given, before which the batch stops for
+    // the next writer's slot.
     // see: The news labeller is a process of its own the off-peak run starts, and labels on the local model under a pin of its own
     public async Task<NewsLabelOutcome> EveryStoryAsync(DateTimeOffset until, string runId, CancellationToken cancellation = default)
     {
@@ -375,8 +378,7 @@ public sealed class NewsLabeller : IComponent
             }
         }
 
-        var own = stories.Where(story => StoryMatch.IsAbout(story.Title, story.Text, story.Ticker, story.Company)).ToList();
-        var names = own.Select(story => story.Ticker).Distinct(StringComparer.Ordinal).Count();
+        var names = stories.Select(story => story.Ticker).Distinct(StringComparer.Ordinal).Count();
 
         return await LabelAsync(
             connection,
@@ -387,7 +389,7 @@ public sealed class NewsLabeller : IComponent
             {
                 var seen = new HashSet<string>(StringComparer.Ordinal);
 
-                foreach (var (ticker, articleId, title, text, company) in own)
+                foreach (var (ticker, articleId, title, text, company) in stories)
                 {
                     if (seen.Add(ticker))
                     {
@@ -431,9 +433,9 @@ public sealed class NewsLabeller : IComponent
         var unreadable = new Dictionary<string, int>(StringComparer.Ordinal);
         var counting = new Counting();
         var labelled = 0;
+        var notIts = 0;
         var notAnswered = 0;
-        var calls = 0;
-        string? model = null;
+        NewsStoryReader? reader = null;
         var stop = Finished;
         string? why = null;
         var waited = TimeSpan.Zero;
@@ -471,6 +473,11 @@ public sealed class NewsLabeller : IComponent
         if (stop == Finished)
         {
             var loaded = false;
+            var members = await MemberCompanies.NamesAsync(connection, DateOnly.FromDateTime(startedAt.UtcDateTime), cancellation);
+
+            NewsStoryReader stories = new(feed, settings.Model, pin!.Seed, pin.AnswerTokens);
+
+            reader = stories;
 
             try
             {
@@ -503,41 +510,7 @@ public sealed class NewsLabeller : IComponent
                         return false;
                     }
 
-                    var request = new ReadingRequest(settings.Model, NewsInstruction.System, NewsInstruction.Prompt(company, ticker, title, text), pin!.Seed, pin.AnswerTokens, NewsInstruction.Schema());
-                    NewsLabel? label = null;
-                    string? cause = null;
-                    var answered = false;
-
-                    // An answer cut off at its budget or empty is asked once more; one that arrived whole is read once.
-                    for (var ask = 0; ask <= ReadingSettings.AskedAgain && label is null; ask++)
-                    {
-                        ReadingReply reply;
-
-                        try
-                        {
-                            reply = await feed.AskAsync(request, cancellation);
-                        }
-                        catch (ReadingRefused)
-                        {
-                            calls++;
-                            continue;
-                        }
-
-                        calls++;
-                        answered = true;
-                        model ??= reply.Model;
-
-                        var cut = string.Equals(reply.FinishReason, ReleaseAnswers.BudgetReached, StringComparison.Ordinal);
-
-                        (label, cause) = cut ? (null, NewsInstruction.CutOff) : NewsInstruction.Read(reply.Content ?? string.Empty);
-
-                        if (label is null && !cut && !string.IsNullOrWhiteSpace(reply.Content))
-                        {
-                            break;
-                        }
-                    }
-
-                    if (!answered)
+                    if (await stories.ReadAsync(ticker, company, title, text, members, cancellation) is not { } read)
                     {
                         // The runtime did not answer this story: no row, so the next run takes it up.
                         notAnswered++;
@@ -545,14 +518,14 @@ public sealed class NewsLabeller : IComponent
                         return true;
                     }
 
-                    if (label is not null)
+                    var written = await WriteAsync(connection, ticker, articleId, runId, stories.Answered, read, cancellation);
+
+                    labelled += read.Outcome == Labelled ? written : 0;
+                    notIts += read.Outcome == NotIts ? written : 0;
+
+                    if (read.Outcome == Unreadable)
                     {
-                        labelled += await WriteAsync(connection, ticker, articleId, runId, model, Labelled, null, label, cancellation);
-                    }
-                    else
-                    {
-                        unreadable[cause!] = unreadable.GetValueOrDefault(cause!) + 1;
-                        await WriteAsync(connection, ticker, articleId, runId, model, Unreadable, cause, null, cancellation);
+                        unreadable[read.Cause!] = unreadable.GetValueOrDefault(read.Cause!) + 1;
                     }
 
                     return true;
@@ -567,9 +540,9 @@ public sealed class NewsLabeller : IComponent
             }
         }
 
-        var outcome = new NewsLabelOutcome(nameCount, counting.Reached, labelled, unreadable, counting.Refused, counting.Already, 0m, monthBefore, stop, notAnswered, waited);
+        var outcome = new NewsLabelOutcome(nameCount, counting.Reached, labelled, unreadable, counting.Refused, counting.Already, 0m, monthBefore, stop, notAnswered, waited, notIts);
 
-        await RecordAsync(connection, runId, session, startedAt, calls, model, pin, outcome, why, cancellation);
+        await RecordAsync(connection, runId, session, startedAt, reader?.Calls ?? 0, reader?.Answered, pin, outcome, why, cancellation);
 
         return outcome;
     }
@@ -631,6 +604,15 @@ public sealed class NewsLabeller : IComponent
         }
 
         var sha = await LocalModelFile.HashAsync(folder, relative, cancellation);
+
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+
+        if (!await NewsTested.UnderAsync(connection, NewsInstruction.Hash, sha, cancellation))
+        {
+            return $"label-news: {TestNotRun}, so no version is written.";
+        }
+
         ReadingReply probe;
         bool loaded;
 
@@ -652,9 +634,6 @@ public sealed class NewsLabeller : IComponent
         }
 
         var candidate = new LabelPin(0, settings.Model, relative, sha, facts.Size, facts.Modified, runtime, version, NewsInstruction.Version, ReadingSettings.Seed, NewsLabelling.AnswerTokens, settings.ContextTokens, started);
-
-        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
-        await connection.OpenAsync(cancellation);
 
         if (await NewestPinAsync(connection, cancellation) is { } newest
             && newest.Model == candidate.Model && newest.File == candidate.File && newest.Sha256 == candidate.Sha256
@@ -862,8 +841,10 @@ public sealed class NewsLabeller : IComponent
         return Convert.ToInt32(await command.ExecuteScalarAsync(cancellation), CultureInfo.InvariantCulture);
     }
 
-    async Task<int> WriteAsync(SqliteConnection connection, string ticker, string articleId, string runId, string? model, string outcome, string? cause, NewsLabel? label, CancellationToken cancellation)
+    async Task<int> WriteAsync(SqliteConnection connection, string ticker, string articleId, string runId, string? model, NewsRead read, CancellationToken cancellation)
     {
+        var (outcome, cause, label) = read;
+
         await using var command = connection.CreateCommand();
 
         command.CommandText = InsertLabel;
@@ -915,7 +896,7 @@ public sealed class NewsLabeller : IComponent
         command.Parameters.AddWithValue("$started_at", startedAt.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture));
         command.Parameters.AddWithValue("$ended_at", clock.UtcNow.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture));
         command.Parameters.AddWithValue("$outcome", "ok");
-        command.Parameters.AddWithValue("$rows_written", outcome.Labelled + outcome.UnreadableCount);
+        command.Parameters.AddWithValue("$rows_written", outcome.Labelled + outcome.NotIts + outcome.UnreadableCount);
         command.Parameters.AddWithValue("$model_calls", calls);
         command.Parameters.AddWithValue("$network_requests", 0);
         command.Parameters.AddWithValue("$spend", "0");
@@ -932,6 +913,7 @@ public sealed class NewsLabeller : IComponent
             names = outcome.Names,
             reached = outcome.NamesReached,
             labelled = outcome.Labelled,
+            notIts = outcome.NotIts,
             unreadable = outcome.Unreadable,
             notAnswered = outcome.NotAnswered,
             refusedByAdmissibility = outcome.RefusedByAdmissibility,

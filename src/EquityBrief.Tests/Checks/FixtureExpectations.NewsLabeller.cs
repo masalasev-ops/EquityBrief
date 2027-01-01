@@ -23,75 +23,118 @@ namespace EquityBrief.Tests.Checks;
 // stored.
 // see: The news labeller is a process of its own the off-peak run starts, and labels on the local model under a pin of its own
 // see: The news labeller waits for the local model's lock and stops before the local run's next slot, its time limit counted from its start
-// see: A label's reason is one sentence holding no digit, and an answer code cannot read is asked once more and then kept as unreadable with its cause
+// see: What a story says of its company is kept beside its label without a figure, and an answer code cannot read is kept as unreadable with its cause
 // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
 public partial class FixtureExpectations
 {
-    const string Good = "{\"kind\":\"results\",\"direction\":\"positive\",\"reason\":\"Quarterly sales came in ahead of what the company had guided.\"}";
+    const string Good = "{\"says\":\"quarterly sales came in ahead of what the company had guided\",\"about\":\"its news\",\"kind\":\"results\",\"direction\":\"positive\"}";
 
     const string LabellerModel = "google/gemma-4-26b-a4b-qat";
 
-    static string LabelAnswer(string kind, string direction, string reason) =>
-        JsonSerializer.Serialize(new { kind, direction, reason });
+    static string LabelAnswer(string kind, string direction, string says, string about = WhoseNews.Its) =>
+        JsonSerializer.Serialize(new { says, about, kind, direction });
+
+    static string AnalystAnswer(string what, string words = "the firm said so") => JsonSerializer.Serialize(new { words, what });
 
     [Fact]
-    public void TheInstructionReadsALabelAndNamesWhyAnAnswerCannotBeRead()
+    public void TheQuestionsAnswerIsReadAsWhoseNewsTheStoryIsAndItsLabelAndOneThatCannotBeReadNamesWhy()
     {
-        var (label, cause) = NewsInstruction.Read(Good);
+        var (answer, cause) = NewsInstruction.Read(Good);
 
         Assert.Null(cause);
-        Assert.Equal(("results", "positive", "Quarterly sales came in ahead of what the company had guided."), (label!.Kind, label.Direction, label.Reason));
+        Assert.Equal((WhoseNews.Its, "results", "positive", "quarterly sales came in ahead of what the company had guided"), (answer!.About, answer.Label.Kind, answer.Label.Direction, answer.Label.Reason));
 
-        // Words around the object are read past, and the kind and direction are read whatever their case.
-        Assert.Equal("deal", NewsInstruction.Read("Here is the label:\n" + LabelAnswer("Deal", "NEUTRAL", "The company agreed to buy a smaller rival.") + "\nDone.").Label!.Kind);
+        // Words around the object are read past, and each field is read whatever its case.
+        Assert.Equal("deal", NewsInstruction.Read("Here is the label:\n" + LabelAnswer("Deal", "NEUTRAL", "agreed to buy a smaller rival", "Its News") + "\nDone.").Answer!.Label.Kind);
 
-        // A line break written inside the reason, which no JSON reader takes, is read as a space and the reason as one
-        // line, while two sentences either side of one are still two.
-        var broken = NewsInstruction.Read("{\n  \"kind\": \"other\",\n  \"direction\": \"neutral\",\n  \"reason\": \"The article reports board appointments at another bank and holds no news \n  of the company.\"\n}");
+        // A line break written inside the words, which no JSON reader takes, is read as a space.
+        var broken = NewsInstruction.Read("{\n  \"says\": \"a customer of the bank whose \n  board changed\",\n  \"about\": \"only named\",\n  \"kind\": \"other\",\n  \"direction\": \"neutral\"\n}").Answer!;
 
-        Assert.Equal(("other", "neutral", "The article reports board appointments at another bank and holds no news of the company."), (broken.Label!.Kind, broken.Label.Direction, broken.Label.Reason));
-        Assert.Equal(NewsInstruction.NotOneSentence, NewsInstruction.Read("{\"kind\":\"results\",\"direction\":\"positive\",\"reason\":\"Sales rose.\nMargins widened.\"}").Cause);
+        Assert.Equal((WhoseNews.NamedOnly, "other", "neutral", "a customer of the bank whose board changed"), (broken.About, broken.Label.Kind, broken.Label.Direction, broken.Label.Reason));
 
-        // Each cause, by the first check it fails; a readable name is no key, so an answer giving one is outside the set.
+        // Words holding a figure, and none at all, are not kept, and the label stands without them.
+        Assert.All(
+            ["sales rose by 5 percent", "Q3 sales rose", "named only", "Named only.", ""],
+            says => Assert.Equal(new NewsLabel("results", "positive", null), NewsInstruction.Read(LabelAnswer("results", "positive", says)).Answer!.Label));
+
+        // Each cause, by the first check it fails; a readable name is no key, and an answer of the question before is whose it does
+        // not say.
         Assert.Equal(NewsInstruction.NotJson, NewsInstruction.Read("positive, because sales rose").Cause);
-        Assert.Equal(NewsInstruction.KindOutsideTheSet, NewsInstruction.Read(LabelAnswer("rumour", "positive", "A rival said so.")).Cause);
-        Assert.Equal(NewsInstruction.KindOutsideTheSet, NewsInstruction.Read(LabelAnswer("legal or regulatory", "negative", "A regulator opened an inquiry.")).Cause);
-        Assert.Equal(NewsInstruction.DirectionOutsideTheSet, NewsInstruction.Read(LabelAnswer("results", "mixed", "Sales rose and margins fell.")).Cause);
-        Assert.Equal(NewsInstruction.DigitInTheReason, NewsInstruction.Read(LabelAnswer("results", "positive", "Sales rose by 5 percent on the year.")).Cause);
-        Assert.Equal(NewsInstruction.NotOneSentence, NewsInstruction.Read(LabelAnswer("results", "positive", "Sales rose. Margins widened too.")).Cause);
-        Assert.Equal(NewsInstruction.NotOneSentence, NewsInstruction.Read(LabelAnswer("results", "positive", "")).Cause);
+        Assert.Equal(NewsInstruction.WhoseOutsideTheSet, NewsInstruction.Read(LabelAnswer("results", "positive", "sales rose", "perhaps")).Cause);
+        Assert.Equal(NewsInstruction.WhoseOutsideTheSet, NewsInstruction.Read("{\"kind\":\"results\",\"direction\":\"positive\",\"reason\":\"Sales rose.\"}").Cause);
+        Assert.Equal(NewsInstruction.KindOutsideTheSet, NewsInstruction.Read(LabelAnswer("rumour", "positive", "a rival said so")).Cause);
+        Assert.Equal(NewsInstruction.KindOutsideTheSet, NewsInstruction.Read(LabelAnswer("legal or regulatory", "negative", "a regulator opened an inquiry")).Cause);
+        Assert.Equal(NewsInstruction.DirectionOutsideTheSet, NewsInstruction.Read(LabelAnswer("results", "mixed", "sales rose and margins fell")).Cause);
+        Assert.Equal((8, 3, 1), (NewsInstruction.Causes.Length, NewsInstruction.Version, NewsInstruction.PaidVersion));
+        Assert.All(NewsInstruction.Causes, said => Assert.NotEqual(said, NewsInstruction.WhyNotLabelled(said)));
 
-        // From version 2 the nine kinds are one-word keys, the brief's words kept as their readable names, each version 1
-        // label's kind read as its key one to one; the instruction gives each key its line, and the schema holds the
-        // answer to the keys and the directions.
+        // The nine kinds with what the question says each covers, and the schema that holds the answer to them, its fields in the
+        // order they are asked: what the story says before whose it is.
         Assert.Equal(["results", "guidance", "product", "legal", "deal", "analyst", "management", "opinion", "other"], NewsInstruction.Kinds);
-        Assert.Equal(
-            ["results", "guidance", "product", "legal or regulatory", "deal", "analyst change", "management", "opinion or promotional", "other"],
-            NewsInstruction.Kinds.Select(NewsInstruction.NameOf));
-        Assert.Equal(NewsInstruction.Kinds, NewsInstruction.Kinds.Select(kind => NewsInstruction.KeyOf(NewsInstruction.NameOf(kind))));
-        Assert.Equal(("legal", "analyst", "opinion", "results"), (NewsInstruction.KeyOf("legal or regulatory"), NewsInstruction.KeyOf("analyst change"), NewsInstruction.KeyOf("opinion or promotional"), NewsInstruction.KeyOf("results")));
-        Assert.True(NewsInstruction.IsOpinion("opinion or promotional") && NewsInstruction.IsOpinion("opinion") && !NewsInstruction.IsOpinion("other") && !NewsInstruction.IsOpinion(null));
+        Assert.Equal(["positive", "negative", "neutral"], NewsInstruction.Directions);
         Assert.All(NewsInstruction.KindsWritten, kind => Assert.Contains(kind.Key + ": " + kind.Covers + ".", NewsInstruction.System, StringComparison.Ordinal));
-        Assert.Contains("opinion: commentary, promotion or a recommendation, not a report of something that happened.", NewsInstruction.System, StringComparison.Ordinal);
+        Assert.All(WhoseNews.Answers, said => Assert.Contains(said, NewsInstruction.System, StringComparison.Ordinal));
 
         var schema = NewsInstruction.Schema();
 
-        Assert.Equal(NewsInstruction.Kinds, schema["properties"]!["kind"]!["enum"]!.AsArray().Select(key => key!.GetValue<string>()));
-        Assert.Equal(NewsInstruction.Directions, schema["properties"]!["direction"]!["enum"]!.AsArray().Select(direction => direction!.GetValue<string>()));
+        string[] Allowed(string field) => [.. schema["properties"]![field]!["enum"]!.AsArray().Select(key => key!.GetValue<string>())];
 
-        // The reason's pattern refuses a digit and nothing else: a stop, a comma, a question and a line break inside an
-        // answer pass it, and code reads the one sentence.
-        var reasonPattern = schema["properties"]!["reason"]!["pattern"]!.GetValue<string>();
+        Assert.Equal(["says", "about", "kind", "direction"], schema["properties"]!.AsObject().Select(field => field.Key));
+        Assert.Equal(160, schema["properties"]!["says"]!["maxLength"]!.GetValue<int>());
+        Assert.Equal(WhoseNews.Answers, Allowed("about"));
+        Assert.Equal(NewsInstruction.Kinds, Allowed("kind"));
+        Assert.Equal(NewsInstruction.Directions, Allowed("direction"));
+    }
 
-        Assert.All(
-            ["Sales rose, and the company said why.", "Did sales rise? The company said so.", "Sales rose\nagain.", "Sales rose", ""],
-            reason => Assert.Matches(reasonPattern, reason));
-        Assert.All(["Sales rose 5 percent.", "Sales rose in 2026.", "Q3 sales rose."], reason => Assert.DoesNotMatch(reasonPattern, reason));
-        Assert.Equal(9, NewsInstruction.Kinds.Length);
-        Assert.Equal(["positive", "negative", "neutral"], NewsInstruction.Directions);
-        Assert.Equal(7, NewsInstruction.Causes.Length);
-        Assert.Equal((2, 1), (NewsInstruction.Version, NewsInstruction.PaidVersion));
-        Assert.Contains("no digit", NewsInstruction.System, StringComparison.Ordinal);
+    // What each stored kind is called on a page: every version's own words for it, and an analyst's change by which of the two it was
+    // and which way it went.
+    [Fact]
+    public void AStoredKindIsNamedInTheWordsThePagesDrawWhicheverVersionStoredIt()
+    {
+        Assert.Equal(
+            ["results", "its own forecast", "a product or a contract", "legal or regulatory", "a deal", "an analyst's change", "a change of management", "opinion or promotional", "other news"],
+            NewsInstruction.Kinds.Select(kind => NewsInstruction.NameOf(kind)));
+        Assert.Equal(
+            ["an analyst cut its rating", "an analyst raised its rating", "an analyst cut its price target", "an analyst raised its price target"],
+            new[] { (NewsInstruction.Rating, "negative"), (NewsInstruction.Rating, "positive"), (NewsInstruction.Target, "negative"), (NewsInstruction.Target, "positive") }.Select(one => NewsInstruction.NameOf(one.Item1, one.Item2)));
+        Assert.Equal(NewsInstruction.Kinds, NewsInstruction.KindsWritten.Select(kind => NewsInstruction.KeyOf(kind.Name)));
+        Assert.Equal("legal or regulatory", NewsInstruction.NameOf("legal or regulatory"));
+        Assert.True(NewsInstruction.IsOpinion("opinion or promotional") && NewsInstruction.IsOpinion("opinion") && !NewsInstruction.IsOpinion("other") && !NewsInstruction.IsOpinion(null));
+    }
+
+    // An analyst's story is stored as what the second question found he changed, up or down whatever the first said, and as an opinion
+    // where he changed neither or the answer cannot be read; every other kind is stored as it was answered.
+    [Fact]
+    public void AnAnalystsStoryIsStoredAsWhatHeChangedAndAsAnOpinionWhereHeChangedNothing()
+    {
+        var said = new NewsLabel(NewsInstruction.Analyst, "positive", "the firm kept its buy and cut its target");
+
+        Assert.Equal(said with { Kind = "rating", Direction = "negative" }, NewsInstruction.Stored(said, AnalystInstruction.RatingCut));
+        Assert.Equal(said with { Kind = "rating" }, NewsInstruction.Stored(said, AnalystInstruction.RatingRaised));
+        Assert.Equal(said with { Kind = "target", Direction = "negative" }, NewsInstruction.Stored(said, AnalystInstruction.TargetCut));
+        Assert.Equal(said with { Kind = "target" }, NewsInstruction.Stored(said, AnalystInstruction.TargetRaised));
+        Assert.Equal(said with { Kind = "opinion" }, NewsInstruction.Stored(said, AnalystInstruction.NoChange));
+        Assert.Equal(said with { Kind = "opinion" }, NewsInstruction.Stored(said, null));
+        Assert.Equal(said with { Kind = "results" }, NewsInstruction.Stored(said with { Kind = "results" }, AnalystInstruction.RatingCut));
+
+        Assert.All(AnalystInstruction.Answers, answer => Assert.Equal(answer, AnalystInstruction.Read(AnalystAnswer(answer))));
+        Assert.Equal(AnalystInstruction.TargetCut, AnalystInstruction.Read("It says:\n" + AnalystAnswer("Price Target Cut")));
+        Assert.All([AnalystAnswer("coverage started"), "none of these", "{\"words\":\"none\"}"], answer => Assert.Null(AnalystInstruction.Read(answer)));
+        Assert.Equal(AnalystInstruction.Answers, AnalystInstruction.Schema()["properties"]!["what"]!["enum"]!.AsArray().Select(answer => answer!.GetValue<string>()));
+        Assert.All(AnalystInstruction.Answers, answer => Assert.Contains(answer, AnalystInstruction.System, StringComparison.Ordinal));
+    }
+
+    // The first question is sent a story's opening and the second more of it, each under the company's name and ticker, with the line
+    // breaks kept and the spaces run together.
+    [Fact]
+    public void EachQuestionIsSentTheTitleAndAsMuchOfTheStoryAsItReads()
+    {
+        var text = "Line one.\r\n\r\nLine   two. " + new string('x', 6000);
+
+        Assert.StartsWith("Company: Acme Inc (AAA)\nTitle: Acme & Bolt agree\n\nOpening:\nLine one.\n\nLine two. xxx", NewsInstruction.Prompt("Acme Inc", "AAA", "Acme &amp; Bolt agree", text), StringComparison.Ordinal);
+        Assert.StartsWith("Company: Acme Inc (AAA)\nTitle: Acme & Bolt agree\n\nStory:\nLine one.\n\nLine two. xxx", AnalystInstruction.Prompt("Acme Inc", "AAA", "Acme &amp; Bolt agree", text), StringComparison.Ordinal);
+        Assert.Equal((1500, 5000), (NewsInstruction.Prompt("Acme Inc", "AAA", "t", text).Split("Opening:\n")[1].Length, AnalystInstruction.Prompt("Acme Inc", "AAA", "t", text).Split("Story:\n")[1].Length));
+        Assert.Equal("Company: Acme Inc (AAA)\nTitle: t\n\nOpening:\nshort", NewsInstruction.Prompt("Acme Inc", "AAA", "t", "short"));
     }
 
     // The family's constructed store with the filter run on its night, so tonight's list is ZZB, ZZC, ZZA in
@@ -252,9 +295,9 @@ public partial class FixtureExpectations
             TimeSpan.Zero,
             Answered(Good),
             Answered(string.Empty),
-            Answered(LabelAnswer("guidance", "negative", "The company lowered what it expects for the year.")),
-            Answered("{\"kind\":\"other\",\"direction\":\"neutral\",\"reason\":\"The company", ReleaseAnswers.BudgetReached),
-            Answered("{\"kind\":\"other\",\"direction\":\"neutral\",\"reason\":\"The company", ReleaseAnswers.BudgetReached),
+            Answered(LabelAnswer("guidance", "negative", "it lowered what it expects for the year")),
+            Answered("{\"says\":\"it named a new chief", ReleaseAnswers.BudgetReached),
+            Answered("{\"says\":\"it named a new chief", ReleaseAnswers.BudgetReached),
             Answered(Good));
 
         var outcome = await Labeller(store, model, settings).RunAsync(new DateOnly(2026, 9, 8), "label-news-one");
@@ -271,7 +314,7 @@ public partial class FixtureExpectations
 
         Assert.Equal(
             ["b1|labelled|results|positive|google/gemma-4-26b-a4b-qat", "b2|labelled|guidance|negative|google/gemma-4-26b-a4b-qat", "c1|unreadable|||google/gemma-4-26b-a4b-qat", "d1|labelled|results|positive|google/gemma-4-26b-a4b-qat"],
-            TextRows(store, "SELECT article_id || '|' || outcome || '|' || COALESCE(kind, '') || '|' || COALESCE(direction, '') || '|' || model FROM news_label WHERE profile = 'gemma-4' AND instruction_version = 2 ORDER BY ticker, article_id;"));
+            TextRows(store, "SELECT article_id || '|' || outcome || '|' || COALESCE(kind, '') || '|' || COALESCE(direction, '') || '|' || model FROM news_label WHERE profile = 'gemma-4' AND instruction_version = 3 ORDER BY ticker, article_id;"));
         Assert.Equal(NewsInstruction.CutOff, Text(store, "SELECT cause FROM news_label WHERE article_id = 'c1' AND profile = 'gemma-4';"));
         Assert.Equal("A paid label.", Text(store, "SELECT reason FROM news_label WHERE article_id = 'b1' AND profile = 'deepseek';"));
 
@@ -331,7 +374,7 @@ public partial class FixtureExpectations
     }
 
     // An answer that arrives whole and fails a check is kept as unreadable with its cause after the one ask, since the
-    // same story under the same seed answers the same way again: b1's reason holds a digit, and b2 and c1 are read.
+    // same story under the same seed answers the same way again: b1's kind is none of the nine, and b2 and c1 are read.
     [Fact]
     public async Task AnAnswerArrivingWholeThatCodeCannotReadIsKeptUnreadableWithoutASecondAsk()
     {
@@ -341,13 +384,117 @@ public partial class FixtureExpectations
 
         PinFor(store, settings);
 
-        var model = new LocalAnswers(null, TimeSpan.Zero, Answered(LabelAnswer("results", "positive", "Sales rose by 5 percent.")), Answered(Good), Answered(Good), Answered(Good));
+        var model = new LocalAnswers(null, TimeSpan.Zero, Answered(LabelAnswer("rumour", "positive", "a rival said so")), Answered(Good), Answered(Good), Answered(Good));
         var outcome = await Labeller(store, model, settings).RunAsync(new DateOnly(2026, 9, 8), "label-news-whole");
 
         Assert.Equal((4, 3, 1), (model.Requests, outcome.Labelled, outcome.UnreadableCount));
-        Assert.Equal(NewsInstruction.DigitInTheReason, Text(store, "SELECT cause FROM news_label WHERE article_id = 'b1' AND profile = 'gemma-4';"));
-        Assert.Equal(1, LabellerRow(store, "label-news-whole").GetProperty("unreadable").GetProperty(NewsInstruction.DigitInTheReason).GetInt32());
+        Assert.Equal(NewsInstruction.KindOutsideTheSet, Text(store, "SELECT cause FROM news_label WHERE article_id = 'b1' AND profile = 'gemma-4';"));
+        Assert.Equal(1, LabellerRow(store, "label-news-whole").GetProperty("unreadable").GetProperty(NewsInstruction.KindOutsideTheSet).GetInt32());
     }
+
+    // Four stories by hand: b1 gives the ticker under Australia's exchange, so its words settle it and no model is asked; b2 the model
+    // answers only named; and c1 and d1 are an analyst's by its answer, so each is asked what he changed, c1 a rating and d1 nothing.
+    // The first two are kept as not their company's news with why and hold no label, and none is asked again.
+    // see: Every news line is about the right company and says what its story says, whether or not it stops a buy
+    [Fact]
+    public async Task AStoryThatIsNotItsCompanysIsKeptWithWhyAndNoLabelAndAnAnalystsStoryIsAskedWhatHeChanged()
+    {
+        using var store = await NewsStore();
+
+        var settings = LabellerSettings(store);
+
+        PinFor(store, settings);
+        store.Execute("UPDATE news_article SET title = 'ZZB.AX hits a high' WHERE article_id = 'b1';");
+
+        var model = new LocalAnswers(
+            null,
+            TimeSpan.Zero,
+            Answered(LabelAnswer("product", "positive", "a customer of the company the story is about", WhoseNews.NamedOnly)),
+            Answered(LabelAnswer("analyst", "positive", "an analyst spoke of it")),
+            Answered(AnalystAnswer(AnalystInstruction.RatingCut)),
+            Answered(LabelAnswer("analyst", "positive", "an analyst praised it")),
+            Answered(AnalystAnswer(AnalystInstruction.NoChange)));
+
+        var outcome = await Labeller(store, model, settings).RunAsync(new DateOnly(2026, 9, 8), "label-news-whose");
+
+        Assert.Equal((5, 2, 2, 0, 0, NewsLabeller.Finished), (model.Requests, outcome.Labelled, outcome.NotIts, outcome.UnreadableCount, outcome.NotAnswered, outcome.Stop));
+        Assert.Equal(
+            [
+                $"b1|not its news|{WhoseNews.OtherListing}|||",
+                $"b2|not its news|{WhoseNews.NamedOnly}|||",
+                "c1|labelled||rating|negative|an analyst spoke of it",
+                "d1|labelled||opinion|positive|an analyst praised it",
+            ],
+            TextRows(store, "SELECT article_id || '|' || outcome || '|' || COALESCE(cause, '') || '|' || COALESCE(kind, '') || '|' || COALESCE(direction, '') || '|' || COALESCE(reason, '') FROM news_label ORDER BY article_id;"));
+        Assert.Equal(["Opening:", "Opening:", "Story:", "Opening:", "Story:"], model.Asked.Select(request => request.Text.Split('\n')[3]));
+        Assert.Equal([NewsInstruction.System, NewsInstruction.System, AnalystInstruction.System, NewsInstruction.System, AnalystInstruction.System], model.Asked.Select(request => request.Instruction));
+        Assert.Equal((2, 2), (LabellerRow(store, "label-news-whose").GetProperty("notIts").GetInt32(), LabellerRow(store, "label-news-whose").GetProperty("labelled").GetInt32()));
+
+        var again = new LocalAnswers(null, TimeSpan.Zero);
+        var second = await Labeller(store, again, settings).RunAsync(new DateOnly(2026, 9, 8), "label-news-whose-again");
+
+        Assert.Equal((0, 0, 0, 3), (again.Requests, second.Labelled, second.NotIts, second.AlreadyLabelled));
+    }
+
+    // A story whose second question the runtime does not answer keeps no half of a label: it has no row and the next run asks both.
+    [Fact]
+    public async Task AnAnalystsStoryWhoseSecondQuestionIsNotAnsweredIsAskedBothAgainByTheNextRun()
+    {
+        using var store = await NewsStore();
+
+        var settings = LabellerSettings(store);
+
+        PinFor(store, settings);
+        store.Execute("DROP TRIGGER news_article_is_kept; DELETE FROM news_article WHERE article_id NOT IN ('d1');");
+
+        var refusing = new LocalAnswers(null, TimeSpan.Zero, Answered(LabelAnswer("analyst", "negative", "an analyst spoke of it")), null, null);
+        var first = await Labeller(store, refusing, settings).RunAsync(new DateOnly(2026, 9, 8), "label-news-half");
+
+        Assert.Equal((3, 0, 1), (refusing.Requests, first.Labelled, first.NotAnswered));
+        Assert.Equal(0, Scalar(store, "SELECT COUNT(*) FROM news_label;"));
+
+        var next = new LocalAnswers(null, TimeSpan.Zero, Answered(LabelAnswer("analyst", "negative", "an analyst spoke of it")), Answered(AnalystAnswer(AnalystInstruction.TargetCut)));
+
+        Assert.Equal(1, (await Labeller(store, next, settings).RunAsync(new DateOnly(2026, 9, 8), "label-news-both")).Labelled);
+        Assert.Equal("target|negative", Text(store, "SELECT kind || '|' || direction FROM news_label;"));
+    }
+
+    // The version the labeller labels under is written only once the marked stories have been read under this very question by this very
+    // file, so a question or a model nobody tested labels nothing.
+    // see: A change of the news question or its model goes live only after the marked stories are read again
+    [Fact]
+    public async Task NoVersionIsWrittenForTheLabellerUntilTheMarkedStoriesAreReadUnderItsQuestionByItsModel()
+    {
+        using var store = await NewsStore();
+
+        var settings = LabellerSettings(store);
+        var sha = await LocalModelFile.HashAsync(LocalModelFile.FolderOf(settings), settings.ModelFile!, CancellationToken.None);
+
+        Task<string> Pin(LocalAnswers model) => Labeller(store, model, settings).PinAsync("label-news-pin-asked");
+
+        var untested = new LocalAnswers(null, TimeSpan.Zero);
+
+        Assert.Contains(NewsLabeller.TestNotRun, await Pin(untested), StringComparison.Ordinal);
+
+        // Another question's test, and another file's, are none of this one's.
+        NewsTestRead(store, new string('0', 64), sha);
+        NewsTestRead(store, NewsInstruction.Hash, new string('0', 64));
+
+        Assert.Contains(NewsLabeller.TestNotRun, await Pin(untested), StringComparison.Ordinal);
+        Assert.Equal((0, 0), (untested.Requests, Scalar(store, "SELECT COUNT(*) FROM label_pin;")));
+
+        NewsTestRead(store, NewsInstruction.Hash, sha);
+
+        Assert.StartsWith("label-news: label pin 1 written for " + LabellerModel, await Pin(new LocalAnswers(null, TimeSpan.Zero, Answered("ready"))), StringComparison.Ordinal);
+        Assert.Contains(NewsLabeller.PinUnchanged, await Pin(new LocalAnswers(null, TimeSpan.Zero, Answered("ready"))), StringComparison.Ordinal);
+        Assert.Equal(1, Scalar(store, "SELECT COUNT(*) FROM label_pin;"));
+    }
+
+    // One reading of the marked stories as its row stands, under a question's words and a model's file.
+    static void NewsTestRead(TemporaryStore store, string question, string sha, string readAt = "2026-09-08T21:00:00Z") =>
+        store.Execute(
+            "INSERT INTO news_test_run (run_id, question_version, question_sha256, model, model_sha256, drawn_at_random, marked_wrong, shown_before, shown_now, company_before, company_now, label_before, label_now, left_out, bad_news, bad_missed_before, bad_missed_now, newly_missed, not_answered, wrong, seconds, read_at) VALUES " +
+            FormattableString.Invariant($"('news-test-written', {NewsInstruction.Version}, '{question}', '{LabellerModel}', '{sha}', 200, 0, 200, 131, 41, 0, 19, 2, 8, 296, 0, 0, 0, 0, '[]', 300, '{readAt}');"));
 
     // Worked by hand over the constructed store: ZZB holds 24 stories of its own in the window, b1 and b2 and 22 more from
     // 2026-08-14, all sent in the one run where a run sent a name its newest twenty; ZZD, on no list, holds the night's

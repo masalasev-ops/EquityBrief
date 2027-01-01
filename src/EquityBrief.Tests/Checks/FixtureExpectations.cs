@@ -172,6 +172,7 @@ public partial class FixtureExpectations
             // The read before a buy: its limits, its question's trial and an order it could not read, and what the pages draw of it.
             .. OrderNewsClaims,
             .. OrderNewsPageClaims,
+            .. WhoseNewsClaims,
             .. SharedPaperClaims,
             .. OlderVersionClaims,
             .. EverythingRunningClaims,

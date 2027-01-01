@@ -58,11 +58,12 @@ public partial class FixtureExpectations
 
     // An answer to the first two looks stands under every version that puts them in the same words to the same model, so a third
     // look added to them, or put in other words, is asked of the stories they held and of no other. A version whose first two looks
-    // differ asks every story again. The one story no version could read is asked in each case.
+    // differ asks every story again. The one story no version could read is asked in each case, and whose news each story is that would
+    // stop a buy or tells an analyst's view, which none of them asked.
     [Theory]
-    [InlineData(1, null, false, 1, 0, 11, 13)]
-    [InlineData(2, "another third look", false, 1, 0, 11, 13)]
-    [InlineData(2, "another first look", true, 37, 13, 11, 62)]
+    [InlineData(1, null, false, 1, 0, 11, 24)]
+    [InlineData(2, "another third look", false, 1, 0, 11, 24)]
+    [InlineData(2, "another first look", true, 37, 13, 11, 73)]
     public async Task AnAnswerToTheFirstTwoLooksStandsUnderEveryVersionThatAsksThemTheSame(int version, string? hash, bool otherBase, int asked, int second, int third, int requests)
     {
         using var store = await ReadUnder(version, hash ?? OrderNewsQuestion.BaseHash, version == 1 ? null : otherBase ? "another base" : OrderNewsQuestion.BaseHash);

@@ -128,7 +128,7 @@ public partial class ReadSurface
             $"('{ticker}', 'g1', 'https://example.invalid/g1', 'Mid One beats', 'wire', '2026-09-30T12:00:00Z', 'The company said so in a statement.', 36, '{EquityBrief.Core.Research.Admissibility.Accepted}', '2026-09-30');");
         store.Execute(
             "INSERT INTO news_label (ticker, article_id, profile, instruction_version, model, outcome, cause, kind, direction, reason, labelled_at, run_id) VALUES " +
-            $"('{ticker}', 'g1', 'gemma-4', 2, 'google/gemma-4-26b-a4b-qat', 'labelled', NULL, 'results', 'positive', 'The company beat.', '2026-10-01T04:10:00Z', 'label-news-test');");
+            $"('{ticker}', 'g1', 'gemma-4', {EquityBrief.Core.News.NewsInstruction.Version}, 'google/gemma-4-26b-a4b-qat', 'labelled', NULL, 'results', 'positive', 'The company beat.', '2026-10-01T04:10:00Z', 'label-news-test');");
 
         var row = PickRowOf(WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400")), ticker);
 

@@ -29,6 +29,8 @@ public static class StatusScreen
 
     public const string SchedulerKey = "scheduler";
 
+    public const string NewsTestKey = "news-test";
+
     public const string ShortChecksKey = "checks-short";
 
     public const string ShortChecksWhat = "The session's checks of every order and trade";
@@ -97,7 +99,8 @@ public static class StatusScreen
         IReadOnlyDictionary<SiteSweepResult, string>? sweepMergedSince = null,
         IReadOnlyList<ShortCheck>? shortChecks = null,
         string? pickerFailed = null,
-        (SiteUploadView Upload, DateOnly Night)? upload = null)
+        (SiteUploadView Upload, DateOnly Night)? upload = null,
+        NewsTestView? newsTest = null)
     {
         var rows = new List<StatusRow>();
 
@@ -182,6 +185,20 @@ public static class StatusScreen
             ];
 
             rows.Add(new StatusRow("task-" + Slug(task.Key), task.Words, task.LastRun, Sentences(found), task.Next, warns, detail) { Paused = task.Paused is not null });
+        }
+
+        // The test of the news lines, with the stories the operator marked.
+        // see: A change of the news question or its model goes live only after the marked stories are read again
+        if (newsTest is not null)
+        {
+            rows.Add(new StatusRow(
+                NewsTestKey,
+                MarkRenderer.NewsTestWhat,
+                newsTest.Newest is { } tested ? DateWords.Day(tested.ReadAt).ToString("d MMM", CultureInfo.InvariantCulture) : "Not run yet",
+                MarkRenderer.NewsTestFound(newsTest.Newest),
+                MarkRenderer.NewsTestNext,
+                newsTest.Newest is { InsideTheAim: false },
+                MarkRenderer.NewsTestCard(newsTest)));
         }
 
         // Where the scheduler has not been read the picker's failure and the upload stand as rows of their own.

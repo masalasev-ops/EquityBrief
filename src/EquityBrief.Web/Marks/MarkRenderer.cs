@@ -511,7 +511,8 @@ public sealed record ResearchPicture(NightSpend Spend, IReadOnlyList<ResearchNig
 // The news labeller's line on the Run page for a night: whether it ran, on which profile and model, what the
 // night's labelling cost and the month's against its limit, the articles labelled, the unreadable answers by
 // cause, the articles refused by admissibility, the names reached and what stopped it; or the line it was
-// refused with before it asked anything.
+// refused with before it asked anything. The stories found to be no news of the stock they were filed under stand apart from the
+// labelled, and a run of a question that did not ask it holds none.
 public sealed record LabellerLine(
     DateOnly Night,
     bool Ran,
@@ -529,11 +530,13 @@ public sealed record LabellerLine(
     string? Refusal,
     bool Local = false,
     int NotAnswered = 0,
-    string? Why = null);
+    string? Why = null,
+    int? NotIts = null);
 
 // One article on a name's page: its headline, source, published day and link, the state the labeller left it
 // in, its label where it has one, and the tabs it sits under, "all" with its direction for a labelled story,
-// "opinion" alone for an opinion piece, "all" with "unlabelled" for a row holding no label.
+// "opinion" alone for an opinion piece, "all" with "unlabelled" for a row holding no label, and "all" alone for one the operator
+// marked as the wrong story.
 public sealed record NewsRow(
     string ArticleId,
     string Title,
@@ -556,6 +559,18 @@ public sealed record NewsRow(
     public const string CouldNotBeLabelled = "This story could not be labelled: ";
     public const string Refused = "refused";
     public const string Unlabelled = "unlabelled";
+
+    // A story whose news is still to be asked, which shows no label and counts in none.
+    // see: Every news line is about the right company and says what its story says, whether or not it stops a buy
+    public const string NotCheckedYet = "not checked yet";
+
+    // A story the operator marked as the wrong one, and what its row says of it.
+    // see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question
+    public const string Marked = "marked";
+    public const string YouMarkedThis = "You marked this as the wrong story. It counts for nothing here.";
+
+    // What tells the story from every other, which its button sends.
+    public string Key { get; init; } = string.Empty;
 }
 
 // A name's news region: the articles of the thirty days before the night newest first, the counts each tab
@@ -575,11 +590,13 @@ public sealed record NewsView(
     string? Profile,
     string? Why,
     string? WhyCode,
-    int OtherCompanies = 0,
     bool Local = false,
     int LabelledTonight = 0,
     int Merged = 0)
 {
+    // How many of its stories are still to be asked whose news they are.
+    public int NotChecked { get; init; }
+
     // The first day whose stories are still shown, where that falls inside an earlier night's thirty days.
     // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
     public DateOnly? ShownFrom { get; init; }
@@ -7707,15 +7724,9 @@ public sealed partial class MarkRenderer : IComponent
     // all, the model that wrote the labels named once, and where the name holds no label for the night one line
     // saying why. The tabs are radio inputs the stylesheet reads, so the region carries no script of its own.
     // see: Every report names the profile each of its jobs ran under and whether it is paid or local, read off the job's own row
-    // see: A label's reason is one sentence holding no digit, and an answer code cannot read is asked once more and then kept as unreadable with its cause
-    // How many stories the feed tagged the name with name neither the company nor its American listing in their title or
-    // opening, left out of the list and every count.
-    // see: A story is a member's where its title or its opening names the company by its name or its American listing, and no other story is drawn or counted
-    static string OtherCompanies(NewsView view) =>
-        view.OtherCompanies > 0
-            ? Formatted($"<p class=\"news-others\" data-left-out=\"{view.OtherCompanies}\">{view.OtherCompanies} {(view.OtherCompanies == 1 ? "story" : "stories")} the feed tagged {Escaped(view.Ticker)} with {(view.OtherCompanies == 1 ? "names" : "name")} neither the company nor its American listing in {(view.OtherCompanies == 1 ? "its" : "their")} title or opening, and {(view.OtherCompanies == 1 ? "is" : "are")} left out of the list and the counts.</p>")
-            : string.Empty;
-
+    // see: What a story says of its company is kept beside its label without a figure, and an answer code cannot read is kept as unreadable with its cause
+    // A story another company's stands nowhere on it, and one still to be asked says so and counts in none.
+    // see: Every news line is about the right company and says what its story says, whether or not it stops a buy
     // The newest stories a stock's news draws in the page, the older ones behind a fold.
     public const int NewsShown = 20;
 
@@ -7725,12 +7736,12 @@ public sealed partial class MarkRenderer : IComponent
 
         var region = new StringBuilder();
 
-        region.Append(Invariant, $"<div class=\"news-region\" data-ticker=\"{Escaped(view.Ticker)}\" data-articles=\"{view.Rows.Count}\" data-all=\"{view.All}\" data-positive=\"{view.Positive}\" data-negative=\"{view.Negative}\" data-neutral=\"{view.Neutral}\" data-opinion=\"{view.Opinion}\" data-unlabelled=\"{view.Unlabelled}\" data-left-out=\"{view.OtherCompanies}\">");
+        region.Append(Invariant, $"<div class=\"news-region\" data-ticker=\"{Escaped(view.Ticker)}\" data-articles=\"{view.Rows.Count}\" data-all=\"{view.All}\" data-positive=\"{view.Positive}\" data-negative=\"{view.Negative}\" data-neutral=\"{view.Neutral}\" data-opinion=\"{view.Opinion}\" data-unlabelled=\"{view.Unlabelled}\">");
 
         if (view.Rows.Count == 0)
         {
             region.Append(Invariant, $"<p class=\"news-none\" data-why=\"{Escaped(view.WhyCode ?? "none")}\">{Escaped(view.Why ?? $"No article naming {view.Ticker} was stored in the thirty days before this night.")}</p>");
-            region.Append(OtherCompanies(view)).Append("</div>");
+            region.Append("</div>");
 
             return region.ToString();
         }
@@ -7750,15 +7761,13 @@ public sealed partial class MarkRenderer : IComponent
         region.Append(Invariant, $"<rect class=\"nb-track\" x=\"0\" y=\"1\" width=\"{Wide}\" height=\"12\" rx=\"6\"></rect>");
         region.Append(Invariant, $"<rect class=\"nb-positive\" x=\"0\" y=\"1\" width=\"{Number(positiveWidth)}\" height=\"12\" rx=\"6\"></rect>");
         region.Append(Invariant, $"<rect class=\"nb-negative\" x=\"{Number(positiveWidth)}\" y=\"1\" width=\"{Number(total == 0 ? 0 : Wide - positiveWidth)}\" height=\"12\" rx=\"6\"></rect></svg>");
-        region.Append(Invariant, $"<p class=\"news-counts-line\"><b>{view.Positive}</b> positive, <b>{view.Negative}</b> negative and <b>{view.Neutral}</b> neutral {over}, opinion pieces counted in none.</p>");
+        region.Append(Invariant, $"<p class=\"news-counts-line\"><b>{view.Positive}</b> positive, <b>{view.Negative}</b> negative and <b>{view.Neutral}</b> neutral {over}, opinion pieces counted in none.{(view.NotChecked > 0 ? Formatted($" <b data-not-checked=\"{view.NotChecked}\">{view.NotChecked}</b> {NewsRow.NotCheckedYet}, counted in none.") : string.Empty)}</p>");
 
         // see: A story the feed carried more than once is drawn and counted once, and the page says how many copies it merged
         if (view.Merged > 0)
         {
             region.Append(Invariant, $"<p class=\"news-merged\" data-merged=\"{view.Merged}\">{view.Merged} {(view.Merged == 1 ? "copy" : "copies")} of a story the feed carried more than once {(view.Merged == 1 ? "was" : "were")} merged, so each story is drawn and counted once.</p>");
         }
-
-        region.Append(OtherCompanies(view));
 
         if (view.Why is { } why)
         {
@@ -7795,15 +7804,27 @@ public sealed partial class MarkRenderer : IComponent
             }
 
             region.Append(Invariant, $"<li class=\"news-row\" data-article=\"{Escaped(row.ArticleId)}\" data-state=\"{Escaped(row.State)}\" data-tabs=\"{Escaped(row.Tabs)}\" data-kind=\"{Escaped(row.Kind ?? "none")}\" data-direction=\"{Escaped(row.Direction ?? "none")}\">");
-            region.Append(Invariant, $"<a class=\"news-title\" href=\"{Sent(row.Link)}\" rel=\"noopener\" target=\"_blank\"{ReaderText.AsFiledMark}>{Sent(row.Title)}</a>");
+            region.Append(Invariant, $"<a class=\"news-title{(row.State == NewsRow.Marked ? " ws-out" : string.Empty)}\" href=\"{Sent(row.Link)}\" rel=\"noopener\" target=\"_blank\"{ReaderText.AsFiledMark}>{Sent(row.Title)}</a>");
             region.Append(row.State switch
             {
                 NewsRow.Labelled => Formatted($"<span class=\"tag kind\">{Escaped(row.Kind ?? string.Empty)}</span><span class=\"tag dir\">{Escaped(row.Direction ?? string.Empty)}</span>"),
                 NewsRow.Unreadable => Formatted($"<span class=\"tag state\">{Escaped(NewsRow.CouldNotBeLabelled)}{Escaped(EquityBrief.Core.News.NewsInstruction.WhyNotLabelled(row.Cause))}</span>"),
                 NewsRow.Refused => Formatted($"<span class=\"tag state\">refused: {Escaped(row.Admissibility ?? string.Empty)}</span>"),
-                _ => "<span class=\"tag state\">unlabelled</span>",
+                NewsRow.Marked => string.Empty,
+                _ => $"<span class=\"tag state {WrongStory.WaitClass}\">{NewsRow.NotCheckedYet}</span>",
+            });
+            region.Append(row.State switch
+            {
+                NewsRow.Labelled => WrongStory.Button(view.Ticker, row.Key),
+                NewsRow.Marked => WrongStory.TakeBack(view.Ticker, row.Key),
+                _ => string.Empty,
             });
             region.Append(Invariant, $"<span class=\"news-meta\">{Escaped(row.Source)}, {Escaped(row.Published)}</span>");
+
+            if (row.State == NewsRow.Marked)
+            {
+                region.Append(Invariant, $"<span class=\"ws-said\">{NewsRow.YouMarkedThis}</span>");
+            }
 
             // The reason, shown while its word is under the pointer or holds the focus, placed by the shell as
             // the business word's sentences are.
@@ -8419,8 +8440,9 @@ public sealed partial class MarkRenderer : IComponent
         if (line.Local)
         {
             var held = line.Why is { Length: > 0 } why ? Formatted($" {Escaped(why.TrimEnd('.'))}.") : string.Empty;
+            var anothers = line.NotIts is { } notIts ? Formatted($"<span class=\"rp-not-its\" data-not-its=\"{notIts}\">{notIts} about another company or only naming the stock, so left off its page</span>, ") : string.Empty;
 
-            return head + Formatted($"The news labeller labelled {Counted(line.Labelled, "story", "stories")} tonight on the local model {Escaped(line.Model ?? "no model")} ({Escaped(line.Profile ?? "no profile")}), and spent nothing: {unreadable} unreadable{causes}, {line.NotAnswered} the runtime did not answer, {line.RefusedByAdmissibility} refused by admissibility, {line.Reached} of {line.Names} name(s) reached, stopped by {Escaped(line.Stop ?? "no stop")}.{held}</p>");
+            return head + Formatted($"The news labeller labelled {Counted(line.Labelled, "story", "stories")} tonight on the local model {Escaped(line.Model ?? "no model")} ({Escaped(line.Profile ?? "no profile")}), and spent nothing: {anothers}{unreadable} unreadable{causes}, {line.NotAnswered} the runtime did not answer, {line.RefusedByAdmissibility} refused by admissibility, {line.Reached} of {line.Names} name(s) reached, stopped by {Escaped(line.Stop ?? "no stop")}.{held}</p>");
         }
 
         var against = line.MonthLimit is { } ceiling ? Formatted($" against its {SpendVerdict.Money(ceiling)} limit") : string.Empty;

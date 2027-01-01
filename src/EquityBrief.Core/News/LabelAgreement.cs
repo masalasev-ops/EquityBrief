@@ -42,8 +42,8 @@ public sealed record LabelAgreement(
             reasons.Count(reason => !reason.Any(char.IsDigit)));
     }
 
-    // The reason an answer states, its object found as the instruction's own reader finds it, or none where the answer
-    // holds no object or no reason in words.
+    // What an answer says of the company, its object found as the instruction's own reader finds it, or none where the
+    // answer holds no object or says it in no words.
     public static string? ReasonOf(string answer)
     {
         var trimmed = answer.Trim();
@@ -58,7 +58,7 @@ public sealed record LabelAgreement(
         try
         {
             return JsonNode.Parse(trimmed[start..(end + 1)]) is JsonObject held
-                && held["reason"] is JsonValue value
+                && held["says"] is JsonValue value
                 && value.TryGetValue<string>(out var reason)
                 && reason.Trim().Length > 0
                     ? reason.Trim()

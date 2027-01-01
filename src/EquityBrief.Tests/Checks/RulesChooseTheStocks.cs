@@ -74,6 +74,7 @@ public partial class RulesChooseTheStocks
         (DataStore.ThemeSection, "theme_section"),
         (DataStore.NewsLabel, "news_label"),
         (DataStore.OrderStoryAnswer, "order_story_answer"),
+        (DataStore.OrderStoryWhose, "order_story_whose"),
     ];
 
     // The feeds that are a model or a search a model is handed.

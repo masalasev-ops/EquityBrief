@@ -1105,12 +1105,10 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
             gate.Trigger ? null : EquityBrief.Core.Filter.NearMiss.FiredSessionsBefore(await read.TriggerEventsAsync(ticker, shown)))
         : null;
 
-    // The stored stories of the thirty days before the night with their labels, which the news region draws and each
-    // move's cause reads: the company's own alone, a story the feed tagged it with that names another company left out.
-    // see: A story is a member's where its title or its opening names the company by its name or its American listing, and no other story is drawn or counted
-    var tagged = night is { } storiedOn ? await read.NewsAsync(ticker, storiedOn) : [];
-    var company = members.FirstOrDefault(row => string.Equals(row.Ticker, ticker, StringComparison.Ordinal)) is { } member ? member.HeldName ?? member.Name : null;
-    var stories = EquityBrief.Core.News.StoryMatch.Members(tagged, story => (story.Title, story.Text), ticker, company);
+    // The stored stories of the thirty days before the night with their labels, which the news region draws and each move's cause
+    // reads: the company's own, those still to be asked whose they are drawn as that alone, and those marked wrong as marked.
+    // see: Every news line is about the right company and says what its story says, whether or not it stops a buy
+    var stories = night is { } storiedOn ? await read.NewsAsync(ticker, storiedOn) : [];
 
     // What the typical earnings move, the long view, the chart's marks and the moves' causes read. The typical move and
     // the long view are the newest night's alone, so a page for an earlier night draws neither.
@@ -1256,7 +1254,7 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
         // label the labeller wrote for it, whether the name was on the night's list and the labeller's own run
         // for the night, which say why a name holds no label.
         news: night is { } storied
-            ? NewsScreen.Build(ticker, storied, stories, gate is not null && gate.SessionDate == storied && gate.Passed, NewsScreen.RunFor(await read.LabellerRunsAsync(), storied), tagged.Count - stories.Count, earlierNight ? EquityBrief.Core.News.NewsReach.From(newestNight!.Value) : null)
+            ? NewsScreen.Build(ticker, storied, stories, gate is not null && gate.SessionDate == storied && gate.Passed, NewsScreen.RunFor(await read.LabellerRunsAsync(), storied), earlierNight ? EquityBrief.Core.News.NewsReach.From(newestNight!.Value) : null)
             : null,
         // The name's rows on the page's list for the night, where the setup families drew it, and the short-term dip's on
         // the name's own index beside them.
@@ -4615,7 +4613,10 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, EquityBr
     decimal? RoundTrip(string ticker, DateOnly night, decimal buy) =>
         costs.TryGetValue((ticker, night), out var percent) ? EquityBrief.Core.Cards.PaperAccount.RoundTripOf(buy, null, null, null, percent, true, null) : null;
 
-    var view = JudgeScreen.Build(within.Code, runs, picks, bars, typicals, members, rules, ruleTrades, funds, settings, RoundTrip, drawnNight: drawnNight, own: await read.PickerVersionsAsync(), partner: await read.PartnerPicksAsync(), table: table, splits: splits, dividends: dividends, deals: deals, left: left[within.Code]);
+    var view = JudgeScreen.Build(within.Code, runs, picks, bars, typicals, members, rules, ruleTrades, funds, settings, RoundTrip, drawnNight: drawnNight, own: await read.PickerVersionsAsync(), partner: await read.PartnerPicksAsync(), table: table, splits: splits, dividends: dividends, deals: deals, left: left[within.Code]) with
+    {
+        NewsCorrectedFrom = await read.NewsCorrectedFromAsync(within.Code),
+    };
 
     // The page's three index tiles: the chosen index's from its own view, and each other index's account worked the same
     // way with no random account, rule or fund, which its tile does not draw.
@@ -5563,6 +5564,24 @@ app.MapPost(SinglePageApp.PickerPressRoute + "{index}/{made:int}", async (string
 
     var next = EquityBrief.Core.Paper.PromotionSwaps.NextNight(await read.NewestNightAsync() ?? DateOnly.MinValue);
     var written = await read.PickerPressAsync(within.Code, made, kind, version.Stands && version.Standing == "paper", version.CanStop, next);
+
+    return Said(written.Written, written.Line);
+});
+
+// A news story marked as the wrong one for a stock, or that taken back, kept as it stood and answered with what was written.
+// see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question
+app.MapPost(EquityBrief.Web.Marks.WrongStory.Route + "{ticker}", async (string ticker, HttpRequest request, ReadApi read) =>
+{
+    if (!FromAPage(request))
+    {
+        return Refused("nothing was marked");
+    }
+
+    var form = request.HasFormContentType ? await request.ReadFormAsync() : null;
+    var written = await read.MarkStoryAsync(
+        ticker,
+        form?[EquityBrief.Web.Marks.WrongStory.Story].ToString() ?? string.Empty,
+        form?[EquityBrief.Web.Marks.WrongStory.Wrong].ToString() != EquityBrief.Web.Marks.WrongStory.No);
 
     return Said(written.Written, written.Line);
 });
@@ -6593,7 +6612,8 @@ async Task<IReadOnlyList<StatusRow>> BoardAsync(ReadApi read, HttpContext? http 
         mergedSince,
         await read.ShortChecksAsync(),
         await read.PickerFailedAsync(),
-        await read.NewestNightAsync() is { } newest ? (new SiteUploadView(EquityBrief.Core.Cloudflare.SiteUpload.Read(store.DataRoot), clock.SessionZone), newest) : null);
+        await read.NewestNightAsync() is { } newest ? (new SiteUploadView(EquityBrief.Core.Cloudflare.SiteUpload.Read(store.DataRoot), clock.SessionZone), newest) : null,
+        await read.NewsTestAsync());
 }
 
 // The night the Run page drew, as its headline states it: handed over by the page where it read it, and read off the named

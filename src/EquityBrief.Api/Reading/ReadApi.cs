@@ -416,9 +416,8 @@ public sealed record TriggerReads(int? ConfirmationNights, string? ConfirmationV
 
 public sealed record RefreshReads(int Runs, int Asked, int Failed, int Answered);
 
-// A stored article of a name with the label the page draws for it, or none, its stored text, which says whether it is
-// the name's own story, and the run that wrote the label and the instruction's version it wrote it under, which say
-// whether the local model wrote it and whether tonight's run did.
+// A stored article of a name with the label the page draws for it, or none, its stored text, and the run that wrote the label and the
+// instruction's version it wrote it under, which say whether tonight's run did, with when the operator marked it as the wrong story.
 public sealed record NewsArticleRow(
     string ArticleId,
     string Title,
@@ -435,7 +434,8 @@ public sealed record NewsArticleRow(
     string? Profile,
     string Text = "",
     string? LabelRun = null,
-    int? LabelVersion = null);
+    int? LabelVersion = null,
+    DateTimeOffset? Marked = null);
 
 // One of the news labeller's own rows: its run, its outcome, when it ran and the detail naming the night.
 public sealed record LabellerRunRow(string RunId, string Outcome, string StartedAt, string EndedAt, string Detail);
@@ -859,6 +859,10 @@ public sealed partial class ReadApi : IComponent
             new StoreTouch(Store.NewsPulse, Touch.Read),
             new StoreTouch(Store.NewsArticle, Touch.Read),
             new StoreTouch(Store.NewsLabel, Touch.Read),
+            new StoreTouch(Store.NewsPress, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.NewsTestRun, Touch.Read),
+            new StoreTouch(Store.OrderStory, Touch.Read),
+            new StoreTouch(Store.IndustryStory, Touch.Read),
             new StoreTouch(Store.ResearchSection, Touch.Read),
             new StoreTouch(Store.ThemeSection, Touch.Read),
             new StoreTouch(Store.SourceDocument, Touch.Read),
@@ -2840,10 +2844,10 @@ public sealed partial class ReadApi : IComponent
     }
 
     // A name's earnings reaction record, oldest print first, as of the night the page shows.
-    // A name's stored articles of the thirty days before a night, newest first, each with the label the page draws:
-    // the one written under the newest instruction, which the local model alone writes, so the local label stands where
-    // one does and a paid label where none does, and the newest of them. Of an earlier night's thirty days, those of the
-    // stories still read.
+    // A name's stored articles of the thirty days before a night, newest first, each with the newest label written under a question
+    // that asks whose news it is, and none for one still to be asked. One found to be another company's, or only naming this one, is
+    // no story of its. Of an earlier night's thirty days, those of the stories still read.
+    // see: Every news line is about the right company and says what its story says, whether or not it stops a buy
     // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
     static readonly string NewsForName = @"
         SELECT a.article_id, a.title, a.source, a.published_at, a.link, a.admissibility,
@@ -2851,26 +2855,23 @@ public sealed partial class ReadApi : IComponent
         FROM news_article a
         LEFT JOIN news_label l ON l.rowid = (
             SELECT n.rowid FROM news_label n
-            WHERE n.ticker = a.ticker AND n.article_id = a.article_id
+            WHERE n.ticker = a.ticker AND n.article_id = a.article_id AND n.instruction_version >= $version
             ORDER BY n.instruction_version DESC, n.labelled_at DESC, n.rowid DESC LIMIT 1)
-        WHERE a.ticker = $ticker AND a.published_at >= $from AND a.published_at < $to
+        WHERE a.ticker = $ticker AND a.published_at >= $from AND a.published_at < $to AND (l.outcome IS NULL OR l.outcome <> $not_its)
           AND " + StoriesRead.Of("a") + @"
         ORDER BY a.published_at DESC, a.article_id;
     ";
 
-    // Every name's positive and negative stories of the thirty days before a night, counted as the name page's
-    // bar counts them: the label the page draws of each article, labelled, opinion pieces left out under either
-    // version's word for them, and the company's own stories alone, read off each story's title and text against the
-    // company's name.
-    // see: A story is a member's where its title or its opening names the company by its name or its American listing, and no other story is drawn or counted
+    // Every name's positive and negative stories of the thirty days before a night, counted as the name page's bar counts them: the
+    // label the page draws of each article, labelled, opinion pieces left out.
+    // see: Every news line is about the right company and says what its story says, whether or not it stops a buy
     // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
     static readonly string NewsCountsOn = @"
-        SELECT a.ticker, l.direction, a.title, a.text,
-               (SELECT MAX(m.name) FROM membership m WHERE m.ticker = a.ticker), a.published_at
+        SELECT a.ticker, l.direction, a.title, a.published_at, a.link
         FROM news_article a
         JOIN news_label l ON l.rowid = (
             SELECT n.rowid FROM news_label n
-            WHERE n.ticker = a.ticker AND n.article_id = a.article_id
+            WHERE n.ticker = a.ticker AND n.article_id = a.article_id AND n.instruction_version >= $version
             ORDER BY n.instruction_version DESC, n.labelled_at DESC, n.rowid DESC LIMIT 1)
         WHERE a.published_at >= $from AND a.published_at < $to AND l.outcome = $labelled AND l.kind NOT IN ($opinion, $opinionName)
           AND a.ticker IN (SELECT value FROM json_each($tickers))
@@ -2909,10 +2910,14 @@ public sealed partial class ReadApi : IComponent
         await using var connection = Open();
         await using var command = connection.CreateCommand();
 
+        var wrong = await WrongStories.ReadAsync(connection);
+
         command.CommandText = NewsForName;
         command.Parameters.AddWithValue("$ticker", ticker);
         command.Parameters.AddWithValue("$from", NewsLabelling.WindowFrom(night));
         command.Parameters.AddWithValue("$to", NewsLabelling.WindowTo(night));
+        command.Parameters.AddWithValue("$version", NewsInstruction.Version);
+        command.Parameters.AddWithValue("$not_its", NewsLabelling.NotIts);
 
         var rows = new List<NewsArticleRow>();
 
@@ -2936,15 +2941,18 @@ public sealed partial class ReadApi : IComponent
                 reader.IsDBNull(12) ? null : reader.GetString(12),
                 reader.IsDBNull(13) ? string.Empty : reader.GetString(13),
                 reader.IsDBNull(14) ? null : reader.GetString(14),
-                reader.IsDBNull(15) ? null : reader.GetInt32(15)));
+                reader.IsDBNull(15) ? null : reader.GetInt32(15),
+                wrong.At(ticker, reader.GetString(4), reader.GetString(1), PublishedAt(reader.GetString(3)))));
         }
 
         return rows;
     }
 
-    // From the operator's answers of 2026-11-16, item 6, the stories of the stocks a page draws alone: the window's every
-    // labelled story, its text read for whom it is about, took about three seconds a read and the S&P 500's Tonight read it
-    // twice.
+    static DateTimeOffset PublishedAt(string stored) =>
+        DateTimeOffset.Parse(stored, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
+
+    // From the operator's answers of 2026-11-16, item 6, the stories of the stocks a page draws alone: every labelled story of the
+    // window took about three seconds a read and the S&P 500's Tonight read it twice.
     public async Task<IReadOnlyDictionary<string, (int Positive, int Negative)>> NewsCountsAsync(DateOnly night, IEnumerable<string> tickers)
     {
         string[] wanted = [.. tickers.Distinct(StringComparer.Ordinal)];
@@ -2964,37 +2972,30 @@ public sealed partial class ReadApi : IComponent
         command.Parameters.AddWithValue("$labelled", NewsLabelling.Labelled);
         command.Parameters.AddWithValue("$opinion", NewsInstruction.OpinionStored[0]);
         command.Parameters.AddWithValue("$opinionName", NewsInstruction.OpinionStored[1]);
+        command.Parameters.AddWithValue("$version", NewsInstruction.Version);
 
-        var counts = new Dictionary<string, (int, int)>(StringComparer.Ordinal);
+        var wrong = await WrongStories.ReadAsync(connection);
+        var stories = new List<(string Ticker, string? Direction, string Once, bool Marked)>();
 
-        // A story the feed carried more than once counts once.
-        // see: A story the feed carried more than once is drawn and counted once, and the page says how many copies it merged
-        var counted = new HashSet<string>(StringComparer.Ordinal);
-
-        await using var reader = await command.ExecuteReaderAsync();
-
-        while (await reader.ReadAsync())
+        await using (var reader = await command.ExecuteReaderAsync())
         {
-            var ticker = reader.GetString(0);
-            var company = reader.IsDBNull(4) ? null : reader.GetString(4);
-
-            if (company is not null && !EquityBrief.Core.News.StoryMatch.IsAbout(reader.GetString(2), reader.IsDBNull(3) ? string.Empty : reader.GetString(3), ticker, company))
+            while (await reader.ReadAsync())
             {
-                continue;
+                var (ticker, title, published) = (reader.GetString(0), reader.GetString(2), reader.GetString(3));
+
+                stories.Add((ticker, reader.IsDBNull(1) ? null : reader.GetString(1), NewsDuplicates.Key(title, published), wrong.Holds(ticker, reader.GetString(4), title, PublishedAt(published))));
             }
-
-            if (!counted.Add(ticker + "|" + EquityBrief.Core.News.NewsDuplicates.Key(reader.GetString(2), reader.GetString(5))))
-            {
-                continue;
-            }
-
-            var (positive, negative) = counts.GetValueOrDefault(ticker);
-            var direction = reader.IsDBNull(1) ? null : reader.GetString(1);
-
-            counts[ticker] = (positive + (direction == "positive" ? 1 : 0), negative + (direction == "negative" ? 1 : 0));
         }
 
-        return counts;
+        // A story the feed carried more than once counts once, and one marked as the wrong story counts in none of its copies.
+        // see: A story the feed carried more than once is drawn and counted once, and the page says how many copies it merged
+        // see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question
+        return stories
+            .GroupBy(story => (story.Ticker, story.Once))
+            .Where(copies => !copies.Any(story => story.Marked))
+            .Select(copies => copies.First())
+            .GroupBy(story => story.Ticker, StringComparer.Ordinal)
+            .ToDictionary(its => its.Key, its => (its.Count(story => story.Direction == "positive"), its.Count(story => story.Direction == "negative")), StringComparer.Ordinal);
     }
 
     public async Task<IReadOnlyList<LabellerRunRow>> LabellerRunsAsync()
@@ -4211,6 +4212,12 @@ public sealed partial class ReadApi : IComponent
     const string InsertPress = @"
         INSERT INTO promotion_press (index_code, family, variant, press, undoes, month, pressed_at)
         VALUES ($index, $family, $variant, $press, $undoes, $month, $pressed_at);";
+
+    // The operator's word that a story is the wrong one for its stock, or is not after all.
+    // see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question
+    const string InsertNewsPress = @"
+        INSERT INTO news_press (ticker, company, story_key, wrong, title, link, source, published_at, text, kind, direction, pressed_at)
+        VALUES ($ticker, $company, $story_key, $wrong, $title, $link, $source, $published_at, $text, $kind, $direction, $pressed_at);";
 
     // The operator's word on selling at the take-profit during the day, the standing entry's one write.
     // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator

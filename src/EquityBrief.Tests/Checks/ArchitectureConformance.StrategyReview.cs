@@ -13,6 +13,12 @@ public partial class ArchitectureConformance
         .. SchemaColumns.OrderNewsStoreRows,
         .. FixtureExpectations.OrderNewsClaims,
 
+        // Whose news a story is: the test of its question, the stores, the limits and the pages' two rows.
+        .. ComponentAccess.NewsQuestionTestRows,
+        .. SchemaColumns.WhoseNewsStoreRows,
+        .. FixtureExpectations.WhoseNewsClaims,
+        .. Reading.ReadSurface.WhoseNewsPageClaims,
+
         // What each account did where the news held its order: the night's step, its component, its store and the pages' rows.
         CheckReach.Key(NightlyRunSteps.Heading, NightlyRun.AccountsStep),
         .. ComponentAccess.AccountFillerRows,

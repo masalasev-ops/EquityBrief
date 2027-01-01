@@ -56,8 +56,8 @@ public partial class FixtureExpectations
         var asked = new Dictionary<string, int>(StringComparer.Ordinal);
 
         // The local model's answers by the article's title, each kind a key: the first agrees on both, the second on the
-        // kind alone, the paid label's readable name read as its key, the third states a figure in its reason and agrees on
-        // both when asked once more, and the fourth is no object twice.
+        // kind alone, the paid label's readable name read as its key, the third names no kind of the nine and states a figure, and
+        // agrees on both when asked once more, and the fourth is no object twice.
         var feed = new LabelAnsweringFeed(ReadingFeedOver(runtime, settings), request =>
         {
             var title = new[] { "Alpha beats", "Alpha sued", "Beta buys", "Beta opinion" }.Single(title => request.Text.Contains(title, StringComparison.Ordinal));
@@ -65,10 +65,10 @@ public partial class FixtureExpectations
 
             return Reply(title switch
             {
-                "Alpha beats" => "{\"kind\": \"results\", \"direction\": \"positive\", \"reason\": \"Alpha beat expectations.\"}",
-                "Alpha sued" => "{\"kind\": \"legal\", \"direction\": \"neutral\", \"reason\": \"A lawsuit was filed against Alpha.\"}",
-                "Beta buys" when times == 1 => "{\"kind\": \"deal\", \"direction\": \"positive\", \"reason\": \"Beta agreed to pay 5 billion for a rival.\"}",
-                "Beta buys" => "{\"kind\": \"deal\", \"direction\": \"positive\", \"reason\": \"Beta agreed to buy a rival.\"}",
+                "Alpha beats" => "{\"says\": \"it beat expectations\", \"about\": \"its news\", \"kind\": \"results\", \"direction\": \"positive\"}",
+                "Alpha sued" => "{\"says\": \"a lawsuit was filed against it\", \"about\": \"its news\", \"kind\": \"legal\", \"direction\": \"neutral\"}",
+                "Beta buys" when times == 1 => "{\"says\": \"it agreed to pay 5 billion for a rival\", \"about\": \"its news\", \"kind\": \"purchase\", \"direction\": \"positive\"}",
+                "Beta buys" => "{\"says\": \"it agreed to buy a rival\", \"about\": \"its news\", \"kind\": \"deal\", \"direction\": \"positive\"}",
                 _ => "I cannot label this article.",
             });
         });
@@ -161,11 +161,11 @@ public partial class FixtureExpectations
     [Fact]
     public void AnAnswersReasonIsReadFromItsObjectAsTheLabellersReaderFindsIt()
     {
-        Assert.Equal("Alpha beat expectations.", LabelAgreement.ReasonOf("Here it is: {\"kind\": \"results\", \"direction\": \"positive\", \"reason\": \" Alpha beat expectations. \"} done"));
+        Assert.Equal("it beat expectations", LabelAgreement.ReasonOf("Here it is: {\"says\": \" it beat expectations \", \"about\": \"its news\", \"kind\": \"results\", \"direction\": \"positive\"} done"));
         Assert.Null(LabelAgreement.ReasonOf("no object here"));
-        Assert.Null(LabelAgreement.ReasonOf("{\"kind\": \"results\", \"reason\": 5}"));
-        Assert.Null(LabelAgreement.ReasonOf("{\"kind\": \"results\", \"reason\": \"  \"}"));
-        Assert.Null(LabelAgreement.ReasonOf("{\"reason\": \"unclosed\""));
+        Assert.Null(LabelAgreement.ReasonOf("{\"kind\": \"results\", \"says\": 5}"));
+        Assert.Null(LabelAgreement.ReasonOf("{\"kind\": \"results\", \"says\": \"  \"}"));
+        Assert.Null(LabelAgreement.ReasonOf("{\"says\": \"unclosed\""));
     }
 
     // Every table's rows, counted, so a comparison is shown to write none.

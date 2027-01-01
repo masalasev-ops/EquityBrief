@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using EquityBrief.Core.News;
 
 namespace EquityBrief.Core.OrderNews;
 
@@ -53,6 +54,11 @@ public sealed record StoryRead(string Id, DateTimeOffset At, string Title, strin
     [JsonIgnore]
     public PriceSince? SinceItself { get; init; }
 
+    // What an analyst changed, a rating or a price target, up or down, or that he changed neither; none where it was not asked, as on
+    // every answer written before it was.
+    // see: Every news line is about the right company and says what its story says, whether or not it stops a buy
+    public string? Change { get; init; }
+
     // The morning it stopped no buy from once its stock had held its price, none while it stops one or where its days ran out first.
     // see: An order company news holds buys again once its stock has held its price over a full session, each bad story passing on its own
     public DateOnly? Freed { get; init; }
@@ -65,6 +71,10 @@ public sealed record StoryRead(string Id, DateTimeOffset At, string Title, strin
 
     [JsonIgnore]
     public DateOnly CountsFrom => From ?? On;
+
+    // What tells it from every other story, which its button marks it by.
+    [JsonIgnore]
+    public string Key => StoryKey.Of(Link, Title, At);
 
     // What the first two answers come to, the second look left out where it is not asked about.
     public static string StateOf(string? answer, string? kind, string? second, bool secondLook = true) => answer switch
@@ -236,6 +246,28 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
 
     [JsonIgnore]
     public string State => Reasons.Count == 0 ? ClearState : Stops || StoppedByABuyout ? HeldState : ShownState;
+
+    // Every story its line could tell of, an opinion only where something was cut.
+    [JsonIgnore]
+    public IEnumerable<StoryRead> Told =>
+        Bad.Concat(Waiting).Concat(Freed).Concat(Past).Concat(Opinions.Where(story => OrderNewsWords.Cut(story) is not null)).Concat(Industry?.Event is { } hurts ? [hurts] : []);
+
+    // The answer with some stories left out of what it tells of.
+    // see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question
+    public OrderMorning Without(IReadOnlySet<string> stories)
+    {
+        StoryRead[] Left(IReadOnlyList<StoryRead> told) => [.. told.Where(story => !stories.Contains(story.Key))];
+
+        return this with
+        {
+            Bad = Left(Bad),
+            Waiting = Left(Waiting),
+            Freed = Left(Freed),
+            Past = Left(Past),
+            Opinions = Left(Opinions),
+            Industry = Industry?.Event is { } hurts && stories.Contains(hurts.Key) ? null : Industry,
+        };
+    }
 
     // An order's answer from what the morning's read found of its stock: the stories from the tenth trading day before its pick to
     // the read, each bad one stopping it for the 10 trading days of what it tells of, and each that waits stopping it that day. A

@@ -7,6 +7,24 @@ public sealed record PriceSeen(TimeOnly Slot, DateTimeOffset At);
 // price was reached, and the check that first saw that price.
 public sealed record OrderDayNews(OrderMorning? Morning, OrderMorning? Later = null, PriceSeen? Seen = null)
 {
+    // The stories the day's answers told of that the operator has marked as the wrong ones since, and the check of the day still to
+    // come that reads the order again without them, none once the last has run.
+    // see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question
+    public IReadOnlyList<MarkedStory> Marked { get; init; } = [];
+
+    public TimeOnly? NextCheck { get; init; }
+
+    // Whether the day is the last an order whose story was marked could buy on, after which no morning reads it again.
+    public bool LastDay { get; init; }
+
+    // The day's answers with those stories left out of them.
+    public OrderDayNews WithoutTheMarked()
+    {
+        var keys = Marked.Select(story => story.Key).ToHashSet(StringComparer.Ordinal);
+
+        return this with { Morning = Morning?.Without(keys), Later = Later?.Without(keys) };
+    }
+
     // The day's answer as its line says it, none where nothing was read. What stopped the buy that morning stands to the day's
     // end, whatever a check found since; a story a check found stands beside it; and a check that could not read the rest adds
     // only the stories it did find.
@@ -60,6 +78,9 @@ public sealed record OrderNewsSaid(DateOnly Day, string State, IReadOnlyList<Lin
 
     // What its morning's read answered, none where its read is still to come or a check alone read it.
     public OrderMorning? Morning { get; init; }
+
+    // The stock it is of, which a story's button marks the story for.
+    public string? Ticker { get; init; }
 }
 
 // Every order's news on one trading day, the one place a page, a list or a message takes an order's line from. It says nothing
@@ -105,6 +126,6 @@ public sealed class OrderNewsBook(DateOnly day, bool binds, bool toCome, IReadOn
             : read;
 
         // What a check finds after the open stops no buy that day, so a strategy's order stands as its morning answered.
-        return new OrderNewsSaid(day, stops ? answered.Morning!.State : answered.Whole!.State, OrderNewsWords.Line(answered)) { Morning = answered.Morning };
+        return new OrderNewsSaid(day, stops ? answered.Morning!.State : answered.Whole!.State, OrderNewsWords.Line(answered, ticker)) { Morning = answered.Morning, Ticker = ticker };
     }
 }

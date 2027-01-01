@@ -400,7 +400,8 @@ public partial class ReadSurface
         // The watch list's two, a card's and the account's, the marking page's, the loop's, a report asked for, taken out and
         // written now, the off-peak run's, and a task the operator paused.
         Assert.Equal(9,Regex.Matches(shell, @"await redrawn\(form, ").Count);
-        Assert.Single(Regex.Matches(shell, @"await redrawn\(null, said\)"));
+        // A stock added from the bar's search and a news story marked as the wrong one, each with no form of its own.
+        Assert.Equal(2, Regex.Matches(shell, @"await redrawn\(null, said\)").Count);
 
         // Drawn without it: by the function itself, as the queue is followed, as a pass's sections land and as the off-peak
         // run moves to another step.

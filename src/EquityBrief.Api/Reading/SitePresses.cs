@@ -4,6 +4,7 @@ using EquityBrief.Core.History;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Research;
 using EquityBrief.Web.App;
+using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
 
@@ -47,6 +48,7 @@ public static class SitePresses
             new("starting the off-peak run", SinglePageApp.OffPeakStartRoute, Form()),
             new("watching a stock", SinglePageApp.WatchPostRoute + NoStock, Form()),
             new("taking a stock off the watch list", SinglePageApp.UnwatchPostRoute + NoStock, Form()),
+            new("marking a story as the wrong one", WrongStory.Route + NoStock, Form((WrongStory.Story, NoRule), (WrongStory.Wrong, WrongStory.Yes))),
             new("saving your account", SinglePageApp.AccountPostRoute, Form(("size", NoStock))),
             new("saying you paused a task", SinglePageApp.TaskPausedRoute, Form(("task", NoStock))),
             new("taking a trade", SinglePageApp.TakenPostRoute + $"{index}/{day}/{NoRule}/{NoStock}", Form()),

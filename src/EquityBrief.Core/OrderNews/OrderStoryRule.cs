@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using EquityBrief.Core.News;
 using EquityBrief.Core.Providers;
 using EquityBrief.Core.Time;
 
@@ -194,10 +195,10 @@ public static class OrderStoryRule
 
     // How far the shares fell on a story, in typical days, where that is a large fall and the story is the company's own news: a
     // filing of its own, or a news story its title gives as its own. It says nothing of an analyst's opinion, nor of a story the
-    // third look found another company's, and it waits for no close still to come.
+    // third look or the question of whose news it is found another company's, and it waits for no close still to come.
     // see: A fall of three typical days or more on a company's own news stops a buy whatever the check makes of the words
-    public static double? FellOn(StoryRead story, bool filing, string ticker, string? company, FirstClose close) =>
-        close.LargeFall is { } fell && story.State != StoryRead.Opinion && story.Why != AnotherCompany && (filing || OrderStoryTitles.OwnNews(story.Title, ticker, company))
+    public static double? FellOn(StoryRead story, bool filing, string ticker, string? company, MemberNames members, FirstClose close) =>
+        close.LargeFall is { } fell && story.State != StoryRead.Opinion && story.Why != AnotherCompany && (filing || OrderStoryTitles.OwnNews(story.Title, ticker, company, members))
             ? fell
             : null;
 

@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using EquityBrief.Core.News;
 using EquityBrief.Core.OrderNews;
 using EquityBrief.Core.Providers;
 using EquityBrief.Core.Quotes;
@@ -209,8 +210,8 @@ public partial class FixtureExpectations
 
         // The two orders of the strategies that were clear are held for the strike, its first telling named; the one held for its own
         // company's news gives both reasons; the picker's is shown and not stopped; and the company it does not hurt is clear.
-        Assert.Equal(("held", "bad-industry-news", "News read from 7 Dec. " + StrikeHolds + ". 1 story unclear"), said["DRIA"]);
-        Assert.Equal(("held", "bad-industry-news", "News read from 7 Dec. " + StrikeHolds + ". 1 story unclear"), said["DRIB"]);
+        Assert.Equal(("held", "bad-industry-news", "News read from 7 Dec. " + StrikeHolds), said["DRIA"]);
+        Assert.Equal(("held", "bad-industry-news", "News read from 7 Dec. " + StrikeHolds), said["DRIB"]);
         Assert.Equal(("held", "bad-news,bad-industry-news", BroxtonHeld + ". " + StrikeHolds), said["BROB"]);
         Assert.Equal("shown", said["PICA"].State);
         Assert.Contains("It stops buys to 7 Jan. " + NoCloseBefore + ". " + StrikeHolds, said["PICA"].Line, StringComparison.Ordinal);
@@ -266,6 +267,26 @@ public partial class FixtureExpectations
         Assert.Equal(["5"], Query(store, "SELECT COUNT(*) FROM industry_story;"));
     }
 
+    // A press on any telling of an industry's event is a press on that event for that stock alone: with the strike's second telling
+    // and the story of the shares it moved both marked for one cruise line, it is clear, and the other is held by the strike still.
+    [Fact]
+    public async Task AnIndustryStoryMarkedAsTheWrongStoryHoldsNothingForThatStockAndStillHoldsTheIndustrysOthers()
+    {
+        using var store = await IndustryStore();
+        var clock = ReadsAt(OrderReadDay);
+
+        foreach (var (link, title) in new[] { ("20270105-0740", "What the missiles did"), ("20270105-0930", "Cruise shares slide on the strike") })
+        {
+            Marks(store, "DRIA", StoryKey.Of("https://example.invalid/market/" + link), title, wrong: true, InNewYork(OrderReadDay, 8, 0));
+        }
+
+        var said = IndustryAnswers(await ReadTheMorning(IndustryReader(store, clock, new MarketsNews(clock, StrikeStories()), new IndustryModel(new RulingModel())), OrderReadDay));
+
+        Assert.Equal("clear", said["DRIA"].State);
+        Assert.Equal(string.Empty, said["DRIA"].Reasons);
+        Assert.Equal(("held", "bad-industry-news", "News read from 7 Dec. " + StrikeHolds), said["DRIB"]);
+    }
+
     // A story the first look calls an event holds nothing where the sentence it rests on states none read by itself: it goes to no
     // company, and one the model gives no answer to, asked twice, is said and holds nothing either.
     [Theory]
@@ -315,8 +336,8 @@ public partial class FixtureExpectations
         {
             var said = IndustryAnswers(run);
 
-            Assert.Equal(("clear", string.Empty, "News read from 7 Dec. " + AgainFromThe6th + ". 1 story unclear"), said["DRIA"]);
-            Assert.Equal(("held", "bad-industry-news", "News read from 7 Dec. " + StrikeHolds + ". 1 story unclear"), said["DRIB"]);
+            Assert.Equal(("clear", string.Empty, "News read from 7 Dec. " + AgainFromThe6th), said["DRIA"]);
+            Assert.Equal(("held", "bad-industry-news", "News read from 7 Dec. " + StrikeHolds), said["DRIB"]);
             Assert.Equal(("held", "bad-news", BroxtonHeld), said["BROB"]);
 
             // The later story is put beside the strike once an order it hurts, by the title, the sentence and the time of each.
@@ -355,7 +376,7 @@ public partial class FixtureExpectations
         {
             var said = IndustryAnswers(run);
 
-            Assert.Equal(("held", "bad-industry-news", $"News read from 7 Dec. Bad industry news: \"{title}\", example.invalid, 6 Jan. It stops buys today and is read again tomorrow. 1 story unclear"), said["DRIA"]);
+            Assert.Equal(("held", "bad-industry-news", $"News read from 7 Dec. Bad industry news: \"{title}\", example.invalid, 6 Jan. It stops buys today and is read again tomorrow"), said["DRIA"]);
             Assert.Equal(new DateOnly(2027, 1, 6), OrderNewsDays.DayOf(Of(run, "DRIA").Morning.Industry!.Event!.At));
         }
     }
@@ -392,7 +413,7 @@ public partial class FixtureExpectations
         var next = ReadsAt(OrderSecondDay);
         var said = IndustryAnswers(await ReadTheMorning(IndustryReader(after, next, Market(next), new IndustryModel(new RulingModel())), OrderSecondDay));
 
-        Assert.Equal(("held", "bad-industry-news", "News read from 7 Dec. " + StrikeHolds + ". Its industry's news could not be read today, so it stays held. 1 story unclear"), said["DRIA"]);
+        Assert.Equal(("held", "bad-industry-news", "News read from 7 Dec. " + StrikeHolds + ". Its industry's news could not be read today, so it stays held"), said["DRIA"]);
         Assert.Equal(("clear", string.Empty), (said["PULC"].State, said["PULC"].Reasons));
     }
 
@@ -511,7 +532,7 @@ public partial class FixtureExpectations
         var run = await ReadTheMorning(IndustryReader(store, clock, new MarketsNews(clock, Strike), new IndustryModel(new RulingModel()), open), OrderReadDay);
 
         Assert.Equal(["BROB", "DRIA", "DRIB", "PICA"], open.Asked.Order(StringComparer.Ordinal));
-        Assert.Equal("News read from 7 Dec. " + StrikeHolds + ". Its shares were 2.5% under their last close at 8:15 am, before the open, which decides nothing. 1 story unclear", SaidOf(Of(run, "DRIA")));
+        Assert.Equal("News read from 7 Dec. " + StrikeHolds + ". Its shares were 2.5% under their last close at 8:15 am, before the open, which decides nothing", SaidOf(Of(run, "DRIA")));
         Assert.All(["DRIB", "BROB", "PICA"], ticker => Assert.DoesNotContain("before the open", SaidOf(Of(run, ticker)), StringComparison.Ordinal));
         Assert.Equal(["held", "held", "shown"], new[] { "DRIB", "BROB", "PICA" }.Select(ticker => Of(run, ticker).Morning.State));
     }

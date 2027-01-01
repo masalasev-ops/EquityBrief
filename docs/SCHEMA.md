@@ -119,6 +119,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `order_news_read` | OrderNewsReader | none | none |
 | `order_story` | OrderNewsReader | none | none |
 | `order_story_answer` | OrderNewsReader | none | none |
+| `order_story_whose` | OrderNewsReader | none | none |
 | `order_news` | OrderNewsReader | none | none |
 | `order_agreement` | OrderNewsReader | none | none |
 | `stock_deal` | OrderNewsReader | none | none |
@@ -222,6 +223,9 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `news_article` | NewsPulseCounter | none | none |
 | `news_label` | NewsLabeller | none | NewsLabeller |
 | `label_pin` | NewsLabeller | none | none |
+| `news_press` | ReadApi | none | none |
+| `news_test_story` | NewsQuestionTest | none | none |
+| `news_test_run` | NewsQuestionTest | none | none |
 | `research_section` | ResearchRunner, ProseWriter | ClaimChecker | none |
 | `theme_section` | ThemeResearchRunner | ClaimChecker | none |
 | `source_document` | ResearchRunner, ThemeResearchRunner | none | none |
@@ -3696,6 +3700,29 @@ Primary key: `ticker`, `story_id`, `pin`, `run_id`.
 
 **The model's answers to one story, inserted by the order news reader alone as each arrives and never updated or deleted, the table's triggers refusing both** (see: A pinned local model answers one fixed question about each story before a buy, and code decides the order). A story is asked once under a version, and again only where no answer could be read. A yes its second look also answered yes, of any kind but an analyst's cut, is put to the third look, which says what the text states and never whether it is bad; code decides that from what it states, the story's own day, the company's results, its filings and what the shares did, each time an order is read, so no verdict is stored here (see: A lowered forecast stops a buy whatever the shares did, and a small miss only where they fell on it). An answer given by any model but the version's own is not kept. Read by the order news reader alone, and by no rule, account or page.
 
+### order_story_whose
+Grain: one row per stock, story, question, version of the morning's settings and run that asked, from migration 237.
+
+| Column | Type | Notes |
+|---|---|---|
+| `ticker` | TEXT | the stock |
+| `story_id` | TEXT | the story, as `order_story` numbers it |
+| `question_sha256` | TEXT | the SHA-256 of the question the labels ask, its words, its shape and the lengths a story is cut at, with the second question an analyst's story is asked |
+| `pin` | INTEGER | the version of the morning's settings and its model, as `order_news_pin` numbers it |
+| `run_id` | TEXT | the run that asked |
+| `about` | TEXT | whose news it is: `its news`, `only named` or `another company of the same name or ticker`, null where no answer could be read |
+| `says` | TEXT | what the story says of the company, null where it holds a figure or where the question was not put because the words settle whose it is |
+| `kind` | TEXT | the kind of story, one of the nine keys, null where that question was not put or gave no answer |
+| `direction` | TEXT | `positive`, `negative` or `neutral`, null with the kind |
+| `change` | TEXT | what an analyst changed: `rating cut`, `price target cut`, `rating raised`, `price target raised` or `none of these`, null where he was not asked of |
+| `cause` | TEXT | why no answer could be read, null where one was |
+| `seconds` | REAL | the seconds its asks took together, a statistic |
+| `asked_at` | TEXT | UTC instant |
+
+Primary key: `ticker`, `story_id`, `question_sha256`, `pin`, `run_id`.
+
+**Whose news a story read before a buy is, inserted by the order news reader alone as each answer arrives and never updated or deleted, the table's triggers refusing both** (see: Every news line is about the right company and says what its story says, whether or not it stops a buy). It is asked only where the answer decides something: of a story whose title and opening name the company nowhere, before any look at it; and after the looks of one they both held, of an analyst's or a writer's view, and of one the shares fell far on. A filing is never asked of. An answer stands for its story while the question and the model stand, and nothing is asked before the marked stories were read under both (see: A change of the news question or its model goes live only after the marked stories are read again). Read by the order news reader alone, and by no rule, account or page.
+
 ### order_news
 Grain: one row per day, time of the read, index, account, stock, night it was picked and run, from 27.1.
 
@@ -3715,13 +3742,13 @@ Grain: one row per day, time of the read, index, account, stock, night it was pi
 | `binds` | INTEGER | 1 for the read before the open, whose answer the account follows on each order it stops; 0 for a check's, one by hand and one of the trial |
 | `state` | TEXT | `clear`, `held` where a reason stops it, or `shown` where one was found on an order it does not stop |
 | `reasons` | TEXT | every reason that applies, `your-word` from 27.3i where the operator held it that day, `not-read`, `bought-out` from 27.2d where its company has agreed to be bought out and the deal stands, `bad-news`, `not-settled` where a story waits for its shares' next whole session or its filing, `bad-industry-news` from 27.3j where news of its industry holds it, and `results`, joined by commas, empty where none does |
-| `detail` | TEXT | JSON: the days read, what could not be read and why, the results date, each bad story within its 10 trading days and past them, one that stops a buy by its shares' fall with how far they fell, each that waits and for what, each both looks held and code let go with why, the analysts' cuts, how many stories were unclear and the fund it fell with; from 27.2d the filing its company agreed to be bought out in with the sentence that says so, and how its index's fund moved over the last trading day and the last 5, null where its closes are not stored; from 27.3i the operator's reason where they held it that day; from 27.3j its industry's news where an event holds it or held it, the story and its sentence, whether it stops the day, the day it may buy again from, why the industry's news could not be read where it could not, and how far the stock stood from its last close before the open; from 27.3k beside each bad story what happened in plain words where a filing tells it, how far the stock had moved from its last close before the story by its latest, whether it had traded a whole session since and held its price, and what keeps its ten days whatever the price does; the last instant the stories let go are told through and the day the order could buy again from; and whether an event the industry's news tells of had been settled from by the morning that found it |
+| `detail` | TEXT | JSON: the days read, what could not be read and why, the results date, each bad story within its 10 trading days and past them, one that stops a buy by its shares' fall with how far they fell, each that waits and for what, each both looks held and code let go with why, the analysts' cuts, how many stories were unclear and the fund it fell with; from 27.2d the filing its company agreed to be bought out in with the sentence that says so, and how its index's fund moved over the last trading day and the last 5, null where its closes are not stored; from 27.3i the operator's reason where they held it that day; from 27.3j its industry's news where an event holds it or held it, the story and its sentence, whether it stops the day, the day it may buy again from, why the industry's news could not be read where it could not, and how far the stock stood from its last close before the open; from 27.3k beside each bad story what happened in plain words where a filing tells it, how far the stock had moved from its last close before the story by its latest, whether it had traded a whole session since and held its price, and what keeps its ten days whatever the price does; from 28.7a beside an analyst's story what he changed; the last instant the stories let go are told through and the day the order could buy again from; and whether an event the industry's news tells of had been settled from by the morning that found it |
 | `pin` | INTEGER | the version of the question, null where none was written |
 | `read_at` | TEXT | UTC instant it was answered |
 
 Primary key: `session_date`, `slot`, `index_code`, `who`, `ticker`, `listed`, `run_id`.
 
-**Each order's answer each time its stock's news was read, inserted by the order news reader alone and never updated or deleted, the table's triggers refusing both** (see: An order buys only on a morning its news and filings and next results were read and nothing stops it). Code writes it from the stored stories and answers: an order is held where its news, its filings or its results date could not be read, from 27.2d where its company has agreed to be bought out and the deal stands (see: A company that has agreed to be bought out is bought by no order while the deal stands), where a bad story or filing, by its words or by a fall of three typical days on it, is within 10 trading days of its own date and from 27.3k has not been let go by a stock that held its price (see: An order company news holds buys again once its stock has held its price over a full session, each bad story passing on its own), where a story would stop it by what is still to come, from 27.3j where news of its industry holds it (see: News that hurts a stock's whole industry stops its buys until the news is no worse and the stock has settled), or where its results are due within 5 trading days, and every reason that applies is kept. An industry's event is taken up each day from the newest earlier day's answers for the stock, whichever read of that day gave them, and so from 27.3k is how far its bad stories were let go. How its index's fund moved is told beside them and is a reason for nothing (see: Each order's check before the open tells how its index's fund moved, and holds no order for it). An order the morning's read never reached is written as not read. From 27.3i an order the operator holds for the day gets one more row beside the morning's, that answer with their reason added and a run of its own, and the newest row that binds is the one read (see: The operator's word holds a strategy's order from buying for one day, written beside the morning's answer and never over it). From 27.2 the read before the open binds: the first trading day holding a row that binds is the first the check stops a buy on, and from it a morning with no clear answer keeps the account from buying that day, whether its answer was held or none stands. A check reads again the news of each stock an order reached its price in, and its answer binds nothing: it adds to the order's line what came out since. From 27.2a the trial's newest answers on the paper trades, read over a copy of the store, are added here by the same writer under slot `trade`, each with the run that gave it and this store's own version in `pin`, which asked the same question of the same model; their stories and the model's answers stay in the copy (see: The report comes first in two early parts, and no rule change is approved before the years to 2018 stand on its page). Read by Paper reads, which gives the accounts' step the mornings each order was clear, the pages each order's line and the report what was known of each trade before its buy, and by the order news reader; no rule reads it (see: Each strategy runs on paper without the news check beside its account).
+**Each order's answer each time its stock's news was read, inserted by the order news reader alone and never updated or deleted, the table's triggers refusing both** (see: An order buys only on a morning its news and filings and next results were read and nothing stops it). Code writes it from the stored stories and answers: an order is held where its news, its filings or its results date could not be read, from 27.2d where its company has agreed to be bought out and the deal stands (see: A company that has agreed to be bought out is bought by no order while the deal stands), where a bad story or filing, by its words or by a fall of three typical days on it, is within 10 trading days of its own date and from 27.3k has not been let go by a stock that held its price (see: An order company news holds buys again once its stock has held its price over a full session, each bad story passing on its own), where a story would stop it by what is still to come, from 27.3j where news of its industry holds it (see: News that hurts a stock's whole industry stops its buys until the news is no worse and the stock has settled), or where its results are due within 5 trading days, and every reason that applies is kept. An industry's event is taken up each day from the newest earlier day's answers for the stock, whichever read of that day gave them, and so from 27.3k is how far its bad stories were let go. How its index's fund moved is told beside them and is a reason for nothing (see: Each order's check before the open tells how its index's fund moved, and holds no order for it). An order the morning's read never reached is written as not read. From 27.3i an order the operator holds for the day gets one more row beside the morning's, that answer with their reason added and a run of its own, and the newest row that binds is the one read (see: The operator's word holds a strategy's order from buying for one day, written beside the morning's answer and never over it). From 28.7a so does an order whose stock had a story marked as the wrong one, or taken back, since its morning was read: the 10 am or the 3 pm check writes that morning's answer once more without the story, under a run of its own (see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question). From 27.2 the read before the open binds: the first trading day holding a row that binds is the first the check stops a buy on, and from it a morning with no clear answer keeps the account from buying that day, whether its answer was held or none stands. A check reads again the news of each stock an order reached its price in, and its answer binds nothing: it adds to the order's line what came out since. From 27.2a the trial's newest answers on the paper trades, read over a copy of the store, are added here by the same writer under slot `trade`, each with the run that gave it and this store's own version in `pin`, which asked the same question of the same model; their stories and the model's answers stay in the copy (see: The report comes first in two early parts, and no rule change is approved before the years to 2018 stand on its page). Read by Paper reads, which gives the accounts' step the mornings each order was clear, the pages each order's line and the report what was known of each trade before its buy, and by the order news reader; no rule reads it (see: Each strategy runs on paper without the news check beside its account).
 
 ### order_agreement
 Grain: one row per stock and 8-K read for whether its company has agreed to be bought out, from 27.2d.
@@ -5868,17 +5895,17 @@ Grain: one row per ticker per article per profile per instruction version.
 | `profile` | TEXT | the profile that labelled it: the news job's paid profile under instruction version 1, the local profile under the labeller's pin from version 2 |
 | `instruction_version` | INTEGER | the instruction's version it was labelled under |
 | `model` | TEXT | the model as the provider or the runtime answered, with the options it was asked with |
-| `outcome` | TEXT | `labelled` or `unreadable` |
-| `cause` | TEXT | why an answer was unreadable, one of the seven causes, null on a label |
-| `kind` | TEXT | one of the nine kinds, by its readable name under version 1 and by its one-word key from version 2, null on an unreadable answer |
-| `direction` | TEXT | `positive`, `negative` or `neutral`, null on an unreadable answer |
-| `reason` | TEXT | one sentence holding no digit, null on an unreadable answer |
+| `outcome` | TEXT | `labelled`, `unreadable`, or from version 3 `not its news` where the story is not the stock's own |
+| `cause` | TEXT | why an answer was unreadable, one of the eight causes; from version 3, on a story not the stock's own, whose it is or what its words showed; null on a label |
+| `kind` | TEXT | one of the nine kinds, by its readable name under version 1 and by its one-word key from version 2, null on every row but a label |
+| `direction` | TEXT | `positive`, `negative` or `neutral`, null on every row but a label |
+| `reason` | TEXT | through version 2 one sentence holding no digit; from version 3 what the story says of the company, in at most fifteen words, null where those hold a figure; null on every row but a label |
 | `labelled_at` | TEXT | UTC instant |
 | `run_id` | TEXT | the labeller's run that wrote it |
 
 Primary key: `ticker`, `article_id`, `profile`, `instruction_version`.
 
-Insert only, with a conflict ignored, so a label is never overwritten and after a switch the new profile writes rows of its own, the paid profile's labels standing beside the local ones; an unreadable answer keeps its row so the article is not asked again under that profile and version, and a story the runtime did not answer is given no row, so the next run asks it again. Retained forever, with its article: the trigger `news_label_is_kept`, from migration 234, refuses the delete of any row whose `outcome` is not `unreadable`, and the labeller, declared above as this table's deleter, removes an unreadable one alone, by hand, so its story is asked again (see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them) (see: The news labeller is a process of its own the off-peak run starts, and labels on the local model under a pin of its own).
+From version 3 a row says whose news its story is before it says what kind: the labels are asked under the question that asks both, a story with no row of that version is drawn as not checked yet with no label and counts for nothing, and one that is not the stock's own stays here with why and is drawn nowhere (see: Every news line is about the right company and says what its story says, whether or not it stops a buy). Insert only, with a conflict ignored, so a label is never overwritten and after a switch the new profile writes rows of its own, the paid profile's labels standing beside the local ones; an unreadable answer keeps its row so the article is not asked again under that profile and version, and a story the runtime did not answer is given no row, so the next run asks it again. Retained forever, with its article: the trigger `news_label_is_kept`, from migration 234, refuses the delete of any row whose `outcome` is not `unreadable`, and the labeller, declared above as this table's deleter, removes an unreadable one alone, by hand, so its story is asked again (see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them) (see: The news labeller is a process of its own the off-peak run starts, and labels on the local model under a pin of its own).
 
 ### label_pin
 Grain: one row per version the news labeller labels under on the local model, from the 18.4 correction of 2026-10-28, written by hand.
@@ -5903,7 +5930,92 @@ Grain: one row per version the news labeller labels under on the local model, fr
 
 Primary key: `id`.
 
-Insert by the labeller's pin by hand, `label-news --pin`, and never by a run that labels; the newest row is the pin every run compares before it asks, and a run whose model, file, instruction's version or window differs from it labels nothing and names the part, the file read by its size and modified instant and by its hash where either differs (see: The news labeller is a process of its own the off-peak run starts, and labels on the local model under a pin of its own).
+Insert by the labeller's pin by hand, `label-news --pin`, and never by a run that labels; the newest row is the pin every run compares before it asks, and a run whose model, file, instruction's version or window differs from it labels nothing and names the part, the file read by its size and modified instant and by its hash where either differs (see: The news labeller is a process of its own the off-peak run starts, and labels on the local model under a pin of its own). From 28.7a no version is written for a question and a model file no row of `news_test_run` stands under (see: A change of the news question or its model goes live only after the marked stories are read again).
+
+### news_press
+Grain: one row per press of the Wrong story button on a stock's story, and one per press that takes it back, from migration 235.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INTEGER | the press, in the order made |
+| `ticker` | TEXT | the stock whose page or line it was pressed on |
+| `company` | TEXT | its company's name as held then |
+| `story_key` | TEXT | the story: the first sixteen hex characters of a hash of its link, or of its title and instant where it has no link, which is `news_label`'s own number for it |
+| `wrong` | INTEGER | 1 where it was marked as the wrong story, 0 where that was taken back |
+| `title` | TEXT | its title |
+| `link` | TEXT | its address, null where it has none |
+| `source` | TEXT | the site that published it |
+| `published_at` | TEXT | UTC instant it came out |
+| `text` | TEXT | its text as the store held it |
+| `kind` | TEXT | the kind its label gave it then, null where it had none |
+| `direction` | TEXT | the direction its label gave it then, null with the kind |
+| `pressed_at` | TEXT | UTC instant |
+
+Primary key: `id`.
+
+**What the operator said of a story, inserted by the read surface alone on their press and never updated or deleted, the table's triggers refusing both** (see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question). The newest row of a stock and a story is what stands. A marked story counts for nothing on that stock's page, which says it was marked, is left out of the AI stock picker's sheet from the next night, and keeps no order from buying from the next check that reads the news. Another stock the same story is about keeps it. Read by the read surface, the order news reader, the picker's fact writer and the test of the news question, and by no rule.
+
+### news_test_story
+Grain: one row per story marked by hand before any answer about it was seen, from migration 236.
+
+| Column | Type | Notes |
+|---|---|---|
+| `story` | INTEGER | the story, in the order loaded |
+| `ticker` | TEXT | the stock it was shown on |
+| `company` | TEXT | its company's name |
+| `story_key` | TEXT | the story, numbered as `news_press` numbers one |
+| `title` | TEXT | its title |
+| `link` | TEXT | its address, null where it has none |
+| `source` | TEXT | the site that published it |
+| `published_at` | TEXT | UTC instant it came out |
+| `text` | TEXT | its text |
+| `drawn` | TEXT | how it was drawn: `random` from every stored story of the three indexes, `analyst` at random from the analysts' stories, or `held` where it had held a buy |
+| `its` | TEXT | whether it is the company's news by the mark: `yes`, `no`, or `either` where both readings are right |
+| `kinds` | TEXT | every kind that would be right, by its key, parted by spaces |
+| `directions` | TEXT | every direction that would be right, parted by spaces |
+| `bad_news` | INTEGER | 1 where it is real bad news for the company |
+| `bad_words` | TEXT | the sentence a hold rested on, null where it held none |
+| `before_kind` | TEXT | the kind the label before the question gave it, null where it had none |
+| `before_direction` | TEXT | the direction that label gave it, null with the kind |
+| `loaded_at` | TEXT | UTC instant it was loaded |
+| `run_id` | TEXT | the run that loaded it |
+
+Primary key: `story`. Unique: `drawn`, `ticker`, `story_key`.
+
+**The stories the news question is tested on, inserted by the test alone from a file and never updated or deleted, the table's triggers refusing both** (see: A change of the news question or its model goes live only after the marked stories are read again). They are kept whole as they were marked, apart from `news_article`. Read by the test alone.
+
+### news_test_run
+Grain: one row per whole reading of the marked stories, from migration 236.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INTEGER | the reading, in the order made |
+| `run_id` | TEXT | the run |
+| `question_version` | INTEGER | the question's version |
+| `question_sha256` | TEXT | the SHA-256 of everything that decides what the model is sent |
+| `model` | TEXT | the model as the runtime answered |
+| `model_sha256` | TEXT | its file's SHA-256, hashed whole |
+| `drawn_at_random` | INTEGER | how many stories drawn at random it read |
+| `marked_wrong` | INTEGER | how many the operator had marked as the wrong story |
+| `shown_before` | INTEGER | of those drawn at random, how many a page showed before |
+| `shown_now` | INTEGER | how many it would show now |
+| `company_before` | INTEGER | lines about the wrong company before |
+| `company_now` | INTEGER | lines about the wrong company now |
+| `label_before` | INTEGER | lines about the right company saying what the story does not, before |
+| `label_now` | INTEGER | the same now |
+| `left_out` | INTEGER | the company's own stories left out now |
+| `bad_news` | INTEGER | how many of every story read are real bad news |
+| `bad_missed_before` | INTEGER | how many of those were missed before |
+| `bad_missed_now` | INTEGER | how many are missed now |
+| `newly_missed` | INTEGER | how many are missed now that were caught before |
+| `not_answered` | INTEGER | answers code could not read |
+| `wrong` | TEXT | JSON: each story still read wrongly, its stock, its title, what is wrong and what it was read as |
+| `seconds` | REAL | the seconds the reading took, a statistic |
+| `read_at` | TEXT | UTC instant it ended |
+
+Primary key: `id`.
+
+**What the news question came to over the marked stories, inserted by the test alone and never updated or deleted, the table's triggers refusing both** (see: A change of the news question or its model goes live only after the marked stories are read again). A reading cut short stores nothing. The labeller writes no version for a question and a model file no row here stands under, and a morning before such a row asks whose news no story is. Read by the labeller, the order news reader and the Run page, which draws the newest.
 
 ### research_section
 Grain: one row per ticker, section and version.

@@ -125,22 +125,6 @@ public sealed partial class ReadSurface
         Assert.DoesNotContain("one-off", EntryWords.HomeLine(nothing), StringComparison.Ordinal);
     }
 
-    // A stop inside a company's name is no sentence end; a stop before a capital is, and so is any question or exclamation mark.
-    [Theory]
-    [InlineData("The acquisition of RXO by C.H. Robinson is viewed by many analysts as a strategic move.", null)]
-    [InlineData("The article discusses the risks of the proposed acquisition of RXO by C.H. Robinson", null)]
-    [InlineData("The article primarily discusses the earnings results of Rollins, Inc. and mentions Equifax only as a comparison.", null)]
-    [InlineData("The article provides a commentary on Ferrovial N.V. while comparing its valuation to peers.", null)]
-    [InlineData("It mentions W.R. Berkley Corporation as a peer.", null)]
-    [InlineData("It mentions U.S. Bancorp as a peer.", null)]
-    [InlineData("Sales rose. Margins widened too.", NewsInstruction.NotOneSentence)]
-    [InlineData("Sales rose at the group. A rival said so.", NewsInstruction.NotOneSentence)]
-    [InlineData("Is it good? Margins widened too.", NewsInstruction.NotOneSentence)]
-    [InlineData("It did well! margins widened too.", NewsInstruction.NotOneSentence)]
-    [InlineData("Sales rose to a record A. Margins widened too.", null)]
-    public void ALabelsSentenceIsReadWithTheStopsInACompanysName(string reason, string? cause) =>
-        Assert.Equal(cause, NewsInstruction.Read("{\"kind\":\"deal\",\"direction\":\"neutral\",\"reason\":\"" + reason + "\"}").Cause);
-
     [Fact]
     public void AStoryTheLabellerCouldNotLabelSaysWhyAndTheProofPassesThePageThatStatesIt()
     {

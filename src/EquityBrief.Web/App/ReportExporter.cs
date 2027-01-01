@@ -62,7 +62,7 @@ public sealed partial class ReportExporter : IComponent
             <div class="wrap exported">
             <h1>{{{title}}}</h1>
             <p class="exported">One name's report, exported from EquityBrief with every figure as the store held it{{{held}}}{{{stamped}}}. <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false">Dark palette</button></p>
-            {{{Stamped(Unrouted(Opened(region)))}}}
+            {{{Stamped(Unrouted(Opened(Marks.WrongStory.Without(region))))}}}
             </div>
             <script>{{{ThemeScript}}}</script>
             </body>

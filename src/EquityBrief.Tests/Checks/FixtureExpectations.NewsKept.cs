@@ -27,7 +27,7 @@ public partial class FixtureExpectations
             "INSERT INTO news_article (ticker, article_id, link, title, source, published_at, text, length, admissibility, session_date) VALUES " +
             $"('{ticker}', '{id}', 'https://example.invalid/{id}', '{title}', 'wire', '{published}', 'The company said so in a statement.', 36, '{admissibility}', '{stored}');");
 
-    internal static void StoryLabelled(TemporaryStore store, string ticker, string id, string direction, string labelled, string profile = "gemma-4", int version = 2, string kind = "results") =>
+    internal static void StoryLabelled(TemporaryStore store, string ticker, string id, string direction, string labelled, string profile = "gemma-4", int version = NewsInstruction.Version,string kind = "results") =>
         store.Execute(
             "INSERT INTO news_label (ticker, article_id, profile, instruction_version, model, outcome, cause, kind, direction, reason, labelled_at, run_id) VALUES " +
             FormattableString.Invariant($"('{ticker}', '{id}', '{profile}', {version}, 'the model that read it', 'labelled', NULL, '{kind}', '{direction}', 'The company said so.', '{labelled}', 'label-news-older');"));
@@ -200,9 +200,10 @@ public partial class FixtureExpectations
             StoryStored(store, "BBB", "later", "BBB in December", later + "T12:00:00Z", later);
         }
 
-        // Stored before the days read and stamped inside the thirty.
+        // Stored before the days read and stamped inside the thirty, and labelled under the question the store's other labels were asked
+        // by: a first label under a newer one is when the sheets begin to read that one's alone, however old its story.
         StoryStored(store, "AAA", "o1", "AAA stamped ahead", "2026-11-12T12:00:00Z", "2026-10-09");
-        StoryLabelled(store, "AAA", "o1", "negative", "2026-11-13T04:00:00Z");
+        StoryLabelled(store, "AAA", "o1", "negative", "2026-11-13T04:00:00Z", version: 2);
 
         using var without = WithoutItsOlderStories(store);
 

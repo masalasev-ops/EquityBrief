@@ -1,3 +1,4 @@
+using EquityBrief.Api.Reading;
 using EquityBrief.Core.Components;
 using EquityBrief.Core.OrderNews;
 using EquityBrief.Data;
@@ -10,16 +11,17 @@ namespace EquityBrief.Tests.Checks;
 
 // rules-choose-the-stocks, the read before a buy: the local model answers one fixed question about each story of a stock an order
 // could buy, and its answers reach that read alone. The reader is no deciding component and its code sits under none of the
-// deciding folders; it writes its own nine tables and the run log alone; no other component touches the seven that hold its pin,
-// the stories, the model's answers to them and the filings a company's own sale is told from; and no source under the folders an
-// account's orders are worked, priced and filled in names where a model's output is stored. What code then gave each order that
+// deciding folders; it writes its own ten tables and the run log alone; no other component touches the eight that hold its pin,
+// the stories, which a press that marks one alone reads beside it, the model's answers to them, whose news it said each is and the
+// filings a company's own sale is told from; and no source under the folders an account's orders are worked, priced and filled in
+// names where a model's output is stored. What code then gave each order that
 // morning, and from which day code told that a stock's company is being bought out, are read by the one reader of the accounts and
 // written by the read alone, and no source under the deciding folders names either.
 // see: A pinned local model answers one fixed question about each story before a buy, and code decides the order
 public partial class RulesChooseTheStocks
 {
     internal static readonly DataStore[] OrderNewsTables =
-        [DataStore.OrderNewsPin, DataStore.OrderNewsRead, DataStore.OrderStory, DataStore.OrderStoryAnswer, DataStore.OrderNews, DataStore.OrderAgreement, DataStore.IndustryStory, DataStore.IndustryStoryAnswer, DataStore.StockDeal];
+        [DataStore.OrderNewsPin, DataStore.OrderNewsRead, DataStore.OrderStory, DataStore.OrderStoryAnswer, DataStore.OrderStoryWhose, DataStore.OrderNews, DataStore.OrderAgreement, DataStore.IndustryStory, DataStore.IndustryStoryAnswer, DataStore.StockDeal];
 
     // What code answered from them, which the accounts are worked from: each order's own answer, and the days a stock's company was
     // being bought out.
@@ -30,6 +32,12 @@ public partial class RulesChooseTheStocks
 
     // The components beside the read that read what code answered.
     internal static readonly string[] OrderAnswerReaders = [nameof(PaperReads)];
+
+    // The stories themselves, which the read surface reads at a press of Wrong story, to keep the one marked as it stood.
+    // see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question
+    internal static readonly DataStore[] StoriesMarked = [DataStore.OrderStory, DataStore.IndustryStory];
+
+    internal static readonly string[] StoryMarkers = [nameof(ReadApi)];
 
     // How a source names an order's answer, the mornings the accounts are worked over or the days a company was being bought out.
     internal static readonly string[] OrderAnswerWords = ["order_news", nameof(DataStore.OrderNews), nameof(HeldMornings), "stock_deal", nameof(DataStore.StockDeal)];
@@ -53,12 +61,14 @@ public partial class RulesChooseTheStocks
             .Select(touch => $"{name} writes {touch.Store}"),
     ];
 
-    // Every table of the read a component touches, less what code answered where a reader of the answers only reads it.
+    // Every table of the read a component touches, less what code answered where a reader of the answers only reads it, and less the
+    // stories where the press that marks one only reads them.
     static IReadOnlyList<string> TouchesTheRead(string name, Declared access) =>
     [
         .. OrderNewsTables
             .Where(table => access.On(table) != Touch.None)
             .Where(table => !AnsweredByCode.Contains(table) || !OrderAnswerReaders.Contains(name) || access.On(table) != Touch.Read)
+            .Where(table => !StoriesMarked.Contains(table) || !StoryMarkers.Contains(name) || access.On(table) != Touch.Read)
             .Select(table => $"{name} touches {table}"),
     ];
 
@@ -120,6 +130,14 @@ public partial class RulesChooseTheStocks
         Assert.Equal(["a filler touches OrderNews"], TouchesTheRead("a filler", answer));
         Assert.Equal(["PaperReads touches OrderNews"], TouchesTheRead(nameof(PaperReads), new Declared([new StoreTouch(DataStore.OrderNews, Touch.Read | Touch.Insert)], [])));
         Assert.Equal(["PaperReads touches OrderStoryAnswer"], TouchesTheRead(nameof(PaperReads), planted));
+
+        // The stories: read by the press that marks one, read by another or written by it a fault, and no answer of the model read by it.
+        var story = new Declared([new StoreTouch(DataStore.OrderStory, Touch.Read)], []);
+
+        Assert.Empty(TouchesTheRead(nameof(ReadApi), story));
+        Assert.Equal(["a filler touches OrderStory"], TouchesTheRead("a filler", story));
+        Assert.Equal(["ReadApi touches OrderStory"], TouchesTheRead(nameof(ReadApi), new Declared([new StoreTouch(DataStore.OrderStory, Touch.Read | Touch.Insert)], [])));
+        Assert.Equal(["ReadApi touches OrderStoryAnswer"], TouchesTheRead(nameof(ReadApi), planted));
 
         // And the days a stock's company was being bought out the same.
         var deal = new Declared([new StoreTouch(DataStore.StockDeal, Touch.Read)], []);

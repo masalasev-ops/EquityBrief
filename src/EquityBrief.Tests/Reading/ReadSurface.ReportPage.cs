@@ -53,10 +53,10 @@ public partial class ReadSurface
     // A story the feed tagged a member with is the member's only where its title or its opening names the company by its
     // name or by its ticker beside an American exchange or a ticker's own marks, and a listing on another exchange is never
     // the member's: ROP's Roche stories, tagged with Roche's own listing under the same three letters, are none of Roper's,
-    // and nor is a story naming Roper only further in, as the parent of a business, a fund's holding or a peer.
-    // see: A story is a member's where its title or its opening names the company by its name or its American listing, and no other story is drawn or counted
+    // and nor does a story naming Roper only further in, as the parent of a business, a fund's holding or a peer, name it at all.
+    // see: Every news line is about the right company and says what its story says, whether or not it stops a buy
     [Fact]
-    public void AStoryIsAMembersOnlyWhereItsTitleOrOpeningNamesTheCompanyOrItsAmericanListing()
+    public void AStoryNamesACompanyOnlyInItsTitleOrItsOpeningAndByItsNameOrItsAmericanListing()
     {
         const string Roper = "Roper Technologies Inc";
 
@@ -103,11 +103,12 @@ public partial class ReadSurface
         Assert.Equal(["ROP"], EquityBrief.Core.Providers.NewsAttribution.ByName([read]).Keys);
         Assert.Empty(EquityBrief.Core.Providers.NewsAttribution.ByName([read with { American = [] }]));
 
-        // A name no index holds carries no company, and its stories are kept as stored.
-        string[] stories = ["Roche keeps 2026 outlook"];
-
-        Assert.Single(EquityBrief.Core.News.StoryMatch.Members(stories, story => (story, string.Empty), "ROP", null));
-        Assert.Empty(EquityBrief.Core.News.StoryMatch.Members(stories, story => (story, string.Empty), "ROP", Roper));
+        // Whose news a story is that names the company nowhere is settled by no word of it, so the model is asked, with a company on file
+        // or without; one that gives the letters as another exchange's is another's by its words.
+        Assert.All(new[] { null, Roper }, company => Assert.Null(EquityBrief.Core.News.WhoseNews.Settled("Roche keeps 2026 outlook", string.Empty, "ROP", company, EquityBrief.Core.News.MemberNames.None)));
+        Assert.Equal(
+            new EquityBrief.Core.News.Whose(false, EquityBrief.Core.News.WhoseNews.OtherListing),
+            EquityBrief.Core.News.WhoseNews.Settled("What Could Roche Holding (SWX:ROP) Gain?", string.Empty, "ROP", Roper, EquityBrief.Core.News.MemberNames.None));
     }
 
     // Why the trend rule read a range, in plain words from its three inputs: ROP's close and averages rose, and its newest
@@ -490,13 +491,15 @@ public partial class ReadSurface
         Assert.Equal(ReportProof.Unexamined, Verdict(ReportProof.Evaluate("CCC", "<tr id=\"move-CCC-1\" data-cause=\"news\"><td>2026-10-26</td><td class=\"cause\"><a href=\"https://x.example/\">EBITDA beats</a></td></tr>"), "abbreviations"));
         Assert.Equal(ReportProof.Failed, Verdict(ReportProof.Evaluate("CCC", "<p class=\"prose\">Revenue rose, while D1 gives the reason.</p>"), "markers"));
 
-        // The news region states the stories it left out and its counts add up over the stories it kept: seven, six in the
-        // whole list and one opinion, the six one positive, one negative, one neutral and three not labelled.
-        const string News = "<div class=\"news-region\" data-ticker=\"CCC\" data-articles=\"7\" data-all=\"6\" data-positive=\"1\" data-negative=\"1\" data-neutral=\"1\" data-opinion=\"1\" data-unlabelled=\"3\" data-left-out=\"35\">";
+        // The news region's counts add up over the stories it draws: seven, six in the whole list and one opinion, the six one
+        // positive, one negative, one neutral and three not labelled, or two and one the operator marked as the wrong story.
+        const string News = "<div class=\"news-region\" data-ticker=\"CCC\" data-articles=\"7\" data-all=\"6\" data-positive=\"1\" data-negative=\"1\" data-neutral=\"1\" data-opinion=\"1\" data-unlabelled=\"3\">";
+        const string Marked = "<li class=\"news-row\" data-article=\"a\" data-state=\"marked\" data-tabs=\"all\">";
 
         Assert.Equal(ReportProof.Passed, Verdict(ReportProof.Evaluate("CCC", News), "news-matched"));
         Assert.Equal(ReportProof.Failed, Verdict(ReportProof.Evaluate("CCC", News.Replace("data-unlabelled=\"3\"", "data-unlabelled=\"2\"")), "news-matched"));
-        Assert.Equal(ReportProof.Failed, Verdict(ReportProof.Evaluate("CCC", News.Replace(" data-left-out=\"35\"", string.Empty)), "news-matched"));
+        Assert.Equal(ReportProof.Passed, Verdict(ReportProof.Evaluate("CCC", News.Replace("data-unlabelled=\"3\"", "data-unlabelled=\"2\"") + Marked), "news-matched"));
+        Assert.Equal(ReportProof.Failed, Verdict(ReportProof.Evaluate("CCC", News + Marked), "news-matched"));
         Assert.Equal(ReportProof.Unexamined, Verdict(held, "news-matched"));
 
         // The peer group is read against the company's own segments: ROP's software segments, most of its revenue, in a group

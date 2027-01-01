@@ -19,7 +19,7 @@ public partial class ReadSurface
     [
         CheckReach.Key("15.9 Name", "News"),
         CheckReach.Key("15.7 Tonight", "The list, the positive and negative stories of the thirty days before the night as the name page's bar counts them"),
-        CheckReach.Key("15.10 Run", "Research and spend, the news labeller's line naming the local model it labelled on and saying it spent nothing with the articles labelled and the unreadable answers by cause and the stories the runtime did not answer and what stopped it and why and a paid run's line read on the rows it wrote with what its labelling cost and the month's against its limit"),
+        CheckReach.Key("15.10 Run", "Research and spend, the news labeller's line naming the local model it labelled on and saying it spent nothing with the articles labelled and those not the stock's own and the unreadable answers by cause and the stories the runtime did not answer and what stopped it and why and a paid run's line read on the rows it wrote with what its labelling cost and the month's against its limit"),
         CheckReach.Key("15.10 Run", "What else is waiting on a count, the nights the news labeller ran against twenty with its measured duration and its month's spend and the share of answers refused for a digit"),
     ];
 
@@ -56,7 +56,7 @@ public partial class ReadSurface
         void Label(string ticker, string id, string profile, string model, string outcome, string? cause, string? kind, string? direction, string? reason, string at) =>
             store.Execute(
                 "INSERT INTO news_label (ticker, article_id, profile, instruction_version, model, outcome, cause, kind, direction, reason, labelled_at, run_id) VALUES " +
-                $"('{ticker}', '{id}', '{profile}', 1, '{model}', '{outcome}', {SqlText(cause)}, {SqlText(kind)}, {SqlText(direction)}, {SqlText(reason)}, '{at}', '{NewsRun}');");
+                $"('{ticker}', '{id}', '{profile}', {NewsInstruction.Version}, '{model}', '{outcome}', {SqlText(cause)}, {SqlText(kind)}, {SqlText(direction)}, {SqlText(reason)}, '{at}', '{NewsRun}');");
 
         Article("AG", "a0", "2026-08-20T12:00:00Z", Admissibility.Accepted, "AG wins a contract");
         Article("AG", "a1", "2026-09-07T12:00:00Z", Admissibility.Accepted, "AG beats");
@@ -108,9 +108,9 @@ public partial class ReadSurface
         // six of them under the all tab since the opinion piece sits in its own; one positive, the article labelled
         // twice reading its newer label, one negative and one neutral, with one answered unreadably, one refused
         // by admissibility and one holding no label, the three holding no label under the unlabelled tab as well,
-        // so the three directions and the unlabelled tab make up all; and none of its stories named another company.
+        // so the three directions and the unlabelled tab make up all.
         Assert.Equal(
-            " data-ticker=\"AG\" data-articles=\"7\" data-all=\"6\" data-positive=\"1\" data-negative=\"1\" data-neutral=\"1\" data-opinion=\"1\" data-unlabelled=\"3\" data-left-out=\"0\"",
+            " data-ticker=\"AG\" data-articles=\"7\" data-all=\"6\" data-positive=\"1\" data-negative=\"1\" data-neutral=\"1\" data-opinion=\"1\" data-unlabelled=\"3\"",
             Regex.Match(card, "<div class=\"news-region\"([^>]*)>").Groups[1].Value);
         Assert.Contains("aria-label=\"1 positive against 1 negative over the thirty days before\"", card, StringComparison.Ordinal);
         Assert.Equal(
@@ -137,9 +137,18 @@ public partial class ReadSurface
         Assert.Contains("<span class=\"tag state\">refused: algorithmic price forecast</span>", rows["a6"].Markup, StringComparison.Ordinal);
         Assert.Equal(("unlabelled", "all unlabelled"), (rows["a0"].State, rows["a0"].Tabs));
 
+        // The story whose news it is was not asked of yet says so, on its own row and in the count's line, and carries no button; each
+        // labelled one says what happened and carries its own, for this stock and this story.
+        Assert.Contains("<span class=\"tag state ws-wait\">not checked yet</span>", rows["a0"].Markup, StringComparison.Ordinal);
+        Assert.Contains("<b>1</b> positive, <b>1</b> negative and <b>1</b> neutral over the thirty days before, opinion pieces counted in none. <b data-not-checked=\"1\">1</b> not checked yet, counted in none.</p>", card, StringComparison.Ordinal);
+        Assert.Equal(["a1", "a2", "a3", "a4"], rows.Where(row => row.Value.Markup.Contains("<button", StringComparison.Ordinal)).Select(row => row.Key).Order(StringComparer.Ordinal));
+        Assert.All(new[] { "a1", "a2", "a3", "a4" }, id => Assert.Contains(Checks.FixtureExpectations.ButtonFor("AG", "https://example.invalid/" + id), rows[id].Markup, StringComparison.Ordinal));
+        Assert.Contains("<span class=\"tag kind\">its own forecast</span><span class=\"tag dir\">negative</span>", rows["a2"].Markup, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"tag kind\">a change of management</span><span class=\"tag dir\">neutral</span>", rows["a3"].Markup, StringComparison.Ordinal);
+
         // The model that wrote the newest label, named once and in small type, and the older label's not at all.
         Assert.Single(Regex.Matches(card, "deepseek-flash"));
-        Assert.Contains("<p class=\"news-model\">Labelled by deepseek-flash, the news job's profile deepseek.</p>", card, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"news-model\" data-local=\"true\" data-tonight=\"4\">Labelled by the local model deepseek-flash, the profile deepseek, 4 stories labelled tonight.</p>", card, StringComparison.Ordinal);
         Assert.DoesNotContain("claude-haiku", card, StringComparison.Ordinal);
         Assert.DoesNotContain("news-unlabelled", card, StringComparison.Ordinal);
 
@@ -167,7 +176,7 @@ public partial class ReadSurface
 
         const string LocalRun = "label-news-20260909T040500Z";
 
-        foreach (var (id, kind, direction) in new[] { ("a1", "analyst", "neutral"), ("a2", "guidance", "negative"), ("a5", "results", "positive") })
+        foreach (var (id, kind, direction) in new[] { ("a1", NewsInstruction.Rating, "negative"), ("a2", "guidance", "negative"), ("a5", "results", "positive") })
         {
             store.Execute(
                 "INSERT INTO news_label (ticker, article_id, profile, instruction_version, model, outcome, cause, kind, direction, reason, labelled_at, run_id) VALUES " +
@@ -183,12 +192,12 @@ public partial class ReadSurface
         var rows = Regex.Matches(card, "<li class=\"news-row\" data-article=\"([^\"]+)\" data-state=\"([^\"]+)\" data-tabs=\"([^\"]+)\"[^>]*>(.*?)</li>", RegexOptions.Singleline)
             .ToDictionary(row => row.Groups[1].Value, row => (State: row.Groups[2].Value, Tabs: row.Groups[3].Value, Markup: row.Groups[4].Value), StringComparer.Ordinal);
 
-        Assert.Equal(("labelled", "all neutral"), (rows["a1"].State, rows["a1"].Tabs));
-        Assert.Contains("<span class=\"tag kind\">analyst change</span><span class=\"tag dir\">neutral</span>", rows["a1"].Markup, StringComparison.Ordinal);
+        Assert.Equal(("labelled", "all negative"), (rows["a1"].State, rows["a1"].Tabs));
+        Assert.Contains("<span class=\"tag kind\">an analyst cut its rating</span><span class=\"tag dir\">negative</span>", rows["a1"].Markup, StringComparison.Ordinal);
         Assert.Equal(("labelled", "all positive"), (rows["a5"].State, rows["a5"].Tabs));
         Assert.Equal(("labelled", "all neutral"), (rows["a3"].State, rows["a3"].Tabs));
         Assert.Equal(
-            " data-ticker=\"AG\" data-articles=\"7\" data-all=\"6\" data-positive=\"1\" data-negative=\"1\" data-neutral=\"2\" data-opinion=\"1\" data-unlabelled=\"2\" data-left-out=\"0\"",
+            " data-ticker=\"AG\" data-articles=\"7\" data-all=\"6\" data-positive=\"1\" data-negative=\"2\" data-neutral=\"1\" data-opinion=\"1\" data-unlabelled=\"2\"",
             Regex.Match(card, "<div class=\"news-region\"([^>]*)>").Groups[1].Value);
         Assert.Contains("<p class=\"news-model\" data-local=\"true\" data-tonight=\"3\">Labelled by the local model google/gemma-4-26b-a4b-qat, the profile gemma-4, 3 stories labelled tonight.</p>", card, StringComparison.Ordinal);
         Assert.DoesNotContain("deepseek-flash", card, StringComparison.Ordinal);

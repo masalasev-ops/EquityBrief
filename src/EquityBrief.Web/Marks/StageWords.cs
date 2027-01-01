@@ -77,6 +77,8 @@ public static class StageWords
         ["overnight queue"] = "Reports waiting to be written",
         ["report"] = "Reports asked for",
         ["label-news"] = "The news labels asked for",
+        ["news-test"] = "The news check tested on the stories marked by hand",
+        ["news-test-load"] = "Stories marked by hand kept for the news check's test",
         ["backup"] = "The store's copy asked for",
         ["survivors"] = "Changes that passed, followed each night",
         ["waiting-variants"] = "Tests waiting for your yes, followed each night",

@@ -65,7 +65,7 @@ public partial class FixtureExpectations
         Assert.Equal(tables, Query(store, "SELECT 'plan_state', COUNT(*) FROM plan_state UNION ALL SELECT 'trade_fill', COUNT(*) FROM trade_fill UNION ALL SELECT 'bar', COUNT(*) FROM bar;"));
 
         // Every page's line says so, the account may not buy that day and may the next clear one, and every other order is as it was.
-        Assert.Equal((OrderMorning.HeldState, "News read from 7 Dec. Held back today on your word: " + HeldFor + ". 1 story unclear"), ((await Said(12)).State, (await Said(12)).Text.Split(". Market")[0]));
+        Assert.Equal((OrderMorning.HeldState, "News read from 7 Dec. Held back today on your word: " + HeldFor), ((await Said(12)).State, (await Said(12)).Text.Split(". Market")[0]));
         Assert.Equal("held on your word: " + HeldFor, OrderNewsWords.Briefly((await Said(12)).Morning!));
 
         var days = (await reads.HeldMorningsAsync())!.Of(dria.Index, dria.Family, dria.Ticker);
@@ -104,7 +104,7 @@ public partial class FixtureExpectations
             return said.State + ": " + said.Text.Split(". Market")[0];
         }
 
-        const string Held = "held: News read from 7 Dec. Held back today on your word: " + HeldFor + ". 1 story unclear";
+        const string Held = "held: News read from 7 Dec. Held back today on your word: " + HeldFor;
 
         Assert.Equal(Held, await Read(InNewYork(OrderReadDay, 9, 5), OrderNewsReader.Morning));
         Assert.Equal(["3|2"], Query(store, "SELECT COUNT(*), SUM(state = 'held') FROM order_news WHERE ticker = 'DRIA' AND slot = '08:30';"));

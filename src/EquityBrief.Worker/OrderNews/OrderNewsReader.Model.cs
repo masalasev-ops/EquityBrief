@@ -2,9 +2,11 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using EquityBrief.Core.Configuration;
+using EquityBrief.Core.News;
 using EquityBrief.Core.OrderNews;
 using EquityBrief.Core.Providers;
 using EquityBrief.Core.Releases;
+using EquityBrief.Data;
 using EquityBrief.Worker.Local;
 using Microsoft.Data.Sqlite;
 
@@ -66,6 +68,9 @@ public sealed partial class OrderNewsReader
 
         public OrderNewsPin? Pin { get; set; }
 
+        // Whether the marked stories have been read by the question of whose news a story is and by this model's file.
+        public bool AsksWhose { get; set; }
+
         public string? Why { get; set; }
 
         public bool Checked { get; set; }
@@ -90,6 +95,9 @@ public sealed partial class OrderNewsReader
 
         // Whether both looks held it of a kind that stops a buy, which is what a third look is put to.
         public bool Held => StoryRead.StateOf(Answer, Kind, Second) == StoryRead.Bad;
+
+        // Whether both looks held it an analyst's or a writer's view, which stops none.
+        public bool IsAView => StoryRead.StateOf(Answer, Kind, Second) == StoryRead.Opinion;
     }
 
     // One look as it was read: the answer or why there is none, the prompt's tokens, the seconds it took, how many sentences
@@ -107,6 +115,7 @@ public sealed partial class OrderNewsReader
             await using var connection = await OpenAsync(cancellation);
 
             working.Model.Pin = await NewestPinAsync(connection, cancellation);
+            working.Model.AsksWhose = working.Model.Pin is { } pin && await NewsTested.UnderAsync(connection, NewsInstruction.Hash, pin.Sha256, cancellation);
             working.Model.Looked = true;
         }
 
@@ -288,31 +297,6 @@ public sealed partial class OrderNewsReader
         select.CommandText = LastHashedWhole;
 
         return await select.ExecuteScalarAsync(cancellation) is string last && ReadingPins.WeekOf(At(last)) == ReadingPins.WeekOf(clock.UtcNow);
-    }
-
-    // Each story put to the model in turn, its answer kept as it arrives, until none is left or the model can be asked no more.
-    async Task AskEachAsync(Working working, string ticker, IEnumerable<Stored> stories, ReleaseFiler filer, Dictionary<string, Answered> answers, CancellationToken cancellation)
-    {
-        foreach (var story in stories)
-        {
-            await StandAsideAsync(working, cancellation);
-
-            if (!await ReadyAsync(working, cancellation))
-            {
-                return;
-            }
-
-            try
-            {
-                answers[story.Id] = await AskAsync(working, ticker, story, answers.GetValueOrDefault(story.Id), filer, cancellation);
-            }
-            catch (Exception ended) when (ended is ReadingRuntimeUnavailable or NotThePins)
-            {
-                working.Model.Why = ended.Message;
-
-                return;
-            }
-        }
     }
 
     // One story asked the question; where the answer is yes, the title and the sentence it rests on alone shown to the model again,
