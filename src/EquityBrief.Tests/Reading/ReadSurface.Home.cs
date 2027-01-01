@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using EquityBrief.Core.Families;
+using EquityBrief.Core.Paper;
 using EquityBrief.Core.Time;
 using EquityBrief.Tests.Checks;
 using EquityBrief.Tests.Harness;
@@ -57,8 +58,15 @@ public partial class ReadSurface
         Assert.Equal("A mixed market: our rules can still buy.", SinglePageApp.HomeHeadline(Day(share: 0.5999, moved: 0.3)));
         Assert.Equal("A mixed market: our rules can still buy.", SinglePageApp.HomeHeadline(Day(share: 0.526, moved: 0.3)));
         Assert.Equal("A mixed market: our rules can still buy.", SinglePageApp.HomeHeadline(Day(share: 0.45, moved: 0.3)));
-        Assert.Equal("A weak market: the market check closed our rules tonight.", SinglePageApp.HomeHeadline(Day(share: 0.4499, moved: 0.3)));
+        Assert.Equal("A weak market: the market check stops some of our rules.", SinglePageApp.HomeHeadline(Day(share: 0.4499, moved: 0.3)));
         Assert.Equal("weak", SinglePageApp.HomeMarket(Day(share: 0.40, moved: -2.5)));
+
+        // The S&P 600, where Breakout alone checks the market: its check closed stops that one and the other five can still buy. Only
+        // where all six check it and none can buy are the rules closed.
+        var weak = Day(share: 0.30, moved: 0.3);
+        Assert.Equal("A weak market: the market check stops some of our rules.", SinglePageApp.HomeHeadline(weak with { Checks = [Checked(BreakoutRule.Name, false, 0.40)] }));
+        Assert.Equal("A weak market: the market check stops some of our rules.", SinglePageApp.HomeHeadline(weak with { Checks = [.. SharedPaper.Turns.Skip(1).Select(family => Checked(family, false, 0.40))] }));
+        Assert.Equal("A weak market: the market check closed our rules tonight.", SinglePageApp.HomeHeadline(weak with { Checks = [.. SharedPaper.Turns.Select(family => Checked(family, false, 0.40))] }));
 
         // The S&P 400, where each strategy has a level of its own: two of three able to buy is mixed however many stocks are up, all
         // three healthy from 60% and mixed under it, none weak; and a fall of a percent or more makes a day any can buy in shaky.
@@ -66,7 +74,7 @@ public partial class ReadSurface
         Assert.Equal("A mixed market: some of our rules can buy.", SinglePageApp.HomeHeadline(Mid(2, share: 0.75)));
         Assert.Equal("A healthy market: our rules can buy.", SinglePageApp.HomeHeadline(Mid(3, share: 0.60)));
         Assert.Equal("A mixed market: our rules can still buy.", SinglePageApp.HomeHeadline(Mid(3)));
-        Assert.Equal("A weak market: the market check closed our rules tonight.", SinglePageApp.HomeHeadline(Mid(0)));
+        Assert.Equal("A weak market: the market check stops some of our rules.", SinglePageApp.HomeHeadline(Mid(0)));
         Assert.Equal("shaky", SinglePageApp.HomeMarket(Mid(2, moved: -1.2)));
         Assert.Equal("weak", SinglePageApp.HomeMarket(Mid(0, moved: -1.2)));
 

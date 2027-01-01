@@ -118,6 +118,27 @@ public partial class ReadSurface
 
         Assert.Equal("36% of its stocks are up, and it needs 45%", Assert.Single(WatchWords.Misses(BreakoutRule.Name, [check], [])).Found);
         Assert.Equal("The market check could not be read tonight, so it is closed.", Assert.Single(WatchWords.Misses(SwingGates.Pullback, [check], [])).Found);
+
+        // And its trend and strength are not read apart.
+        Assert.StartsWith("Range, not an uptrend", Assert.Single(WatchWords.Misses(BreakoutRule.Name, [StrengthOf("range", 0.883, 0.5)], [])).Words, StringComparison.Ordinal);
+    }
+
+    // The trend and the strength are one check. The one it misses is the one said, so it is never called too weak beside words that say
+    // it is strong enough; both where it misses both, or where the night could not read one of them.
+    [Theory]
+    [InlineData("range", 0.883, "Not in an uptrend")]
+    [InlineData("range", 0.5, "Not in an uptrend")]
+    [InlineData("downtrend", 0.7, "Not in an uptrend")]
+    [InlineData(SwingGates.Uptrend, 0.498, "Not strong enough")]
+    [InlineData("downtrend", 0.312, "Not in a strong enough uptrend")]
+    public void AWatchedStockMissesTheTrendOrTheStrengthByTheOneItMisses(string moving, double strength, string missed) =>
+        Assert.Equal(missed, Assert.Single(WatchWords.Misses(SwingGates.Pullback, [StrengthOf(moving, strength, 0.5)], [])).Words);
+
+    [Fact]
+    public void AWatchedStockWhoseTrendOrStrengthWasNotReadKeepsTheCheckWhole()
+    {
+        Assert.Equal("Not in a strong enough uptrend", Assert.Single(WatchWords.Misses(SwingGates.Pullback, [CheckOf(SwingGates.Trend, Worded.NoTrendState, ("trend state", "none"))], [])).Words);
+        Assert.Equal("Not in a strong enough uptrend", Assert.Single(WatchWords.Misses(SwingGates.Pullback, [CheckOf(SwingGates.Trend, Worded.NoPlace(80), ("trend state", "range"), ("strength", "none"), ("floor", "0.5"))], [])).Words);
     }
 
     [Fact]
@@ -164,7 +185,7 @@ public partial class ReadSurface
             var row = Regex.Match(sent, $"<tr data-ticker=\"{ticker}\" .*?</tr>", RegexOptions.Singleline).Value;
             var text = Regex.Replace(System.Net.WebUtility.HtmlDecode(Regex.Replace(Regex.Replace(row, "<title>.*?</title>", " "), "<[^>]+>", " ")), "\\s+", " ").Replace(" .", ".", StringComparison.Ordinal);
 
-            Assert.Contains("Closest to Bounce in an uptrend. It misses 3 checks. Not in a strong enough uptrend No dip to a bounce price Reward not worth the risk", text, StringComparison.Ordinal);
+            Assert.Contains("Closest to Bounce in an uptrend. It misses 3 checks. Not in an uptrend No dip to a bounce price Reward not worth the risk", text, StringComparison.Ordinal);
             Assert.Contains("0.3 of a normal day's move above the nearest price where it bounced before, and 1 normal day's move below the nearest price where it turned down before.", text, StringComparison.Ordinal);
             Assert.Contains(" 22 trading days ", text, StringComparison.Ordinal);
             Assert.Contains(" Moving sideways Could make $4.57 for every $1 at risk It is moving sideways, not up. It is strong enough: stronger than 88% of the index's stocks, and it needs 50%. ", text, StringComparison.Ordinal);

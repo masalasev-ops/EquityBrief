@@ -800,6 +800,12 @@ public partial class ReadSurface
         Assert.Contains("<a class=\"paper-log\" href=\"#/paper/mine?universe=500\">your trades</a>", yours, StringComparison.Ordinal);
         Assert.Contains($"{RuleVerdict.Yours}.", yours, StringComparison.Ordinal);
 
+        // Its return stands under a heading saying whose sizes it is worked at, and an account with no return read has none.
+        var unread = new PaperAccountView(PaperAccountView.You, PaperAccountView.You, PaperAccountView.You, "Your trades", "words", RuleVerdict.NotTested, null, "risks", [], null, 1, 0, null, new DateOnly(2026, 9, 30));
+
+        Assert.Contains($"<h3>{MarkRenderer.SizedByYourSettings}</h3><p>", yours, StringComparison.Ordinal);
+        Assert.DoesNotContain(MarkRenderer.SizedByYourSettings, new MarkRenderer().PaperYours(unread, "500"), StringComparison.Ordinal);
+
         // Its row on its own page: bought at 50 with no shares recorded, so no dollars and not the 20 the account's settings would have
         // bought; 4 per cent in price so far at 52, the stop and the take-profit its plan carries and the press that records its exit;
         // and none closed.

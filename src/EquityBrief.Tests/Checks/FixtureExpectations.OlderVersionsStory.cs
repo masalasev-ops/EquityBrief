@@ -47,6 +47,16 @@ public partial class FixtureExpectations
         PlainlySaid(PlainStories.All.SelectMany(story => new[] { story.Wrong, story.Test.Made, story.Decided, story.Meant, story.WhyStopped }.OfType<string>().Concat(story.Test.Said)).Where(line => line.Length > 0));
     }
 
+    // A version's page draws its own orders beneath the story, so what its past test showed of orders is never told as theirs.
+    [Fact]
+    public void AStoryOfOrdersThatBoughtNothingSaysItIsThePastTestsOrders()
+    {
+        var told = PlainStories.All.Where(story => story.Wrong.Contains("bought nothing", StringComparison.Ordinal)).ToArray();
+
+        Assert.Equal(["drift-400", "drift-600"], told.Select(story => story.Evaluator).Order(StringComparer.Ordinal));
+        Assert.All(told, story => Assert.EndsWith(" In the test over past years, most of its orders never reached that price and bought nothing.", story.Wrong, StringComparison.Ordinal));
+    }
+
     // The figures of the older versions' tests as the progress log holds them, one line a version and span.
     static HashSet<string> StoriesRecorded()
     {

@@ -21158,3 +21158,27 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    - to the third part: the AI stock picker's tests on paper stop by the same two rules.
             - the 15 ideas worked on the live store, on the operator's word once one of them is timed.
+
+### 28.7b - correction: four of its wordings, as the operator put them on its pictures   2027-01-01
+
+Queue:      done, 28.0 to 28.7 and the second part of 28.5c; in progress, this, 28.8 and 28.9; next, 28.5c's third part.
+Ordered:    by the operator on 2027-01-01, with their approval of 28.7b's pages, word for word in
+            `prompts/2027-01-01-28.6-28.7b-operators-answers.md`.
+Built:      - *Home's headline on a weak night* says "A weak market: the market check stops some of our rules." wherever a strategy can
+              still buy, and that the check closed the rules only where all six check the market. None of the three indexes is so now.
+            - *a past test's orders are said to be the test's.* "It waited up to 20 trading days for a lower price. In the test over past
+              years, most of its orders never reached that price and bought nothing." The past test did show it. The two stories that say
+              it are of Strong earnings on the S&P 400 and the S&P 600, each the version replaced on 28 December.
+            - *the watch list* says "Not in an uptrend" of a stock that misses the trend alone and "Not strong enough" of one that misses
+              the strength alone. It keeps "Not in a strong enough uptrend" where both are missed or one could not be read.
+            - *Your trades* puts the return your account settings would have made under a heading of its own, "If your account settings
+              had chosen the number of shares".
+Moved:      no pinned file of a live rule changed, and not the sums' own fingerprint.
+Guide:      none.
+Tests:      7,139, 7 more than the entry of 28.5c.
+Mutated:    16, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
+            wrong one. Each turned a test red that was chosen for it before the run.
+Claims:     1,974, as before.
+Verified:   with the entry beneath this, `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the one tree carrying both
+            entries.
+Carried:    none.
