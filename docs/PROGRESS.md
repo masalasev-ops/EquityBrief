@@ -20901,3 +20901,26 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1,956 passing, none out of scope and none unexamined, 1,974 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    - to 28.7a: the reads of stories it adds carry the same limit.
+
+### 28.7b ruling - Each older version's page gains the full story of why it was stopped, three pages' words join the small page faults, and 28.9 studies our own trades before the big winners   2027-01-01
+
+Not a checkpoint entry. It lands nothing and changes no code.
+Ordered:    by the operator on 2027-01-01: "Two changes to the phase 28 plan. Each is built when its own stage comes." Kept word for word
+            in `prompts/2027-01-01-28.7b-28.9-operators-order.md`. And on the same day, "Add these to stage 7B of phase 28, with the
+            other small page faults.", kept word for word in
+            `prompts/2027-01-01-28.7b-market-word-watch-list-your-trades-operators-order.md`.
+Ruled:      - 28.7b gives every older version's page a last section in five parts, each from the record and none from a new run, with a
+              check that fails where one is missing, and it now stops at the pictures of four pages before it merges (see: An older
+              version's page ends with the full story of why it was stopped in five parts, each taken from the record and from no new
+              run).
+            - 28.9 reads 300 of our own finished trades first, writes down what separates winners from losers on the earlier half and
+              checks it by code on the later one, and then studies the big winners with the calls that are left of the same 5,000
+              (see: The news study reads 300 of our own finished trades before the big winners, all within the same 5,000 calls).
+            - 28.7b's list of faults gains numbers 73 to 75, Home's word for the market, the watch list's words and the money of the
+              operator's own trades, and it stops at their pictures too before it merges (see: Home's market word and the watch list's
+              words and the money of the operator's own trades are put right with the small page faults).
+Settled:    a stopped test of a strategy stands on the page of older versions too and was never a version of its rule, so it keeps its own
+            words on why it stopped and gains no five parts, unless the operator says otherwise.
+Verified:   `tools/ci.ps1` green over the tree carrying this entry and the one of 28.7a after it, which merge in one pull request; that
+            entry states what the run measured. This pass is documents alone.
+Carried:    to 28.7b and 28.9: both, each built when its stage comes.
