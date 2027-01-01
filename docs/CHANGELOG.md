@@ -23,6 +23,12 @@ Was, RUNBOOK, of `survivor-start`: "it is refused, and stays queued, where its s
 Was, HOW_IT_WORKS: "Some ideas can't start yet even with your yes, because their result on past prices leaves out checks their rule makes, and the page says how many."
 Why: the operator's answer of 2026-12-31, "A new one needs my yes, and comes with its result on past prices over at least 100 runs, beside the rule and the fund." The results the ideas came with left out their rules' other checks and judged one trade at a time, so none could be put to them.
 
+### 2027-01-01 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - what the news before a buy said of our own finished trades, and of the big winners, is studied by hand in five tables of its own, at 28.9
+Authorised by: The news study reads 300 of our own finished trades before the big winners, all within the same 5,000 calls; The news study reads a trade's news up to the open of the day it was bought, and its industry's through the largest other company of it; The big winners' news is read beside one other stock of the same month, and the model is never told which is which
+Was: nothing. The catalogue, the access matrix and the stores held no Trade news study and no table of its own, and the runbook no account of running it.
+Was, section 17, News stories read: "and an older one is read by no page, by neither the labeller nor the label comparison, and by no fact of the AI stock picker's", with no reader named that goes back further.
+Why: the operator's order of 2027-01-01, `prompts/2027-01-01-28.7b-28.9-operators-order.md`: "a study of our own trades comes first."
+
 ### 2027-01-01 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md, docs/RUNBOOK.md and docs/HOW_IT_WORKS.html - a stored news story and its label are kept for good, and everything that reads news reads the days it read before, at 28.7c
 Authorised by: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
 Was, the limits' row News article retention, now News stories read: "31 days, one day past the labeller's window, the articles dropped by the counter that stored them and their labels with them"; "the labeller reads the window and nothing reads past it, and an article kept a day longer than the window is never dropped on the night it would be read"; "fixture-expectations, the counter over the fixture's feed".

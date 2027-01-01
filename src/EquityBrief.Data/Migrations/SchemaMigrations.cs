@@ -861,6 +861,7 @@ public static class SchemaMigrations
         new Migration(238, "create month_winner: the ten stocks that rose most in each month in each index, and the one reason for each", CreateMonthWinner),
         new Migration(239, "add to taken_trade how many shares the operator bought, none for a trade recorded without them; no row moves", AddTakenShares),
         new Migration(240, "create test_past: what a new test's account became on past prices over its runs, beside its rule's and the fund's", CreateTestPast),
+        new Migration(241, "create news_study_trade, news_study_stock, news_study_call, news_study_story and news_study_answer: the finished trades and the big winners the news is studied on, each request spent, each story handed over and each answer", CreateNewsStudy),
     ];
 
     // A new test's result on past prices before it may start, a row for each span of years: the settings of the test and of the rule it is
@@ -897,6 +898,138 @@ public static class SchemaMigrations
         BEGIN SELECT RAISE(ABORT, 'test_past takes inserts alone.'); END;
         CREATE TRIGGER test_past_takes_inserts_alone_on_removal BEFORE DELETE ON test_past
         BEGIN SELECT RAISE(ABORT, 'test_past takes inserts alone.'); END;
+    ";
+
+    // The study of what the news before a buy said of trades that made money and of trades that lost it, and of what the news of the
+    // biggest winners said beside other stocks of their months: the trades and the stocks drawn, each stock with its prices, each request
+    // to the news provider written down before it is asked, each story handed to the local model and each of its answers, its suggestions
+    // among them. All five take inserts alone, so what was suggested and when cannot move once the later trades are read.
+    // see: The news study reads 300 of our own finished trades before the big winners, all within the same 5,000 calls
+    const string CreateNewsStudy = @"
+        CREATE TABLE news_study_trade (
+            number          INTEGER NOT NULL PRIMARY KEY,
+            index_code      TEXT    NOT NULL,
+            family          TEXT    NOT NULL,
+            ticker          TEXT    NOT NULL,
+            company         TEXT    NOT NULL,
+            industry        TEXT,
+            industry_read_by TEXT,
+            listed          TEXT    NOT NULL,
+            bought          TEXT    NOT NULL,
+            buy             TEXT    NOT NULL,
+            ended           TEXT    NOT NULL,
+            sale            TEXT    NOT NULL,
+            half            TEXT    NOT NULL CHECK (half IN ('earlier', 'later')),
+            shown_first     INTEGER NOT NULL CHECK (shown_first IN (0, 1)),
+            knowledge_ends  TEXT    NOT NULL,
+            drawn_at        TEXT    NOT NULL,
+            run_id          TEXT    NOT NULL,
+            CHECK (shown_first = 0 OR half = 'earlier'),
+            CHECK (bought > knowledge_ends),
+            UNIQUE (index_code, family, ticker, listed)
+        ) STRICT;
+
+        CREATE TABLE news_study_stock (
+            number        INTEGER NOT NULL PRIMARY KEY,
+            index_code    TEXT    NOT NULL,
+            month         TEXT    NOT NULL,
+            ticker        TEXT    NOT NULL UNIQUE,
+            company       TEXT    NOT NULL,
+            industry      TEXT,
+            winner        INTEGER NOT NULL CHECK (winner IN (0, 1)),
+            rose          REAL    NOT NULL,
+            from_close    TEXT    NOT NULL,
+            to_session    TEXT    NOT NULL,
+            members       INTEGER NOT NULL,
+            sessions      TEXT    NOT NULL,
+            drawn_at      TEXT    NOT NULL,
+            run_id        TEXT    NOT NULL,
+            CHECK (winner = 0 OR rose > 0)
+        ) STRICT;
+
+        CREATE TABLE news_study_call (
+            id         INTEGER NOT NULL PRIMARY KEY,
+            study      TEXT    NOT NULL CHECK (study IN ('trades', 'winners')),
+            ticker     TEXT    NOT NULL,
+            from_date  TEXT    NOT NULL,
+            to_date    TEXT    NOT NULL,
+            calls      INTEGER NOT NULL CHECK (calls > 0),
+            asked_at   TEXT    NOT NULL,
+            run_id     TEXT    NOT NULL
+        ) STRICT;
+
+        CREATE TABLE news_study_story (
+            study         TEXT    NOT NULL CHECK (study IN ('trades', 'winners')),
+            number        INTEGER NOT NULL,
+            place         INTEGER NOT NULL,
+            of_industry   INTEGER NOT NULL CHECK (of_industry IN (0, 1)),
+            story_key     TEXT    NOT NULL,
+            title         TEXT    NOT NULL,
+            link          TEXT,
+            source        TEXT    NOT NULL,
+            published_at  TEXT    NOT NULL,
+            before_at     TEXT    NOT NULL,
+            text          TEXT    NOT NULL,
+            held          INTEGER NOT NULL CHECK (held IN (0, 1)),
+            read_at       TEXT    NOT NULL,
+            run_id        TEXT    NOT NULL,
+            PRIMARY KEY (study, number, place),
+            CHECK (published_at < before_at)
+        ) STRICT;
+
+        CREATE TABLE news_study_answer (
+            id             INTEGER NOT NULL PRIMARY KEY,
+            study          TEXT    NOT NULL CHECK (study IN ('trades', 'winners')),
+            asked          TEXT    NOT NULL CHECK (asked IN ('news', 'suggest', 'suggestions')),
+            number         INTEGER,
+            outcome        TEXT    NOT NULL CHECK (outcome IN ('answered', 'no news', 'unreadable')),
+            stories        INTEGER NOT NULL,
+            industry       INTEGER NOT NULL,
+            found          INTEGER NOT NULL,
+            answer         TEXT,
+            cause          TEXT,
+            prompt_sha256  TEXT    NOT NULL,
+            model          TEXT    NOT NULL,
+            model_sha256   TEXT    NOT NULL,
+            seconds        REAL    NOT NULL,
+            read_at        TEXT    NOT NULL,
+            run_id         TEXT    NOT NULL,
+            CHECK ((asked = 'suggest') = (number IS NULL)),
+            CHECK ((outcome = 'answered') = (answer IS NOT NULL)),
+            CHECK (outcome <> 'unreadable' OR cause IS NOT NULL)
+        ) STRICT;
+
+        CREATE UNIQUE INDEX news_study_answer_once ON news_study_answer (study, asked, COALESCE(number, 0));
+
+        CREATE TRIGGER news_study_answer_waits_for_the_suggestions BEFORE INSERT ON news_study_answer
+        WHEN NEW.study = 'trades' AND NEW.number IN (SELECT number FROM news_study_trade WHERE half = 'later')
+            AND NOT EXISTS (SELECT 1 FROM news_study_answer WHERE study = 'trades' AND asked = 'suggest')
+        BEGIN SELECT RAISE(ABORT, 'no trade of the later half is read before the suggestions are written.'); END;
+        CREATE TRIGGER news_study_story_waits_for_the_suggestions BEFORE INSERT ON news_study_story
+        WHEN NEW.study = 'trades' AND NEW.number IN (SELECT number FROM news_study_trade WHERE half = 'later')
+            AND NOT EXISTS (SELECT 1 FROM news_study_answer WHERE study = 'trades' AND asked = 'suggest')
+        BEGIN SELECT RAISE(ABORT, 'no trade of the later half is read before the suggestions are written.'); END;
+
+        CREATE TRIGGER news_study_trade_takes_inserts_alone_on_change BEFORE UPDATE ON news_study_trade
+        BEGIN SELECT RAISE(ABORT, 'news_study_trade takes inserts alone.'); END;
+        CREATE TRIGGER news_study_trade_takes_inserts_alone_on_removal BEFORE DELETE ON news_study_trade
+        BEGIN SELECT RAISE(ABORT, 'news_study_trade takes inserts alone.'); END;
+        CREATE TRIGGER news_study_stock_takes_inserts_alone_on_change BEFORE UPDATE ON news_study_stock
+        BEGIN SELECT RAISE(ABORT, 'news_study_stock takes inserts alone.'); END;
+        CREATE TRIGGER news_study_stock_takes_inserts_alone_on_removal BEFORE DELETE ON news_study_stock
+        BEGIN SELECT RAISE(ABORT, 'news_study_stock takes inserts alone.'); END;
+        CREATE TRIGGER news_study_call_takes_inserts_alone_on_change BEFORE UPDATE ON news_study_call
+        BEGIN SELECT RAISE(ABORT, 'news_study_call takes inserts alone.'); END;
+        CREATE TRIGGER news_study_call_takes_inserts_alone_on_removal BEFORE DELETE ON news_study_call
+        BEGIN SELECT RAISE(ABORT, 'news_study_call takes inserts alone.'); END;
+        CREATE TRIGGER news_study_story_takes_inserts_alone_on_change BEFORE UPDATE ON news_study_story
+        BEGIN SELECT RAISE(ABORT, 'news_study_story takes inserts alone.'); END;
+        CREATE TRIGGER news_study_story_takes_inserts_alone_on_removal BEFORE DELETE ON news_study_story
+        BEGIN SELECT RAISE(ABORT, 'news_study_story takes inserts alone.'); END;
+        CREATE TRIGGER news_study_answer_takes_inserts_alone_on_change BEFORE UPDATE ON news_study_answer
+        BEGIN SELECT RAISE(ABORT, 'news_study_answer takes inserts alone.'); END;
+        CREATE TRIGGER news_study_answer_takes_inserts_alone_on_removal BEFORE DELETE ON news_study_answer
+        BEGIN SELECT RAISE(ABORT, 'news_study_answer takes inserts alone.'); END;
     ";
 
     // The shares of a trade the operator recorded, parts of a share among them, none where they typed none, as on every trade recorded

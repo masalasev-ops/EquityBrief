@@ -20,6 +20,14 @@ public static class StoriesRead
     // see: The pages' slowest reads after the night come off five more indexes that no rule or night reads
     public static string Of(string alias) => $"{alias}.session_date >= {From} AND {alias}.article_id <> ''";
 
+    // The condition of the one reader that goes back past those days: the news study's read of a stock's stories from a day up to the
+    // open of a buy of its own, however old they are. Nothing it reads is drawn on a page or picks a stock.
+    // see: The news study reads a trade's news up to the open of the day it was bought, and its industry's through the largest other company of it
+    public static string Before(string alias) => $"{alias}.published_at >= $from AND {alias}.published_at < $before";
+
+    // The first night any story was stored on.
+    public const string FirstNight = "SELECT MIN(session_date) FROM news_article;";
+
     const string Stories = @"
         SELECT COUNT(*), MIN(session_date), MAX(session_date), COUNT(CASE WHEN session_date > $after THEN 1 END)
         FROM news_article;";

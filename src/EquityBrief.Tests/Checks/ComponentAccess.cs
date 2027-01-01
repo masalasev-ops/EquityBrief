@@ -328,6 +328,13 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "News question test"),
     ];
 
+    // What the news before a buy said of our own finished trades, by hand.
+    internal static string[] TradeNewsStudyRows =>
+    [
+        CheckReach.Key(Scope.CatalogueTable, "Trade news study"),
+        CheckReach.Key(Scope.MatrixTable, "Trade news study"),
+    ];
+
     // Each month's ten stocks that rose most and the one reason for each.
     internal static string[] WinnersKeeperRows =>
     [
@@ -656,6 +663,7 @@ public partial class ComponentAccess
             .. TradeStoryRows,
             .. OrderNewsReaderRows,
             .. NewsQuestionTestRows,
+            .. TradeNewsStudyRows,
             .. WinnersKeeperRows,
             .. AccountFillerRows,
             .. DipClosingRows,

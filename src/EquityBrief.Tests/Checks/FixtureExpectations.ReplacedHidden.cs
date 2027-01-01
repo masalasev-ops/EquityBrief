@@ -40,6 +40,7 @@ public partial class FixtureExpectations
         ("the operator's own trades", ["taken_record", "taken_trade"]),
         ("what a new test made on past prices, each row read only beside the settings it was worked at", ["test_past"]),
         ("a fill, read only with the trade it filled", ["trade_fill"]),
+        ("the news study's own sample of finished trades, drawn once and read by its own report alone", ["news_study_trade"]),
     ];
 
     // Every strategy on every index, a price strategy's settings from 16 November and a portfolio's from 1 December.

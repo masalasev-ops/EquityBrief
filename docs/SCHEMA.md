@@ -227,6 +227,11 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `news_press` | ReadApi | none | none |
 | `news_test_story` | NewsQuestionTest | none | none |
 | `news_test_run` | NewsQuestionTest | none | none |
+| `news_study_trade` | TradeNewsStudy | none | none |
+| `news_study_stock` | TradeNewsStudy | none | none |
+| `news_study_call` | TradeNewsStudy | none | none |
+| `news_study_story` | TradeNewsStudy | none | none |
+| `news_study_answer` | TradeNewsStudy | none | none |
 | `research_section` | ResearchRunner, ProseWriter | ClaimChecker | none |
 | `theme_section` | ThemeResearchRunner | ClaimChecker | none |
 | `source_document` | ResearchRunner, ThemeResearchRunner | none | none |
@@ -6094,6 +6099,125 @@ Grain: one row per whole reading of the marked stories, from migration 236.
 Primary key: `id`.
 
 **What the news question came to over the marked stories, inserted by the test alone and never updated or deleted, the table's triggers refusing both** (see: A change of the news question or its model goes live only after the marked stories are read again). A reading cut short stores nothing. The labeller writes no version for a question and a model file no row here stands under, and a morning before such a row asks whose news no story is. Read by the labeller, the order news reader and the Run page, which draws the newest.
+
+### news_study_trade
+Grain: one row per finished trade the news is studied on, from migration 241.
+
+| Column | Type | Notes |
+|---|---|---|
+| `number` | INTEGER | the trade, in the order of the days they were bought on |
+| `index_code` | TEXT | the index whose strategy bought it, `GSPC`, `MID` or `SML` |
+| `family` | TEXT | that strategy |
+| `ticker` | TEXT | the stock |
+| `company` | TEXT | its company's name on the day |
+| `industry` | TEXT | its industry as it stood, null where none is known |
+| `industry_read_by` | TEXT | the largest other company of its industry, whose stories its industry's news is read from, null where there is none |
+| `listed` | TEXT | the night that listed it |
+| `bought` | TEXT | the day it was bought |
+| `buy` | TEXT | decimal in code, what was paid a share |
+| `ended` | TEXT | the day it ended |
+| `sale` | TEXT | decimal in code, what the whole trade sold at a share, its costs off and each part sold counted by its share |
+| `half` | TEXT | `earlier` or `later`, the half of the sample it stands in by its day |
+| `shown_first` | INTEGER | 1 where it is one of those read and shown before any other |
+| `knowledge_ends` | TEXT | the day the local model's own knowledge ended when it was drawn, which every trade was bought after |
+| `drawn_at` | TEXT | UTC instant it was drawn |
+| `run_id` | TEXT | the run that drew it |
+
+Primary key: `number`. Unique: `index_code`, `family`, `ticker`, `listed`.
+
+**The trades of the past walks the news is studied on, drawn once by the study alone and never updated or deleted, the table's triggers refusing both** (see: The news study reads 300 of our own finished trades before the big winners, all within the same 5,000 calls). They are the walks' trades and no account's. Read by the study alone.
+
+### news_study_stock
+Grain: one row per stock and month of the winners' sample, from migration 241.
+
+| Column | Type | Notes |
+|---|---|---|
+| `number` | INTEGER | the stock, each winner before the one drawn beside it |
+| `index_code` | TEXT | the index that held it as the month began, `GSPC`, `MID` or `SML` |
+| `month` | TEXT | the first day of the month of the rise |
+| `ticker` | TEXT | the stock |
+| `company` | TEXT | its company's name then |
+| `industry` | TEXT | its industry as filed, null where none is known |
+| `winner` | INTEGER | 1 where it was one of the ten that rose most, 0 where it is the other stock of a winner's month |
+| `rose` | REAL | how far it rose or fell, from its last close before the month to its last close of it |
+| `from_close` | TEXT | decimal in code, that last close before the month |
+| `to_session` | TEXT | the month's last session, whose close nothing read for it reaches |
+| `members` | INTEGER | how many stocks the index held as the month began |
+| `sessions` | TEXT | JSON, a row a session from the month's first to 21 past its last: the day, the open and the close as decimal text, and what the index's stocks made on average that day from their opens to their closes and from the closes before |
+| `drawn_at` | TEXT | UTC instant it was drawn |
+| `run_id` | TEXT | the run that drew it |
+
+Primary key: `number`. Unique: `ticker`.
+
+**The big winners the news is studied on and the stocks beside them, drawn once by the study alone after every one of our own trades is read, and never updated or deleted, the table's triggers refusing both** (see: The big winners' news is read beside one other stock of the same month, and the model is never told which is which). Each keeps its own prices, so what buying after a story came to is worked from the row alone. Read by the study alone.
+
+### news_study_call
+Grain: one row per request to the news provider for the study, and one more where a request had to be asked again, from migration 241.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INTEGER | the request, in the order made |
+| `study` | TEXT | `trades`, our own, or `winners`, the big ones |
+| `ticker` | TEXT | the stock asked for |
+| `from_date` | TEXT | the first day asked for |
+| `to_date` | TEXT | the last |
+| `calls` | INTEGER | what it costs in the provider's calls |
+| `asked_at` | TEXT | UTC instant it was written down |
+| `run_id` | TEXT | the run |
+
+Primary key: `id`.
+
+**What the study has spent, each request written down before it is asked, inserted by the study alone and never updated or deleted, the table's triggers refusing both** (see: The news study reads 300 of our own finished trades before the big winners, all within the same 5,000 calls). Its sum over both studies is what no request goes past. Read by the study alone.
+
+### news_study_story
+Grain: one row per story handed to the local model for one trade, from migration 241.
+
+| Column | Type | Notes |
+|---|---|---|
+| `study` | TEXT | `trades` or `winners` |
+| `number` | INTEGER | the trade, or the stock of the winners' sample |
+| `place` | INTEGER | the story's place among those handed over, the company's own first |
+| `of_industry` | INTEGER | 1 where it is its industry's, 0 where it is the company's own |
+| `story_key` | TEXT | the story, numbered as `news_press` numbers one |
+| `title` | TEXT | its title |
+| `link` | TEXT | its address, null where it has none |
+| `source` | TEXT | the site that published it |
+| `published_at` | TEXT | UTC instant it came out, always before `before_at` |
+| `before_at` | TEXT | UTC instant of the open of the day the trade was bought, or of the last close of a winner's month, which nothing read for it reaches |
+| `text` | TEXT | as much of its text as the model was handed |
+| `held` | INTEGER | 1 where the store held it already, 0 where the provider was asked |
+| `read_at` | TEXT | UTC instant it was read |
+| `run_id` | TEXT | the run |
+
+Primary key: `study`, `number`, `place`.
+
+**The news a trade was studied by, inserted by the study alone and never updated or deleted, the table's triggers refusing both** (see: The news study reads a trade's news up to the open of the day it was bought, and its industry's through the largest other company of it). The table refuses a story that came out at or after the trade's open, and one of a trade of the later half before the suggestions are written. Read by the study alone.
+
+### news_study_answer
+Grain: one row per question put to the local model for the study, from migration 241.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INTEGER | the answer, in the order stored |
+| `study` | TEXT | `trades` or `winners` |
+| `asked` | TEXT | `news`, the six questions of one trade, or the one story of a winner's sample that mattered most; `suggest`, what separates the winners from the losers of the earlier half; or `suggestions`, each suggestion's own question of one trade of the later half |
+| `number` | INTEGER | the trade, null for the suggestions, which are asked of the earlier half at once |
+| `outcome` | TEXT | `answered`, `no news` where the trade had none and nothing was asked, or `unreadable` |
+| `stories` | INTEGER | how many of the company's own stories were handed over |
+| `industry` | INTEGER | how many of its industry's |
+| `found` | INTEGER | how many stories were found in all, and for the suggestions how many trades were shown |
+| `answer` | TEXT | JSON: the answer as code read it, null where there is none |
+| `cause` | TEXT | why it could not be read, null where it was |
+| `prompt_sha256` | TEXT | the SHA-256 of everything the model was sent |
+| `model` | TEXT | the model asked |
+| `model_sha256` | TEXT | its file's SHA-256, hashed whole |
+| `seconds` | REAL | the seconds the answer took, a statistic |
+| `read_at` | TEXT | UTC instant it was stored |
+| `run_id` | TEXT | the run |
+
+Primary key: `id`. Unique: `study`, `asked`, `number`.
+
+**What the model said, inserted by the study alone and never updated or deleted, the table's triggers refusing both** (see: The news study reads 300 of our own finished trades before the big winners, all within the same 5,000 calls). The table refuses an answer about a trade of the later half before the suggestions stand, so what was suggested and when cannot follow what the later half showed. No figure is asked of the model: what each suggestion came to is counted by code from these rows and the trades' own. Read by the study alone.
 
 ### research_section
 Grain: one row per ticker, section and version.

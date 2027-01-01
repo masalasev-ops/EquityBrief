@@ -21182,3 +21182,49 @@ Claims:     1,974, as before.
 Verified:   with the entry beneath this, `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the one tree carrying both
             entries.
 Carried:    none.
+
+### 28.9 - The news of 300 finished trades is read up to each buy by the local model, and what it says separates winners from losers is written down before the later half is looked at   2027-01-01
+
+Queue:      done, 28.0 to 28.7; in progress, this; next, 28.8's answer on the model and then the close.
+Ordered:    by the operator on 2027-01-01, word for word in `prompts/2027-01-01-28.7b-28.9-operators-order.md`, its second part.
+Built:      the study of our own trades, run by hand and never by a schedule, as one command with four forms:
+            - *the draw.* 300 trades from the saved orders of the shared account test, 50 that made money and 50 that lost on each index, each
+              bought after the day the local model's own knowledge ends and no stock twice in one month.
+            - *the news.* The company's over the 30 days before the buy, and its industry's through the largest other company of the same
+              industry, the stored first and the rest asked of the provider. Each request is written down before it is made. Nothing
+              published at or after the open of the day of the buy is kept, and the store refuses it.
+            - *the questions.* The order's six, with no word of how the trade ended. "The news does not say" is always an answer.
+            - *the first 20,* read and written to a file for the operator, and no other trade before their word.
+            - *the suggestions.* Up to 10, from the earlier half alone, stored with their time. The store refuses a story or an answer of
+              the later half until they stand.
+            - *the check.* Code counts each suggestion on the later half and works the chance it is luck, counting how many were tried.
+            And the study of the big winners after it, with the calls our own trades leave:
+            - *the draw.* Winners from every month's ten since January 2019, as many on each index as the calls pay for, and beside each
+              one other stock of the same index and month.
+            - *the question.* The one story of its two months that changed most what the company is worth, asked of both alike. The model is
+              never told which rose.
+            - *the count.* How often each kind of good news stood on each side, and what buying at the next open made over a month of
+              sessions, each side weighed by how many stocks of its index it stands for.
+Checks:     no story dated at or after its trade's buy or its month's last close, none of the later half before the suggestions, no request
+            past the 5,000 calls less 50 kept back, no winner before every one of our own trades, and a run that gives way to a scheduled
+            job goes on where it stopped.
+Moved:      no pinned file of a live rule changed, and none of the verdict sums'.
+Guide:      unchanged. It tells of no study that changes nothing the tool does.
+Tests:      7,154, 15 more than the correction of 28.7b.
+Mutated:    101, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
+            wrong one. 79 turned a test red that stood. 22 did once checks were written for them, among them a stock held out of every
+            month once drawn, a chance told where too few trades are left, a suggestion said to hold on the count alone, a request asked
+            again left uncounted, an answer cut off taken, figures told before the later half is whole, a month drawn whose buy has no
+            month after it, and a stock that rose told to the model. Of four more, on its read of stories older than the newest 31 days, two
+            turned a test red, one of them a second reader planted among those days. The other two changed nothing: a day never equals an
+            instant, and a story of the open itself is left out again after the read.
+Claims:     1,981, 7 more: the studies' five stores and the command's catalogue and matrix rows.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 7,154 of 7,154 tests ran with none failed, migrations 0 to
+            241 with none pending, schema version 241, against `data-ci` and never `data`; the phase report 74 tables, 1,981
+            claims, 1,981 passing, none out of scope and none unexamined, 1,999 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - the draw and the first 20 on the live store, then the operator's look at them before the other 280 are read.
+            - the suggestions, the later half, each figure worked again by a second program, and the report.
+            - the winners read with the calls that are left, 30 of them read by hand against their stories, and the same report's second part.
+              It works each month's ten from the stored prices itself, so it does not wait for the page of winners to be filled.

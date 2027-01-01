@@ -499,9 +499,10 @@ public partial class ArchitectureConformance
         // and 1965 with the one check of whose news a story is: its test's four stores, catalogue and matrix rows and section 17's
         // row, and the pages' rows of the button beside a news line and of the newest test, and 1971 with the month's winners: their
         // store, their keeper's catalogue and matrix rows and the page's three parts, and 1974 with the store of a new test's result on
-        // past prices and the catalogue and matrix rows of what works it.
+        // past prices and the catalogue and matrix rows of what works it, and 1981 with the news study's five stores and its catalogue
+        // and matrix rows.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1974),
+            (789, 853, 6, 4, 855, 876, 1981),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

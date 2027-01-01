@@ -125,7 +125,7 @@ public sealed partial class OrderNewsReader
 
     const string CompanyIndustries = "SELECT ticker, sub_industry FROM company WHERE sub_industry IS NOT NULL ORDER BY fetched_at;";
 
-    static async Task<IReadOnlyDictionary<string, string>> SubIndustriesAsync(SqliteConnection connection, CancellationToken cancellation)
+    internal static async Task<IReadOnlyDictionary<string, string>> SubIndustriesAsync(SqliteConnection connection, CancellationToken cancellation)
     {
         var of = new Dictionary<string, string>(StringComparer.Ordinal);
 
