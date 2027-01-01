@@ -15,7 +15,11 @@ public sealed record WaitingVariantRow(
     int Filled,
     double? Result,
     int LiveFilled,
-    double? LiveResult);
+    double? LiveResult)
+{
+    // What it moves from its live rule's settings, by each setting's name.
+    public IReadOnlyDictionary<string, double> Moves { get; init; } = new Dictionary<string, double>(StringComparer.Ordinal);
+}
 
 public sealed partial class MarkRenderer
 {

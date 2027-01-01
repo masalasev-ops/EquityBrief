@@ -57,10 +57,10 @@ public sealed partial class MarkRenderer
         return FormattableString.Invariant($"<p class=\"running-line\" data-as-worded data-open=\"{all.Open}\">Following every running revision at once: {(all.Walk.Return is { } made ? Same(SameFigures.Return, PaperPercent(made)) : "no return yet")} since {SameFigures.SinceDay(index, SameFigures.Together, all.Since)}, with {Same(SameFigures.Open, FormattableString.Invariant($"{all.Open} {(all.Open == 1 ? "trade" : "trades")} open"))}. {Escaped(fund?.Fund ?? "The index's fund")} over the same days: {(all.Walk.FundReturn is { } fundMade ? Same(SameFigures.Fund, PaperPercent(fundMade)) : "not read")}.</p>");
     }
 
-    // How many settings a variant states differently from the running revision, each a chip of its name; a variant is one
-    // change, and the checks read this mark to fail one that is more.
+    // How many things a test changes from the running revision, as its line counts them.
+    // see: Everything running lists each test as what its rule does and what the test does instead
     public static int ChangesOf(PaperAccountView variant) =>
-        variant.Differences.Count > 0 ? variant.Differences.Count : (variant.Changes ?? string.Empty).Split(" · ", StringSplitOptions.RemoveEmptyEntries).Length;
+        variant.Line is { } line ? line.Changes : variant.Differences.Count > 0 ? variant.Differences.Count : (variant.Changes ?? string.Empty).Split(" · ", StringSplitOptions.RemoveEmptyEntries).Length;
 
     // The take-profit a trade's row draws, as a mark the checks read to find one trade drawn with two exits on a page.
     public static string TakeProfitMark(decimal? price) => price is { } at ? at.ToString("0.00", Invariant) : "none";
@@ -896,7 +896,7 @@ public sealed partial class MarkRenderer
             (ReadByTheMonthlyRun(variant) ? variant.Passed!.Run : variant.TestRun) is { } ran ? PastResult.Of(SameFigures.IndexOf(link.Universe), head.Family, ran) : null;
 
         html.Append(none);
-        html.Append(FormattableString.Invariant($"<p class=\"sub-l\">Each variant is {Escaped(name.ToLowerInvariant())} with one thing changed, traded only on paper and never as picks. A variant that does better can become the next revision, but only on your word. Each opens on a page of its own.{(checkedByNews ? " " + Escaped(VariantsUnread(name.ToLowerInvariant())) : string.Empty)}</p>"));
+        html.Append(FormattableString.Invariant($"<p class=\"sub-l\">Each variant is a copy of {Escaped(name.ToLowerInvariant())} with something changed, traded only on paper and never as picks. One that changes more than one thing says so. A variant that does better can become the next revision, but only on your word. Each opens on a page of its own.{(checkedByNews ? " " + Escaped(VariantsUnread(name.ToLowerInvariant())) : string.Empty)}</p>"));
 
         if (variants.Length > 0 && variants.All(variant => Past(variant) is null) && OldResults.Waits())
         {
@@ -914,9 +914,7 @@ public sealed partial class MarkRenderer
             var own = link with { Rule = head.Family, Pick = variant.Key, Tab = null, Page = 1 };
 
             html.Append(FormattableString.Invariant($"<tr class=\"vrow\" data-account=\"{Escaped(variant.Key)}\" data-standing=\"{variant.Standing}\" data-trades=\"{trades.Length}\" data-changes=\"{ChangesOf(variant)}\" id=\"variant-{Escaped(variant.Key)}\">"));
-            var also = AlsoDiffers(variant);
-
-            html.Append(FormattableString.Invariant($"<td><a class=\"vbtn\" title=\"{Escaped(variant.Words)}\" href=\"{Escaped(own.Href)}\"><b>{Escaped(VariantName(variant))}</b></a>{(variant.Since is { } since ? FormattableString.Invariant($"<span class=\"row-note\">since {since:d MMM yyyy}</span>") : string.Empty)}{(also.Count > 0 ? FormattableString.Invariant($"<span class=\"row-note\" data-also=\"{also.Count}\">Also differs from {Escaped(name.ToLowerInvariant())}: {Escaped(string.Join("; ", also.Select(change => Uncapitalised(change.Sentence))))}.</span>") : string.Empty)}{(variant.Reach is { } reach && EquityBrief.Core.Cards.VersionReach.Words(reach) is { } reached ? FormattableString.Invariant($"<span class=\"pv-reach\" data-reach=\"{reach.ToString().ToLowerInvariant()}\">{Escaped(Capitalised(reached))}</span>") : string.Empty)}{PassedNotes(variant)}{AccountNote(variant)}</td>"));
+            html.Append(FormattableString.Invariant($"<td><a class=\"vbtn\" title=\"{Escaped(variant.Words)}\" href=\"{Escaped(own.Href)}\"><b>{Escaped(VariantName(variant))}</b></a>{(variant.Since is { } since ? FormattableString.Invariant($"<span class=\"row-note\">since {since:d MMM yyyy}</span>") : string.Empty)}{TestNotes(variant.Line, name)}{PassedNotes(variant)}{AccountNote(variant)}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{trades.Length}</td><td class=\"r num\">{alone}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num vres\" data-return=\"{(variant.Walk?.Return is { } held ? held.ToString("R", Invariant) : "none")}\"><span class=\"vres-line\">{(ended.Length > 0 ? Escaped(PerRisk(ended.Average())) + " risked" : "none closed")}</span>{(variant.Walk?.Return is { } made ? FormattableString.Invariant($"<span class=\"row-note\">{PaperPercent(made)} on the account</span>") : string.Empty)}{(variant.TooFew is { } few ? FormattableString.Invariant($"<span class=\"too-few\">{Escaped(few)}</span>") : string.Empty)}</td>"));
 
@@ -927,12 +925,23 @@ public sealed partial class MarkRenderer
         // A variant registered after the newest night, which no night has read yet: its change and its first night.
         foreach (var one in coming)
         {
-            html.Append(FormattableString.Invariant($"<tr class=\"vrow coming\" data-standing=\"coming\" data-registered=\"{DayOf(one.Registered)}\" data-first-night=\"{(one.FirstNight is { } first ? DayOf(first) : "none")}\"><td><b>{Escaped(Capitalised(one.Changes ?? one.Short))}</b><span class=\"pv-note\" data-note=\"coming\">{Escaped(ComingLine(one))}</span></td><td class=\"r num\">0</td><td class=\"r num\">0</td><td class=\"r num\" data-return=\"none\">none yet</td><td></td></tr>"));
+            html.Append(FormattableString.Invariant($"<tr class=\"vrow coming\" data-standing=\"coming\" data-registered=\"{DayOf(one.Registered)}\" data-first-night=\"{(one.FirstNight is { } first ? DayOf(first) : "none")}\"><td><b>{Escaped(one.Line?.Name ?? Capitalised(one.Changes ?? one.Short))}</b>{TestNotes(one.Line, name)}<span class=\"pv-note\" data-note=\"coming\">{Escaped(ComingLine(one))}</span></td><td class=\"r num\">0</td><td class=\"r num\">0</td><td class=\"r num\" data-return=\"none\">none yet</td><td></td></tr>"));
         }
 
         html.Append("</tbody></table></div></div>");
 
         return html.ToString();
+    }
+
+    // What a test does beside its rule, under its name: the rule's side, the test's, what that moves, and that it changes more than one
+    // thing where it does. The variants of a revision share what it does, so each side is one line and no sentence said again on each.
+    // see: Everything running lists each test as what its rule does and what the test does instead
+    static string TestNotes(TestLine? told, string rule)
+    {
+        static string Said(IReadOnlyList<string> each) => Escaped(string.Join("; ", each.Select(Uncapitalised)));
+
+        return told is not { } line ? string.Empty
+            : FormattableString.Invariant($"{(line.ChangesMore ? FormattableString.Invariant($"<span class=\"row-note\" data-more>{TestLine.MoreThanOne}</span>") : string.Empty)}<span class=\"row-note\" data-rule-does>{Escaped(rule)}: {Said(line.RuleSays)}</span><span class=\"row-note\" data-test-does>This variant: {Said(line.TestSays)}</span><span class=\"pv-reach\" data-effect>{Escaped(line.Effect)}</span>");
     }
 
     // A variant's own page: what it changes from the running revision, its tiles and its lists, every row saying what the running
@@ -946,7 +955,6 @@ public sealed partial class MarkRenderer
         var waiting = page.Waiting.GetValueOrDefault(variant.Key) ?? [];
         var name = head.Revision?.Name ?? "The rule";
         var lower = Escaped(name.ToLowerInvariant());
-        var also = AlsoDiffers(variant);
         var stopped = StoppedByTheNews(page, head);
 
         string Against(string ticker, DateOnly listed) =>
@@ -960,12 +968,14 @@ public sealed partial class MarkRenderer
 
         html.Append(FormattableString.Invariant($"<div class=\"plan-box\" data-plan=\"changed\"><div class=\"k chg\">Its change<span class=\"chg-tag\">Changed</span></div><div class=\"v chg\">{Escaped(VariantName(variant))}.{PassedNotes(variant)}{(variant.Passed is { } pass ? FormattableString.Invariant($"<span class=\"row-note\" data-passed-said>{Escaped(pass.Said())}</span>") : string.Empty)}</div>"));
 
-        foreach (var change in also)
+        if (variant.Line is { } line)
         {
-            html.Append(FormattableString.Invariant($"<div class=\"k chg\">Also differs<span class=\"chg-tag\">Changed</span></div><div class=\"v chg\">{Escaped(change.Sentence)}. It was registered before {lower} took this part, and differs in it until it is registered again on {lower}'s plan.</div>"));
+            html.Append(FormattableString.Invariant($"<div class=\"k\">{Escaped(name)} does this</div><div class=\"v\" data-rule-does>{Escaped(line.Rule)}.</div>"));
+            html.Append(FormattableString.Invariant($"<div class=\"k chg\">This variant does this instead<span class=\"chg-tag\">Changed</span></div><div class=\"v chg\" data-test-does>{Escaped(line.Test)}.</div>"));
+            html.Append(FormattableString.Invariant($"<div class=\"k\">What that moves</div><div class=\"v\" data-effect>{Escaped(line.Effect)}.{(line.ChangesMore ? FormattableString.Invariant($"<span class=\"row-note\" data-more>{TestLine.MoreThanOne}, so a good or a bad result can't be put down to one of them.</span>") : string.Empty)}</div>"));
         }
 
-        html.Append(FormattableString.Invariant($"<div class=\"k\">Everything else</div><div class=\"v\">Same as {lower}{(also.Count > 0 ? "." : ": what it looks for, how it buys, when it sells at a loss, when it takes profit and its time limit.")}</div></div>"));
+        html.Append(FormattableString.Invariant($"<div class=\"k\">Everything else</div><div class=\"v\">Same as {lower}.</div></div>"));
 
         html.Append(RevisionTiles(variant, trades, waiting));
         html.Append(FormattableString.Invariant($"<p class=\"plan-foot\">Every row says what {lower} did with the same stock.</p>"));

@@ -10,7 +10,7 @@ namespace EquityBrief.Api.Reading;
 // see: What changed since yesterday stands on a page under Paper trading and one under the AI stock picker and on Home no more
 public static class NightChangesScreen
 {
-    const string InASentence = "the version ";
+    const string InASentence = "the version that ";
 
     // An account's name on a page of one index: that index, which the page names, left off it, and a capital where it opens. The
     // version named for what it does is called a version inside a sentence alone, and here its name stands by itself.

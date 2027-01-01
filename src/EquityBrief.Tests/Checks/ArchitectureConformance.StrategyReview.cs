@@ -33,6 +33,7 @@ public partial class ArchitectureConformance
         .. ComponentAccess.SharedAccountTestRows,
         .. FixtureExpectations.SharedPaperClaims,
         .. FixtureExpectations.OlderVersionClaims,
+        .. FixtureExpectations.EverythingRunningClaims,
 
         // The store of what an order opened outside its range did in it.
         .. SchemaColumns.RangeFillStoreRows,

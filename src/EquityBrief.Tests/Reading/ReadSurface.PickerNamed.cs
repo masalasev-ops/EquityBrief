@@ -8,9 +8,10 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// The picker's version made from the running one with the stocks its own account holds struck out is named for what it does on
-// every page and in every message, and every other version keeps its number; the name its orders are kept under is not touched.
+// Each version of the picker kept on paper is named for what it tests on every page and in every message, and one no store names a test
+// for keeps its number; the name its orders are kept under is not touched.
 // see: The picker's paper version skipping the stocks it holds is named for what it does wherever a page or a message names it
+// see: Everything running lists each test as what its rule does and what the test does instead
 public partial class ReadSurface
 {
     static void MadeSkipping(TemporaryStore store, int made = 2) =>
@@ -34,32 +35,32 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public async Task TheVersionSkippingTheStocksItHoldsIsNamedForWhatItDoesAndEveryOtherKeepsItsNumber()
+    public async Task EachVersionKeptOnPaperIsNamedForWhatItTestsAndOneWithNoTestReadKeepsItsNumber()
     {
         using var store = new TemporaryStore().Migrated();
 
         MadeSkipping(store);
 
-        var skipping = await new PaperReads(store.DatabaseFile).SkippingVersionsAsync();
+        var tests = await new PaperReads(store.DatabaseFile).PickerTestsAsync();
 
-        Assert.Equal([("S&P 500", 2)], skipping);
+        Assert.Equal([(("S&P 500", 1), "Reads how past cases ended"), (("S&P 500", 2), "Skips stocks it holds")], tests.OrderBy(one => one.Key.Made).Select(one => (one.Key, one.Value)));
 
         var (two, one, small) = (OrderChanges.VersionWho(2, "S&P 500"), OrderChanges.VersionWho(1, "S&P 500"), OrderChanges.VersionWho(2, "S&P 600"));
 
         Assert.Equal("version 2 of the AI stock picker on the S&P 500 (paper only)", two);
 
-        using (PickerNames.Use(skipping))
+        using (PickerNames.Use(tests))
         {
-            Assert.Equal("Skipping stocks it holds, a test on paper", OrderChanges.RuleOf(two));
-            Assert.Equal(("skipping-stocks-it-holds-a-test-on-paper", "Skipping stocks it holds, a test on paper", true), SinglePageApp.OrderTabFor(two));
-            Assert.Equal("the version skipping stocks it holds, a test on paper, on the S&P 500", OrderChanges.AsDrawn(two));
-            Assert.Equal("Skipping stocks it holds, a test on paper, on the S&P 500", OrderChanges.AsDrawn(OrderChanges.AccountOf(two)));
-            Assert.Equal("Skipping stocks it holds, a test on paper", EquityBrief.Api.Reading.NightChangesScreen.Named(OrderChanges.AsDrawn(two), "S&P 500"));
-            Assert.Equal(("Skipping stocks it holds, a test on paper", "Version 1, kept on paper to compare"), (SinglePageApp.PaperVersionName(2, "S&P 500"), SinglePageApp.PaperVersionName(1, "S&P 500")));
-            Assert.Equal(("The version skipping stocks it holds", "Version 1"), (PickerNames.Short("S&P 500", 2), PickerNames.Short("S&P 500", 1)));
+            Assert.Equal("Skips stocks it holds, a test on paper", OrderChanges.RuleOf(two));
+            Assert.Equal(("skips-stocks-it-holds-a-test-on-paper", "Skips stocks it holds, a test on paper", true), SinglePageApp.OrderTabFor(two));
+            Assert.Equal("the version that skips stocks it holds, a test on paper, on the S&P 500", OrderChanges.AsDrawn(two));
+            Assert.Equal("Skips stocks it holds, a test on paper, on the S&P 500", OrderChanges.AsDrawn(OrderChanges.AccountOf(two)));
+            Assert.Equal("Skips stocks it holds, a test on paper", EquityBrief.Api.Reading.NightChangesScreen.Named(OrderChanges.AsDrawn(two), "S&P 500"));
+            Assert.Equal(("Skips stocks it holds, a test on paper", "Reads how past cases ended, a test on paper"), (SinglePageApp.PaperVersionName(2, "S&P 500"), SinglePageApp.PaperVersionName(1, "S&P 500")));
+            Assert.Equal(("The version that skips stocks it holds", "The version that reads how past cases ended"), (PickerNames.Short("S&P 500", 2), PickerNames.Short("S&P 500", 1)));
 
-            // Another version of the index, and the same number on another index, keep their own.
-            Assert.Equal(("version-1-kept-on-paper-to-compare", "Version 1, kept on paper to compare", true), SinglePageApp.OrderTabFor(one));
+            // Another version of the index is named for its own test, and the same number on an index that has none keeps its number.
+            Assert.Equal(("reads-how-past-cases-ended-a-test-on-paper", "Reads how past cases ended, a test on paper", true), SinglePageApp.OrderTabFor(one));
             Assert.Equal("version 2, kept on paper to compare, on the S&P 600", OrderChanges.AsDrawn(small));
 
             // The running version's fixed 5 and a version it replaced each have a tab of their own name, out of the running picker's.
@@ -72,8 +73,8 @@ public partial class ReadSurface
             var change = new OrderChange(OrderChanges.NewOrders,"GSPC", two, "AAA", $"AAA, {two}: buy 10 shares at the open") { Row = new OrderRow { Rule = "Version 2 of the AI stock picker" } };
             var message = OrderChanges.Message(new OrderSummary(night, [change], false));
 
-            Assert.Contains("== Skipping stocks it holds, a test on paper, on the S&P 500 ==", message, StringComparison.Ordinal);
-            Assert.Contains("- AAA, the version skipping stocks it holds, a test on paper, on the S&P 500: buy 10 shares at the open", message, StringComparison.Ordinal);
+            Assert.Contains("== Skips stocks it holds, a test on paper, on the S&P 500 ==", message, StringComparison.Ordinal);
+            Assert.Contains("- AAA, the version that skips stocks it holds, a test on paper, on the S&P 500: buy 10 shares at the open", message, StringComparison.Ordinal);
             Assert.DoesNotContain("ersion 2", message, StringComparison.Ordinal);
             Assert.Equal(two, change.Who);
         }
@@ -95,7 +96,7 @@ public partial class ReadSurface
 
         var picker = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge?universe=500"));
 
-        Assert.Contains("<b>Skipping stocks it holds, a test on paper.</b>", picker, StringComparison.Ordinal);
+        Assert.Contains("<b>Skips stocks it holds, a test on paper.</b>", picker, StringComparison.Ordinal);
         Assert.DoesNotContain("ersion 3, kept on paper", picker, StringComparison.Ordinal);
 
         using var changed = StatesStore();
@@ -110,7 +111,7 @@ public partial class ReadSurface
 
         var orders = WebUtility.HtmlDecode(await reader.GetStringAsync("/screens/paper/orders?universe=500"));
 
-        Assert.Contains("Skipping stocks it holds, a test on paper", orders, StringComparison.Ordinal);
+        Assert.Contains("Skips stocks it holds, a test on paper", orders, StringComparison.Ordinal);
         Assert.DoesNotContain("ersion 3, kept on paper", orders, StringComparison.Ordinal);
         Assert.DoesNotContain("ersion 3 of the AI stock picker", System.Text.RegularExpressions.Regex.Replace(orders, "<[^>]+>", " "), StringComparison.Ordinal);
     }

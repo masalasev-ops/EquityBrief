@@ -38,10 +38,11 @@ public partial class ReadSurface
         return store;
     }
 
-    // Each account's picks of the index as it stands on the night of 27 November: what was bought and when, or why it was not.
-    static async Task<string[]> PickedBy(TemporaryStore store)
+    // Each account's picks of the index as it stands on a night, 27 November's where none is given: what was bought and when, or why
+    // it was not.
+    static async Task<string[]> PickedBy(TemporaryStore store, DateOnly? on = null)
     {
-        var night = new DateOnly(2026, 11, 27);
+        var night = on ?? new DateOnly(2026, 11, 27);
         var (orders, _) = await AccountOrderWork.IndexAsync(new PaperReads(store.DatabaseFile), "GSPC", night, AccountFile.Read(store.Root)!);
 
         return

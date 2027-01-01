@@ -54,9 +54,10 @@ public sealed partial class ReadApi
         return orders with { Held = Named(orders.Held), ClearAgain = Named(orders.ClearAgain) };
     }
 
-    // The picker's versions a page names for what they do, and none over a store behind this checkout, which draws no version.
-    public async Task<IReadOnlySet<(string Index, int Made)>> SkippingVersionsAsync() =>
-        await SchemaBehindAsync() is null ? await Paper.SkippingVersionsAsync() : new HashSet<(string Index, int Made)>();
+    // What each of the picker's versions tests, which a page names it for, and none over a store behind this checkout, which draws no
+    // version.
+    public async Task<IReadOnlyDictionary<(string Index, int Made), string>> PickerTestsAsync() =>
+        await SchemaBehindAsync() is null ? await Paper.PickerTestsAsync() : new Dictionary<(string Index, int Made), string>();
 
     static string Stamp(DateOnly day) => day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 

@@ -12,7 +12,8 @@ public sealed record PickerClosedPick<T>(T Pick, double Result, double? Random, 
 // read against random picks and the fund, in the order it closed. A pick its account could not fund keeps its result, since
 // the trade is walked whatever the cash. A pick whose run stored it after the open following its night buys from the first open
 // after, as the members it is read against do; one given no first open buys at the open after its night. A stock whose company is
-// being bought out on a morning is bought by none of them.
+// being bought out on a morning is bought by none of them, and one that leaves its index is sold by all of them.
+// see: The AI stock picker's accounts and those they are compared with sell a stock that leaves its index at its last stored close
 // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
 // see: Each picker version's picks are bought and walked in an account of its own, and the record counts the newest version's
 // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
@@ -21,8 +22,12 @@ public sealed class PickerWalk(
     Func<string, DateOnly, decimal, decimal?> roundTrip,
     IReadOnlyDictionary<string, IReadOnlyList<double>>? splits = null,
     IReadOnlyDictionary<string, IReadOnlyList<(DateOnly On, decimal AShare)>>? dividends = null,
-    IReadOnlyDictionary<string, IReadOnlyList<DealDay>>? deals = null)
+    IReadOnlyDictionary<string, IReadOnlyList<DealDay>>? deals = null,
+    IReadOnlyDictionary<string, DateOnly>? left = null)
 {
+    // The sessions the index trades, read off every stock's bars, which a stock that left it no longer has.
+    readonly Lazy<DateOnly[]> traded = new(() => [.. bars.Values.SelectMany(rows => rows.Select(row => row.Session)).Distinct().Order()]);
+
     readonly Dictionary<(string, DateOnly, string, string, int, DateOnly?), JudgePlaced> placed = [];
 
     readonly Dictionary<(string, DateOnly, string, string, int, DateOnly?), double?> overs = [];
@@ -58,6 +63,7 @@ public sealed class PickerWalk(
             Splits = splits is not null && splits.TryGetValue(ticker, out var after) && at < after.Count ? after[at] : 1,
             Dividends = dividends is not null && dividends.TryGetValue(ticker, out var paid) ? paid : [],
             Deals = StockDeals.Of(deals, ticker),
+            LeavesOn = left is not null && left.TryGetValue(ticker, out var day) ? LeftItsIndex.SoldOn(day, traded.Value) : null,
         };
 
         return PickerMorning.BuyingFrom(held, from);

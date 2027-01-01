@@ -260,7 +260,7 @@ public partial class ReadSurface
     }
 
     // Every page that draws the picker's early account, on the night it picked and on a later one, with a paper version that is
-    // version 1 beside it: the account reads its one name, and version 1 is the paper version's alone.
+    // version 1 beside it: the account reads its one name, the paper version is named for what it tests, and nothing is version 1.
     // see: Each index's card names its running version and the night it began, and the picker's early account is The first picker
     [Fact]
     public async Task ThePickersEarlyAccountReadsItsOneNameOnEveryPageThatDrawsItAndNoOtherAccountIsVersionOne()
@@ -274,7 +274,7 @@ public partial class ReadSurface
 
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
-        var numbered = 0;
+        var tested = 0;
 
         foreach (var universe in Universes.Offered)
         {
@@ -290,16 +290,13 @@ public partial class ReadSurface
                 Assert.True(Regex.Matches(said, Regex.Escape(Name)).Count >= least, $"{page} on {universe.Name} says it {Regex.Matches(said, Regex.Escape(Name)).Count} times");
                 Assert.DoesNotContain("earlier version, version", said, StringComparison.Ordinal);
 
-                foreach (Match one in Regex.Matches(said, "\\b[Vv]ersion 1\\b(?<after>.{0,30})"))
-                {
-                    numbered++;
-                    Assert.StartsWith(", kept on paper to compare", one.Groups["after"].Value, StringComparison.Ordinal);
-                }
+                Assert.DoesNotMatch("\\b[Vv]ersion 1\\b", said);
+                tested += Regex.Matches(said, "Reads how past cases ended, a test on paper").Count;
             }
         }
 
-        // The paper version is on the S&P 500's page, so version 1 was there to be told apart.
-        Assert.True(numbered >= 1, "no page drew the paper version");
+        // The paper version is on the S&P 500's page, so it was there to be told apart.
+        Assert.True(tested >= 1, "no page drew the paper version");
     }
 
     static async Task<string> ShellOf(TemporaryStore store)

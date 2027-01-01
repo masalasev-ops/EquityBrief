@@ -75,8 +75,15 @@ public partial class ReadSurface
         var version = new JudgeVersionView(1, new DateOnly(2026, 11, 24), new DateOnly(2026, 11, 24), [], new JudgeScoreboard(0, 0, null, null, 300), []);
         var waiting = new JudgeCardView(3, 3, "CCC", null, null, null, "A third reason.", 100m, 98m, 104m, null, "1 week", JudgeMenu.Whole) { Range = JudgeAccounts.RangeOf(new DateOnly(2026, 11, 24), 100m, 2.0) };
 
-        Assert.Equal("Buys between $96.00 and $101.00 Opens above $101.00: waits up to 2 days for the price to come back to $101.00, then not bought. Opens below $96.00: not bought. In version 1's own account.", SinglePageApp.HeldWords(waiting, version));
-        Assert.Equal("Picked before its range began, so it buys at the open. In version 1's own account.", SinglePageApp.HeldWords(waiting with { Range = null }, version));
+        Assert.Equal("Buys between $96.00 and $101.00 Opens above $101.00: waits up to 2 days for the price to come back to $101.00, then not bought. Opens below $96.00: not bought.", SinglePageApp.HeldWords(waiting, version));
+        Assert.Equal("Picked before its range began, so it buys at the open.", SinglePageApp.HeldWords(waiting with { Range = null }, version));
+
+        // A pick bought says whose account holds it: a version's by its number, and a test's as this test's own, since its page
+        // names it by what it tests and its number would name another version there.
+        var bought = waiting with { Held = new JudgeHeld(new DateOnly(2026, 11, 25), 100m, 98m, 104m, null, null, null, null, null) };
+
+        Assert.Equal("Bought on Wed 25 Nov at $100.00 and still open in version 1's own account.", SinglePageApp.HeldWords(bought, version));
+        Assert.Equal("Bought on Wed 25 Nov at $100.00 and still open in this test's own account.", SinglePageApp.HeldWords(bought, version with { OnTest = true }));
 
         // A pick bought at the open that no night has read yet is counted as not yet read, never as waiting for an open that
         // may already have passed.

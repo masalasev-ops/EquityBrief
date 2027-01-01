@@ -100,7 +100,8 @@ public static class JudgeScreen
         IReadOnlyDictionary<(string Index, DateOnly Night), IReadOnlyList<string>>? table = null,
         IReadOnlyDictionary<string, IReadOnlyList<double>>? splits = null,
         IReadOnlyDictionary<string, IReadOnlyList<(DateOnly On, decimal AShare)>>? dividends = null,
-        IReadOnlyDictionary<string, IReadOnlyList<Core.OrderNews.DealDay>>? deals = null)
+        IReadOnlyDictionary<string, IReadOnlyList<Core.OrderNews.DealDay>>? deals = null,
+        IReadOnlyDictionary<string, DateOnly>? left = null)
     {
         own ??= PickerVersionsRead.None;
         var everyPick = picks;
@@ -172,7 +173,7 @@ public static class JudgeScreen
         // see: Every picker version buys within the approved range from the night of 2026-11-24, the picks of earlier nights bought at the open as they were
         // A stock whose company is being bought out on a morning is bought by none of them, the random picks included.
         // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
-        var walker = new PickerWalk(bars, roundTrip, splits, dividends, deals);
+        var walker = new PickerWalk(bars, roundTrip, splits, dividends, deals, left);
 
         // Each pick bought from the first open after its run stored it, as the members it is read against that night are.
         // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
@@ -467,6 +468,8 @@ public static class JudgeScreen
                 ? (PickerNames.Short(indexName, runningNow), promoted)
                 : (SinglePageApp.NumberedVersion(numbered.Where(pair => pair.One.Key == version).Select(pair => pair.Number).DefaultIfEmpty(before + 1).First()), first);
 
+        static Core.Paper.TestLine TestOf(PickerVersionStored stored) => PickerTests.Of(stored.MadeFrom, stored.RuleLine is not null);
+
         JudgePaperVersion[] onPaper =
         [
             .. own.Versions.Where(one => one.Index == within && one.Made != runningNow && standingNow.GetValueOrDefault(one.Made, "paper") is "paper" or "replaced").OrderByDescending(one => one.Made).Select(stored =>
@@ -482,7 +485,10 @@ public static class JudgeScreen
                         : stored.Lessons is { Count: > 0 } ? PickerVersions.LessonsWords
                         : PickerVersions.PastCasesWords,
                     stored.MadeOn,
-                    nights.Length == 0 ? null : AccountOf(its, (string.Empty, nights.Min(), nights.Max()), stored.Made));
+                    nights.Length == 0 ? null : AccountOf(its, (string.Empty, nights.Min(), nights.Max()), stored.Made) with { OnTest = true })
+                {
+                    Line = TestOf(stored).Beside(storedOf.TryGetValue(runningNow, out var running) ? TestOf(running) : null),
+                };
             }),
         ];
 
@@ -509,7 +515,7 @@ public static class JudgeScreen
 
             var trade = judged.FirstOrDefault(one => one.Pick == pick).Trade;
 
-            return HeldFor(pick, trade, judgeWalk) is { Skipped: PaperAccount.UnderTheCash or JudgeAccounts.OpenedAbove or JudgeAccounts.OpenedBelow or PickerNotBought.BuyoutWhy } skipped
+            return HeldFor(pick, trade, judgeWalk) is { Skipped: PaperAccount.UnderTheCash or JudgeAccounts.OpenedAbove or JudgeAccounts.OpenedBelow or PickerNotBought.BuyoutWhy or PickerNotBought.LeftWhy } skipped
                 ? card with { Held = skipped }
                 : card;
         }
@@ -768,7 +774,7 @@ public static class JudgeScreen
         // see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
         return new JudgeHeld(trade.Bought, trade.Buy, trade.Stop, trade.Target, trade.Trail, trade.Ended, trade.Sale, JudgeAccounts.ResultOf(trade), taken is null ? NotTaken : taken.Skipped)
         {
-            EndedBy = trade.EndedBy,
+            EndedBy = trade.EndedBy ?? trade.Outcome,
             GaveUpAt = trade.GaveUpAt,
             HalfSoldOn = trade.HalfSoldOn,
             HalfSale = trade.HalfSale,

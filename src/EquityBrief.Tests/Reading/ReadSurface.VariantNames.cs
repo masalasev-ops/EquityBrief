@@ -47,17 +47,14 @@ public partial class ReadSurface
         var longer = BreakoutCandidate.ParametersOf(BreakoutRule.Live with { HighSessions = 251 });
         var louder = BreakoutCandidate.ParametersOf(BreakoutRule.Live with { HighSessions = 251, VolumeMultiple = 2 });
 
-        // Two breakouts at a 251-day high, one of them asking more volume too: each name says so.
+        // Two breakouts at a year's high, one of them asking more volume too, and its name says so.
         var breakouts = NamesOf(
             BreakoutRule.Name,
             VariantRow(1, "the live breakout rule", BreakoutCandidate.EvaluatorName, breakout),
             VariantRow(2, "the breakout rule at a 251-session high", BreakoutCandidate.EvaluatorName, longer, 1),
             VariantRow(3, "the breakout rule at a 251-session high and twice the volume", BreakoutCandidate.EvaluatorName, louder, 2));
 
-        Assert.Equal(2, breakouts.Length);
-        Assert.Equal(2, breakouts.Distinct(StringComparer.Ordinal).Count());
-        Assert.All(breakouts, name => Assert.StartsWith("Needs a close at a 251-day high", name, StringComparison.Ordinal));
-        Assert.Contains("volume", breakouts[1], StringComparison.Ordinal);
+        Assert.Equal(["Needs a one-year high", "Needs a one-year high: volume at least 2 times"], breakouts);
 
         // Three dips: one waiting three days longer to sell, which no chip draws, and two stating the running revision's own
         // settings, registered on two days.
@@ -143,13 +140,13 @@ public partial class ReadSurface
         }
 
         // By hand: what the second breakout asks more, and each copy's day, the two of one day by the register's number.
-        Assert.Contains("volume 2 times", VariantsOffered(PanelOver(BreakoutRule.Name, night, breakouts))[1], StringComparison.Ordinal);
+        Assert.Contains("volume at least 2 times", VariantsOffered(PanelOver(BreakoutRule.Name, night, breakouts))[1], StringComparison.Ordinal);
         Assert.EndsWith("registered on 4 Oct 2026", VariantsOffered(PanelOver(DipRule.Name, night, dips))[1], StringComparison.Ordinal);
         Assert.EndsWith("registered on 7 Oct 2026, registration 4", VariantsOffered(PanelOver(DipRule.Name, night, dips))[2], StringComparison.Ordinal);
 
-        // On a night before the second breakout stood the first is named by its one change alone, and a copy registered again
-        // since is named by the registration that stood that night.
-        Assert.Equal(["needs a close at a 251-day high"], VariantsOffered(PanelOver(BreakoutRule.Name, new DateOnly(2026, 10, 3), breakouts)));
+        // On a night before the second breakout stood the first is offered alone, and a copy registered again since is named by the
+        // registration that stood that night.
+        Assert.Equal(["needs a one-year high"], VariantsOffered(PanelOver(BreakoutRule.Name, new DateOnly(2026, 10, 3), breakouts)));
         Assert.EndsWith(
             "registration 4",
             VariantsOffered(PanelOver(DipRule.Name, new DateOnly(2026, 10, 8), [.. dips, VariantRow(9, "the S&P 500 dip rule, a second copy", "dip-500", dip, 20)]))[2],

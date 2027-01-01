@@ -7,6 +7,34 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-31 - docs/ARCHITECTURE.html, docs/RUNBOOK.md and docs/HOW_IT_WORKS.html - one page lists every test running, and a test has one name on every page that says what it does differently, at 28.5b
+Authorised by: Everything running lists each test as what its rule does and what the test does instead
+Was, 15.21's paragraph of the revisions: "a variant is a copy of the running revision with one thing changed, traded on paper only and named by that change"; "then its variants by their one change"; and "a variant is named by its one change as a sentence, one sentence a setting filled with its value, and a variant registered before its running revision took a part says in its row and its unfolded rule what else it differs in, never that everything else is the same;"
+Was, 15.21's row "Order changes" and the paragraph of the strategies' names: ""Version 1, kept on paper to compare"; "Skipping stocks it holds, a test on paper" for the version skipping the stocks its account holds", with no page that names every test.
+Was, 15.21's drawing: "Its variants, each named by its one change as a sentence with its trades".
+Was, 15.23's word list: version, "a revision of a rule, or a variant named by its one change".
+Was, RUNBOOK: each index's "eighteen screens as first opened", the sweep holding no page to the register's tests; and of the picker's version "Skipping stocks it holds, a test on paper".
+Was, HOW_IT_WORKS, of a variant: "A copy of the running revision with exactly one thing changed, named by that change in a sentence."; "A variant is a copy of the running revision with exactly one thing changed, traded on paper only beside it and named by that change in a sentence, such as "Takes at most 3 picks a night" or "Skips the check on the whole market"."; "A table lists each variant by its one change as a sentence"; "says in its row and its unfolded rule what else it differs in"; "every variant whose one change is not the plan is registered again on its running revision's plan, so each differs in one thing; a variant whose one change is the plan keeps its own, and its record restarts from the next night."; "A variant that came from a change the monthly run passed is named as that change, such as "Buys in the order set by a score learned from past results, the change that passed in November 2026", with what the score reads behind a closed line"; "a variant being tested, named by its one change"; "Each variant named by its one change as a sentence"; and "each copy run beside it in the background is a variant of that revision, named by its one change."
+Was, HOW_IT_WORKS, of the picker's second version: every page calls it "Skipping stocks it holds, a test on paper".
+Was, HOW_IT_WORKS, of Paper trading: "on seven pages under one menu, What changed since yesterday after Orders and Is each strategy worth running? after Rules.", which had not been counted again since the page of older versions was added.
+Why: the operator's order of 2026-12-31, "Each test says what the rule does and what the test does instead." and "Use these names for the tests everywhere on the site." 40 of the 126 tests change more than one thing, so a copy "with exactly one thing changed" was not so.
+
+### 2026-12-31 - docs/BUILD_PLAN.md - a page of every test running is planned right after 28.5, and the stages still to come are built in turn on one word
+Authorised by: Everything running lists each test as what its rule does and what the test does instead; Every stage of phase 28 still to come is built in turn on the operator's one word, each still stopping where it stops; A month's winner that was missed has one reason of six and the months run from January 2019
+Was, how phase 28 is built: "**One stage at a time,** the next only on the operator's word once this one has merged, and nothing built beside a long run but 28.2, which the operator's word of 2026-12-29 has built beside 28.1's (see: Phase 28 is built one stage at a time and the next begins only on the operator's word). 28.2b waits for the operator's choices. 28.3 waits for their answer to 28.1. 28.5 and the page of 28.6 wait for their mockups' approval, and 28.6's bar for 28.4."
+Was, the stages: 28.6 right after 28.5, with nothing between them.
+Was, what 28.6 builds: "The ten stocks that rose most in each month in each index, and one reason for each: never picked, never reached its price, no cash, or sold too early." It named no first month and neither of the two sentences the page now owes.
+Why: the operator's two orders of 2026-12-31, "Add this to phase 28's plan as a part of its own, right after stage 5." and "Continue building all the stages to completion please.", and their answers of the same day on 28.6.
+
+### 2026-12-31 - docs/ARCHITECTURE.html, docs/BUILD_PLAN.md and docs/HOW_IT_WORKS.html - the AI stock picker's accounts and those they are compared with sell a stock that leaves its index, at 28.4
+Authorised by: The AI stock picker's accounts and those they are compared with sell a stock that leaves its index at its last stored close
+Was, the failure table's row "A name leaves the index": "it disappears from the universe and its old reports still open", with nothing on an account that holds it.
+Was, the catalogue's row of Paper reads and the picker page's "Reads": nothing on the day a stock left its index.
+Was, the paragraph of the paper accounts: ending its account of a part sold at what the account holds after it, with nothing on how the rest is sold later.
+Was, BUILD_PLAN: 28.4 with no line on a stock that leaves its index.
+Was, HOW_IT_WORKS, of Its trades: "and its finished trades with what each made.", with nothing on such a stock.
+Why: the operator's answer of 2026-12-31, "Yes, sell a stock that leaves its index at its last stored close, in the picker's accounts and those it is compared with. For the four held now, the money is free from the night this goes live. No past buy or share count changes."
+
 ### 2026-12-31 - docs/ARCHITECTURE.html, docs/BUILD_PLAN.md, docs/RUNBOOK.md and docs/HOW_IT_WORKS.html - an older version of a strategy stands on one page of its own once it is picked there, and the code that drew its rows elsewhere is taken out, at 28.5
 Authorised by: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total; Accounts totals the running revisions' accounts on one row that adds up
 Was, 15.21's paragraph on settings no longer run: opening "A setting its strategy no longer runs is on no screen." and saying "The list of what changed going into each revision stays and holds no trade or result of an older one".

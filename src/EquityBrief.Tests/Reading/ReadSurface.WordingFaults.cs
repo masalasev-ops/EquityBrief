@@ -152,7 +152,7 @@ public partial class ReadSurface
     [InlineData("Version 1, all 1,500 stocks", "The first picker, all 1,500 stocks")]
     [InlineData("The AI stock picker, version 2, running since 23 Nov", "The AI stock picker, version 2, running since 23 Nov")]
     [InlineData("Version 2's fixed-5 variant, a test on paper", "Version 2's fixed-5 variant, a test on paper")]
-    [InlineData("Skipping stocks it holds, a test on paper", "Skipping stocks it holds, a test on paper")]
+    [InlineData("Skips stocks it holds, a test on paper", "Skips stocks it holds, a test on paper")]
     public void EachOfThePickersAccountsIsDrawnByItsOneName(string written, string drawn) =>
         Assert.Equal(drawn, PageWords.Said(written));
 
@@ -163,7 +163,8 @@ public partial class ReadSurface
     [InlineData("the AI stock picker's versions", "the AI stock picker's versions")]
     [InlineData("Version 1, kept on paper to compare", "Version 1, kept on paper to compare")]
     [InlineData("Version 1, replaced by version 2", "Version 1, replaced by version 2")]
-    [InlineData("the version skipping stocks it holds, a test on paper", "the version skipping stocks it holds, a test on paper")]
+    [InlineData("the version that skips stocks it holds, a test on paper", "the version that skips stocks it holds, a test on paper")]
+    [InlineData("The version that reads how past cases ended, a test on paper", "The version that reads how past cases ended, a test on paper")]
     [InlineData("Version 3 of this rule", "Revision 3 of this rule")]
     [InlineData("the rule's versions", "the rule's revisions")]
     public void ThePickersVersionsAreNeverPutIntoTheWordForARulesRevisions(string written, string read) =>
@@ -172,5 +173,5 @@ public partial class ReadSurface
     // A version's account is named off one function whatever page names it.
     [Fact]
     public void AVersionsAccountIsNamedByOneFunction() =>
-        Assert.Equal(("Version 3, kept on paper to compare", "Version 3, kept on paper to compare"), (PickerNames.OnPaper(3), SinglePageApp.PaperVersionName(3, "S&P 500")));
+        Assert.Equal(("Version 3, kept on paper to compare", "Version 3, kept on paper to compare"), (PickerNames.OnPaper("S&P 500", 3), SinglePageApp.PaperVersionName(3, "S&P 500")));
 }

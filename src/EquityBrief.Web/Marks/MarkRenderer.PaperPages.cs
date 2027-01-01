@@ -128,7 +128,7 @@ public sealed partial class MarkRenderer
         return html.ToString();
     }
 
-    static readonly string[] SmallCounts = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+    internal static readonly string[] SmallCounts = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 
     // What an account's header says where it holds a stock on two trades, the second bought while it held the first.
     // see: A second trade an account bought of a stock it held keeps both trades, and every page says it was bought while held

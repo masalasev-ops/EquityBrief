@@ -261,7 +261,7 @@ public partial class ReadSurface
         var card = FamilyCardOf(page, BreakoutRule.Name);
 
         Assert.Contains("data-state=\"live\" data-live-since=\"2026-10-02\" data-variants=\"1\"", card, StringComparison.Ordinal);
-        Assert.Equal(["The revision running now", "Variant: skips the check on the whole market"], Regex.Matches(card, "<option [^>]*>([^<]*)</option>").Select(match => match.Groups[1].Value));
+        Assert.Equal(["The revision running now", "Variant: ignores the market"], Regex.Matches(card, "<option [^>]*>([^<]*)</option>").Select(match => match.Groups[1].Value));
         Assert.DoesNotContain(background, page, StringComparison.Ordinal);
         Assert.DoesNotContain("data-no-variant", card, StringComparison.Ordinal);
 

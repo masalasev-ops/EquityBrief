@@ -360,7 +360,8 @@ public sealed class JudgeReviewDesk(
                 bars.ToDictionary(pair => pair.Key, pair => Core.Prices.AsTraded.Rows(pair.Value), StringComparer.Ordinal),
                 (ticker, night, buy) => costs.TryGetValue((ticker, night), out var percent) ? Core.Cards.PaperAccount.RoundTripOf(buy, null, null, null, percent, true, null) : null,
                 bars.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<double>)Core.Prices.AsTraded.SplitsAfter([.. pair.Value.Select(row => (row.Close, row.RawClose))]), StringComparer.Ordinal),
-                deals: await new PaperReads(databaseFile).StockDealsAsync());
+                deals: await new PaperReads(databaseFile).StockDealsAsync(),
+                left: await new PaperReads(databaseFile).LeftAsync(index));
 
             IReadOnlyList<PickerClosedPick<ReviewPick>> ClosedOf(IEnumerable<ReviewPick> those) => walker.Closed(
                 those,

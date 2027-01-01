@@ -138,6 +138,10 @@ public sealed record PaperAccountView(
     // What tells a variant from another of its family named by the same setting, none where no other is.
     public string? Apart { get; init; }
 
+    // A test's name and what it does beside its strategy, none for any other account.
+    // see: Everything running lists each test as what its rule does and what the test does instead
+    public TestLine? Line { get; init; }
+
     // A variant's change the monthly run passed, none for any other account or a variant no pass gave.
     // see: A variant that came from a change the monthly run passed is named as such, with the run's result where no per-rule test reads it
     public Loop.LoopPass? Passed { get; init; }

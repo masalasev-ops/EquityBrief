@@ -111,10 +111,10 @@ public static partial class AccountAudit
 
         // Whether what a trade sells on a day was sold as a session's buys were made: a sale at the close is not, on its own day.
         // see: A sale at the close pays for no buy of its own day
-        static bool SoldBy(PaperTrade trade, DateOnly on, DateOnly session) =>
-            on < session || (on == session && !(session > PaperAccount.ClosesPayLastAfter && PaperAccount.SellsAtTheClose(trade)));
+        static bool SoldBy(bool atTheClose, DateOnly on, DateOnly session) =>
+            on < session || (on == session && !(session > PaperAccount.ClosesPayLastAfter && atTheClose));
 
-        static bool Over(PaperTrade trade, DateOnly session) => trade.Ended is { } ended && SoldBy(trade, ended, session) && trade.Sale is not null;
+        static bool Over(PaperTrade trade, DateOnly session) => trade.Ended is { } ended && SoldBy(PaperAccount.SellsAtTheClose(trade), ended, session) && trade.Sale is not null;
 
         // What a trade had paid in by a session and the shares it still held: from the first session sold parts are paid in each
         // part at its own sale, and before it the whole at the trade's one sale, as that session's buys were decided.
@@ -128,7 +128,7 @@ public static partial class AccountAudit
 
             var (sold, paid) = (0L, 0m);
 
-            foreach (var (_, count, price) in PartSales.Each(trade, shares).Where(part => SoldBy(trade, part.On, session)))
+            foreach (var (_, count, price) in PartSales.Each(trade, shares).Where(part => SoldBy(PaperAccount.PartsSellAtTheClose(trade), part.On, session)))
             {
                 (sold, paid) = (sold + count, paid + (count * price) - Half(trade, count));
             }

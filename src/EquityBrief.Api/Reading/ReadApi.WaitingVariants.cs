@@ -1,3 +1,4 @@
+using EquityBrief.Core.Candidates;
 using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
@@ -17,7 +18,8 @@ public sealed partial class ReadApi
                COUNT(t.result),
                AVG(t.result),
                COUNT(t.live_result),
-               AVG(t.live_result)
+               AVG(t.live_result),
+               w.moves
         FROM waiting_variant w
         LEFT JOIN waiting_variant_trade t ON t.waiting_id = w.id
         WHERE (SELECT r.event FROM candidate_register r WHERE r.candidate = w.live ORDER BY r.id DESC LIMIT 1) = 'registered'
@@ -49,7 +51,10 @@ public sealed partial class ReadApi
                 reader.GetInt32(6),
                 reader.IsDBNull(7) ? null : reader.GetDouble(7),
                 reader.GetInt32(8),
-                reader.IsDBNull(9) ? null : reader.GetDouble(9)));
+                reader.IsDBNull(9) ? null : reader.GetDouble(9))
+            {
+                Moves = CandidateEvaluator.Read(reader.GetString(10)),
+            });
         }
 
         return rows;

@@ -163,7 +163,7 @@ public sealed partial class MarkRenderer
         Escaped(counted + "-" + row.Key);
 
     // A sum of money with its sign written, as plain words.
-    static string SignedPlain(decimal money) =>
+    internal static string SignedPlain(decimal money) =>
         EquityBrief.Core.SignedFigure.Of(Math.Round(money, 0, MidpointRounding.AwayFromZero), EquityBrief.Core.SignedFigure.Whole);
 
     // The line a row carries where its account holds trades left out of the rule's results: what they made or lost and their

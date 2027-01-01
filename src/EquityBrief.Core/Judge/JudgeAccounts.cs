@@ -21,6 +21,10 @@ public sealed record JudgeBars(IReadOnlyList<DateOnly> Sessions, double[] Opens,
     // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
     public IReadOnlyList<DealDay> Deals { get; init; } = [];
 
+    // The session what is held of it is sold on since it left its index; none while it is a member.
+    // see: The AI stock picker's accounts and those they are compared with sell a stock that leaves its index at its last stored close
+    public DateOnly? LeavesOn { get; init; }
+
     // A move read on the night's shares, as a pick's typical daily move is, on the shares the bars are drawn on.
     public double? OnTheseShares(double? move) => move is { } value && Splits != 1 ? value * Splits : move;
 }
@@ -30,6 +34,41 @@ public sealed record JudgeBars(IReadOnlyList<DateOnly> Sessions, double[] Opens,
 public sealed record JudgePlaced(PaperTrade? Trade, string? NotBought)
 {
     public DateOnly? DecidedOn { get; init; }
+
+    // The pick as something other than its plan ends it on a session: untouched where it was sold or decided before; bought by
+    // nothing where it had not been bought by then; and otherwise sold at the price given, that session's open or its close, with
+    // its half's sale kept where that came first, as a half sold at the open does of a close.
+    public JudgePlaced EndedOn(DateOnly on, bool atTheClose, decimal price, string outcome, string notBought, IReadOnlyList<(DateOnly On, decimal AShare)> dividends)
+    {
+        if (Trade is not { } trade || trade.Bought >= on)
+        {
+            return DecidedOn < on ? this : new JudgePlaced(null, notBought) { DecidedOn = on };
+        }
+
+        if (trade.Ended <= on)
+        {
+            return this;
+        }
+
+        var half = trade.HalfSoldOn < on || (atTheClose && trade.HalfSoldOn == on) ? trade.HalfSale : null;
+
+        return this with
+        {
+            Trade = trade with
+            {
+                Ended = on,
+                Sale = half is { } sold ? (sold + price) / 2m : price,
+                Outcome = outcome,
+                EndedBy = null,
+                GaveUpAt = null,
+                StandsAt = null,
+                HalfSoldOn = half is null ? null : trade.HalfSoldOn,
+                HalfSale = half,
+                RestSale = half is null ? null : price,
+                Dividends = TradeDividends.Owed(trade.Bought, on, dividends),
+            },
+        };
+    }
 }
 
 // What the median random account and its middle band stood at on a session.
@@ -112,7 +151,10 @@ public static class JudgeAccounts
     // A stop in typical daily moves stated apart takes the place of the hold's own. The typical move, read on the night's
     // shares, is carried onto the bars' shares, so a split after the night moves the range, the risk and the stop together.
     // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
-    public static JudgePlaced Placed(string ticker, int place, string hold, string shape, double? typicalMove, JudgeBars bars, Func<decimal, decimal?> roundTripAt, RangeWidths? widths = null, double? stopMoves = null)
+    public static JudgePlaced Placed(string ticker, int place, string hold, string shape, double? typicalMove, JudgeBars bars, Func<decimal, decimal?> roundTripAt, RangeWidths? widths = null, double? stopMoves = null) =>
+        LeftItsIndex.Of(AsAMember(ticker, place, hold, shape, typicalMove, bars, roundTripAt, widths, stopMoves), bars);
+
+    static JudgePlaced AsAMember(string ticker, int place, string hold, string shape, double? typicalMove, JudgeBars bars, Func<decimal, decimal?> roundTripAt, RangeWidths? widths, double? stopMoves)
     {
         typicalMove = bars.OnTheseShares(typicalMove);
         double? stated = null;

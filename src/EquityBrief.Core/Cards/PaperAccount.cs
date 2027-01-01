@@ -231,6 +231,14 @@ public static partial class PaperAccount
         || (trade.AtTheNextOpen ? trade.Ended is { } ended && trade.FiredOn == ended
             : trade.BookHoldings is not null || trade.Outcome == Families.RuleWording.IndexFamilies.LeftTheIndex);
 
+    // Whether the parts a trade sold while the rest was held were sold at a close, which how the rest ended later says nothing of: a
+    // monthly strategy's were, and every other trade's at the open after the close that decided them, but for one whose stock never
+    // opened again. A part sold at an open paid for that day's buys, and still does once the rest is sold as its stock leaves its index.
+    // see: A sale at the close pays for no buy of its own day
+    // see: The AI stock picker's accounts and those they are compared with sell a stock that leaves its index at its last stored close
+    public static bool PartsSellAtTheClose(PaperTrade trade) =>
+        trade.BookHoldings is not null && (!trade.AtTheNextOpen || (trade.HalfSoldOn is { } sold && trade.HalfFiredOn == sold));
+
     // One trade an account holds: the shares it bought, those it still holds and what the parts it sold paid in.
     sealed class HeldTrade(PaperTrade trade, long shares)
     {
@@ -359,10 +367,10 @@ public static partial class PaperAccount
             && (taken.Any(one => one.Skipped is null && one.Trade.Ticker == ticker && one.Trade.Bought <= listed && (one.Trade.Ended is not { } ended || ended > listed))
                 || orders[ticker].Any(order => order.Listed < listed && order.Decided > listed && !NotOrdered(ticker, order.Listed)));
 
-        // The parts sold by a session are paid in and the trades ending on it sold at their price, of the trades whose turn it is; a
-        // holding's dividend is paid in as its day opens, whenever it sells.
+        // The parts sold by a session are paid in and the trades ending on it sold at their price: what was sold at an open before the
+        // session's buys, and what was sold at its close with them; a holding's dividend is paid in as its day opens, whenever it sells.
         // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
-        void PayIn(DateOnly session, Func<PaperTrade, bool> sells)
+        void PayIn(DateOnly session, bool closed)
         {
             foreach (var position in open.ToArray())
             {
@@ -371,17 +379,15 @@ public static partial class PaperAccount
                 dividends += paid;
                 cash += paid;
 
-                if (!sells(position.Trade))
+                if (closed || !PartsSellAtTheClose(position.Trade))
                 {
-                    continue;
+                    var before = position.Left;
+
+                    cash += position.Pay(session);
+                    spared += TradeCharges.Over(position.Trade, before - position.Left);
                 }
 
-                var before = position.Left;
-
-                cash += position.Pay(session);
-                spared += TradeCharges.Over(position.Trade, before - position.Left);
-
-                if (position.Trade.Ended != session || PartSales.Proceeds(position.Trade, position.Shares) is not { } proceeds)
+                if ((!closed && SellsAtTheClose(position.Trade)) || position.Trade.Ended != session || PartSales.Proceeds(position.Trade, position.Shares) is not { } proceeds)
                 {
                     continue;
                 }
@@ -402,7 +408,7 @@ public static partial class PaperAccount
         {
             var closesLast = session > ClosesPayLastAfter;
 
-            PayIn(session, trade => !closesLast || !SellsAtTheClose(trade));
+            PayIn(session, closed: !closesLast);
 
             foreach (var trade in trades.Where(trade => trade.Bought == session).OrderBy(trade => trade.Place).ThenBy(trade => trade.Ticker, StringComparer.Ordinal))
             {
@@ -506,7 +512,7 @@ public static partial class PaperAccount
                 }
             }
 
-            PayIn(session, _ => true);
+            PayIn(session, closed: true);
 
             var marked = true;
             var value = cash;

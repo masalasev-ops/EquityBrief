@@ -307,7 +307,7 @@ public partial class ReadSurface
         var tabs = Regex.Matches(stock, "<button type=\"button\" class=\"rule-link\" data-acct-tab=\"[^\"]+\" aria-pressed=\"(true|false)\"><span>([^<]+)<small>([^<]+)</small></span></button>", RegexOptions.CultureInvariant);
 
         Assert.Equal(
-            [("true", "The AI stock picker", "still held"), ("false", "Version 1", MarkRenderer.KeptToCompare + ", still held")],
+            [("true", "The AI stock picker", "still held"), ("false", "Reads how past cases ended", MarkRenderer.KeptToCompare + ", still held")],
             tabs.Select(tab => (tab.Groups[1].Value, tab.Groups[2].Value, tab.Groups[3].Value)));
 
         // Each card stands in its own account's part, the one not chosen hidden, and the picks beneath are the running version's alone.
@@ -322,7 +322,7 @@ public partial class ReadSurface
         foreach (var (who, name) in new[]
         {
             (OrderChanges.Picker + " on the S&P 500", Running),
-            (OrderChanges.VersionWho(1, "S&P 500"), "Version 1, kept on paper to compare"),
+            (OrderChanges.VersionWho(1, "S&P 500"), "Reads how past cases ended, a test on paper"),
         })
         {
             var state = held.Single(one => one.Who == who);

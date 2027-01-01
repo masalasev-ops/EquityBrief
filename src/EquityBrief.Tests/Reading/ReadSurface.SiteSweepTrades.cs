@@ -192,7 +192,8 @@ public partial class ReadSurface
         var words = SinglePageApp.PaperAccountWords(version);
         var unmarked = Regex.Replace(words, "<span data-record-count>(.*?)</span>", "<span>$1</span>");
 
-        Assert.Equal("Its own account: 0.0% since Wed 25 Nov, <span>0 open, 0 closed</span>.", unmarked);
+        Assert.Equal("Its own account: 0.0% since Tue 24 Nov, <span>0 open, 0 closed</span>.", unmarked);
+        Assert.StartsWith("Its own account: 0.0% since Tue 24 Nov, ", SinglePageApp.OwnAccountWords(version, SinglePageApp.PickerTradesRoute), StringComparison.Ordinal);
 
         foreach (var address in new[] { SinglePageApp.PickerTabRoute, SinglePageApp.PickerTabRoute + "?universe=400", SinglePageApp.PickerTabRoute + "?universe=600" })
         {

@@ -88,11 +88,15 @@ public static class PaperScreen
         {
             var settings = large || family == DipRule.Name ? null : provisional;
             var standing = RuleRegister.Accounts(family, large, indexName, register, night, settings, read).Variants.Select(one => one.Row.Candidate).ToHashSet(StringComparer.Ordinal);
-            var (_, variants) = RuleRegister.Accounts(family, large, indexName, register, night, settings, DateTimeOffset.MaxValue);
+            var (live, variants) = RuleRegister.Accounts(family, large, indexName, register, night, settings, DateTimeOffset.MaxValue);
+            var lines = PaperBooks.LinesOf(family, live, [.. variants.Select(one => one.Row)], RuleRegister.Registrations(family, large, indexName, register));
 
-            foreach (var (row, tab) in variants.Where(one => !standing.Contains(one.Row.Candidate) && one.Row.RegisteredAt >= read))
+            foreach (var ((row, tab), line) in variants.Zip(lines).Where(one => !standing.Contains(one.First.Row.Candidate) && one.First.Row.RegisteredAt >= read))
             {
-                coming.Add(new PaperComingView(family, PaperBooks.TabShort(tab), PaperBooks.TabChanges(tab), row.Candidate, DateOnly.FromDateTime(row.RegisteredAt.UtcDateTime), PaperBooks.FirstNight(row.RegisteredAt, nightStarts)));
+                coming.Add(new PaperComingView(family, PaperBooks.TabShort(tab), PaperBooks.TabChanges(tab), row.Candidate, DateOnly.FromDateTime(row.RegisteredAt.UtcDateTime), PaperBooks.FirstNight(row.RegisteredAt, nightStarts))
+                {
+                    Line = line,
+                });
             }
         }
 

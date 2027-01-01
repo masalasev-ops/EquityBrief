@@ -13,10 +13,12 @@ public static class PaperNames
     public static ChangeLine? NamedChange(IReadOnlyList<ChangeLine> differences) =>
         differences.FirstOrDefault(change => change.Key != "hooks") ?? differences.FirstOrDefault();
 
-    // A variant named by its one change as a sentence, with what tells it from another of its family named by the same one.
+    // A test by the name every page gives it, and one with no line of its own by its one change as a sentence, with what tells it from
+    // another of its family named by the same one.
     // see: No two variants of a strategy are drawn under one name
+    // see: Everything running lists each test as what its rule does and what the test does instead
     public static string VariantName(PaperAccountView variant) =>
-        VariantName(variant.Differences, variant.Changes ?? variant.Name, variant.Apart);
+        variant.Line?.Name ?? VariantName(variant.Differences, variant.Changes ?? variant.Name, variant.Apart);
 
     // The same name off what the variant states otherwise, or the words given where it states nothing otherwise.
     public static string VariantName(IReadOnlyList<ChangeLine> differences, string otherwise, string? apart)

@@ -5447,6 +5447,11 @@ internal static class Scope
             Verdict.Pass,
             "over a constructed store whose Strong earnings had been replaced on two indexes the page as it opens read back with three choices and no version named; the version picked with its dates, what its $100,000 became worked by hand to the dollar, its fund over the same days, what took its place in plain words with no decision named, its settings in the past tense and its one trade, whose result comes to its own; the page's index the bar's own from either choice; and the sweep finding a planted older version on another page, in a count, and a result its trades do not come to; and over every version ever registered a plain line for what each one changed, every figure in it one that version ran by",
             ByExpectations),
+        // Every rule and every test of one, each told as what the rule does and what the test does instead.
+        [CheckReach.Key("15.21 Paper trading", "Everything running")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store with a test registered beside Strong earnings on one index and another waiting for a place the page read back on each index and for each choice, its totals, its lists, its boxes and its rows what the store holds, the test told beside the version that strategy runs and gone from the page once it is stopped; over every setting of every strategy moved one at a time each side said in words, no two tests of a strategy named alike, and each figure said of a rule put wrong found; and each total, choice and row of the page put wrong found by the sweep",
+            ByExpectations),
         // The report's first part: why each paper trade of the settings running now that lost money did.
         [CheckReach.Key("15.21 Paper trading", "Why the paper trades lost money")] = new Scoped(
             Verdict.Pass,
@@ -9144,6 +9149,7 @@ internal static class Scope
         [CheckReach.Key("15.21 Paper trading", "The shared account's card")] = "28.1b",
         [CheckReach.Key("15.21 Paper trading", "The shared account")] = "28.1b",
         [CheckReach.Key("15.21 Paper trading", "An older version")] = "28.5",
+        [CheckReach.Key("15.21 Paper trading", "Everything running")] = "28.5b",
         [CheckReach.Key("15.21 Paper trading", "Why the paper trades lost money")] = "27.2a",
         [CheckReach.Key("15.24 Home", "A past night's picks")] = "24.15",
         [CheckReach.Key("15.24 Home", "What has happened since")] = "24.15",

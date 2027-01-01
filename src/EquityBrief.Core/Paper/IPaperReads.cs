@@ -72,6 +72,10 @@ public interface IPaperReads
     // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
     Task<IReadOnlyDictionary<string, IReadOnlyList<OrderNews.DealDay>>> StockDealsAsync();
 
+    // The day each stock that has left an index left it, one announced for a later day among them; none for a stock still in it.
+    // see: The AI stock picker's accounts and those they are compared with sell a stock that leaves its index at its last stored close
+    Task<IReadOnlyDictionary<string, DateOnly>> LeftAsync(string index);
+
     Task<IReadOnlyDictionary<string, double>> TypicalMovesAsync(DateOnly night);
 
     Task<IReadOnlyList<TrailStopRow>> TrailStopsBeforeAsync(string index, DateOnly from, DateOnly night);

@@ -553,6 +553,7 @@ public sealed partial class SinglePageApp
         [PaperChangedScreen] = "What changed since yesterday, under Paper trading",
         [WorthScreen] = WorthEntry,
         [SharedScreen] = SharedEntry,
+        [RunningScreen] = RunningEntry,
         [OlderScreen] = OlderEntry,
         [PickerChangedScreen] = "What changed since yesterday, under the AI stock picker",
         ["/screens/picker-learns"] = "What the AI stock picker learns",

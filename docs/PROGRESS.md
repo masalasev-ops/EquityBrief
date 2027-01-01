@@ -20717,3 +20717,99 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    - to the next change to the files the sums are held to: a revision's own words on what it changed are still worked with it and
               drawn nowhere, since taking them out alone would have the sums work every line again.
+
+### 28.5b ruling - A page of every test running is planned right after 28.5, and every stage still to come is built in turn on one word   2026-12-31
+
+Not a checkpoint entry. It lands nothing and changes no code.
+Ordered:    by the operator on 2026-12-31: "Add this to phase 28's plan as a part of its own, right after stage 5." and "Continue
+            building all the stages to completion please. We are good with subscription so you can proceed." Kept word for word in
+            `prompts/2026-12-31-28.5b-everything-running-order.md` and `prompts/2026-12-31-28.0-build-every-stage-order.md`.
+Ruled:      - one page lists every test running beside the rules, one rule and one index at a time, each test said as what the rule
+              does and what the test does instead, with a check on its totals and one on its words (see: Everything running lists
+              each test as what its rule does and what the test does instead).
+            - no stage of the phase waits any longer for a word of its own to begin, and each still stops where its plan stops it
+              (see: Every stage of phase 28 still to come is built in turn on the operator's one word, each still stopping where it
+              stops).
+            - 28.6 gives a winner that was missed one reason of six, two more than its plan had, from January 2019 (see: A month's
+              winner that was missed has one reason of six and the months run from January 2019).
+Found:      the 11 waiting tests the order names are 5 that don't buy at a bad open and 6 whose plan is sized to the stock, all
+            followed since late November. The 15 ideas under "Waiting for a slot" on the Improvement loop are another list, the
+            weekly search's own.
+Verified:   with the correction beneath this, `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the one tree carrying both
+            entries.
+Carried:    to 28.5b: the operator's answer on `prompts/2026-12-31-28.5b-tests-keep-or-stop.md`. The two mockups they named, its own and
+            the top of Plans' for 28.7b, were put in `prompts/` the same day. 28.6 and 28.7a are worked on meanwhile, up to where
+            each stops itself.
+
+### 28.4 - correction: the AI stock picker's accounts and those they are compared with sell a stock that leaves its index   2026-12-31
+
+Queue:      done, 28.0 to 28.5 with their corrections; in progress, this; next, 28.5b once its list is answered, with 28.6 and
+            28.7a worked on meanwhile.
+Ordered:    by the operator on 2026-12-31: "Yes, sell a stock that leaves its index at its last stored close, in the picker's accounts
+            and those it is compared with. For the four held now, the money is free from the night this goes live. No past buy or share
+            count changes." Kept in `prompts/2026-12-30-28.4-28.5-operators-order.md`.
+Built:      - the picker's running version, its versions on paper and replaced, Statistics only and the random picks sell what they hold
+              of a stock on the first session its index trades without it, at the last close stored for it, and cancel an order that had
+              not bought it by then. The day it left is read off the membership.
+            - the first night is 4 January 2027. A stock that had left before then is sold on that night, so the four Statistics only
+              holds on the S&P 600 free their money then and no buy made before it moves.
+            - each page says so: the pick's card, the finished trades, a stock's tab, the night's list of what changed and the
+              orders to remove.
+Found:      a trade whose half had sold at an open, and whose rest later sold as its stock left, would have had that half counted at its
+            day's close from then on, and so taken back the money of a buy made that morning. Each part is now counted at the hour it
+            sold, in the paper accounts, in the shared accounts and in the nightly check of them all.
+Moved:      no pinned file of a live rule changed. The sums' own fingerprint moved, since files they read changed, to the one the entry
+            beneath this states.
+Guide:      a sentence in its account of the picker's trades.
+Tests:      6,853, 11 more than 28.5.
+Mutated:    56, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
+            wrong one. 44 turned a test red that stood, and the other 12 did once checks were written for them.
+Claims:     1,954, as before.
+Verified:   with the entry beneath this, `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the one tree carrying both
+            entries.
+Carried:    - to the night of 4 January: Statistics only's four sales on the S&P 600, read off its page and the night's check.
+            - to 28.7b: a revision's own words on what it changed, which nothing draws, still worked with it.
+
+### 28.5b - One page lists every test running beside its rule, each said as what the rule does and what the test does instead   2026-12-31
+
+Queue:      done, 28.0 to 28.5 with their corrections; in progress, this; next, 28.7a and 28.6, each at its mockup.
+Ordered:    by the operator on 2026-12-31, word for word in `prompts/2026-12-31-28.5b-everything-running-order.md`; their drawing is
+            `prompts/everything-running-mockup.html`.
+Built:      - *Everything running*, a page in Paper trading's menu. It says how many accounts and tests run on paper and how many tests
+              wait, and shows one strategy at a time and one index at a time inside it, the index always the top menu's.
+            - *each test in plain words:* its name, what the rule does, what the test does instead, what that moves, since when, what it
+              made, and that against its rule over the days both have run. One that changes more than one thing says so. Code writes the
+              words from the settings the two are registered with, so a new, a changed or a stopped test moves the page by itself.
+            - *one name:* a strategy's own page, its card, Accounts, the orders, the chart, a stock's page, Run, the fill checks and the
+              phone messages call a test by the same name. The AI stock picker's versions on paper are named for what they test.
+            - the tests that wait for a place are told the same way.
+Approved:   its pictures, by the operator on 2026-12-31, with two corrections, word for word in
+            `prompts/2026-12-31-28.5b-28.5c-28.7a-operators-answers.md`. Both are in this entry's tree.
+            - *the day a test began* is the day its present account did, where it had been the day the test was entered: all seven of
+              Strong earnings on the S&P 600 count from 28 December, as their own page says. The AI stock picker's tests had the same
+              fault, a day after the one their own trades page gives, and its own page's line of each did too.
+            - *a sentence under the table* on what a later start does to a gap. With the days put right, 38 of the strategies' 117 tests
+              began after their rule and the other 79 on the same day, so "Most tests began after their rule" is drawn where most of a
+              table's did, their number stands in its place where fewer did, and it is left out where none did.
+Checks:     the sweep of every page counts the tests in the store by a reading of its own and fails where a total, a list, a box or a row
+            of the page differs; it reads each line of what a rule does and fails where the settings that rule runs with say otherwise;
+            and, once every page is drawn, it fails where a test's day is not the one on the test's own page.
+Moved:      no pinned file of a live rule changed. The sums' own fingerprint moved with the correction above, `c1861783587f5c42` to
+            `8aa2cc9caf3c4ca7`.
+Guide:      a part of its own, and a variant told as what it changes in place of "exactly one thing".
+Found:      in the drawing, two tests' lines said a stop moved that no sale uses, and one said a closer stop it does not have. The page says
+            what the stored settings do. The sweep of every page over the store's copy, 5,183 pages, reached the pages of the picker's
+            tests on the S&P 600 for the first time and found their waiting picks each ending in the same words, naming the test by a
+            number: the words are gone, and a bought pick says it is in this test's own account.
+Tests:      6,887, 34 more than the correction before it.
+Mutated:    93, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
+            wrong one. 77 turned a test red that stood, 19 of them of the two corrections, and 14 did once checks were written for them.
+            The other two made no difference: what one broke was read twice, and the other asked whether a test began after its rule
+            where having bought before it says so already. The second reading and the question were each taken out.
+Claims:     1,955, one more than before: the page's row.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,887 of 6,887 tests ran with none failed, migrations 0 to
+            231 with none pending, schema version 231, against `data-ci` and never `data`; the phase report 73 tables, 1,955
+            claims, 1,955 passing, none out of scope and none unexamined, 1,973 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - the tests the operator names to stop, each retired in the register on their word and none before it.

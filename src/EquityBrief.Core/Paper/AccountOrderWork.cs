@@ -224,7 +224,7 @@ public static class AccountOrderWork
 
         var live = picks.OrderByDescending(pick => pick.Night).First().Key;
 
-        return await WalkedAsync(reads, [.. picks.Where(pick => pick.Key == live)], night, partner, settings, walks, key, walked);
+        return await WalkedAsync(reads, index, [.. picks.Where(pick => pick.Key == live)], night, partner, settings, walks, key, walked);
     }
 
     // The picker page's own accounts on the index: each earlier prompt version of its running standing, its picks in the best
@@ -244,7 +244,7 @@ public static class AccountOrderWork
 
         foreach (var earlier in picks.Where(pick => pick.Key != newest && pick.InQuarter).GroupBy(pick => pick.Key, StringComparer.Ordinal).OrderBy(group => group.Min(pick => pick.Night)))
         {
-            var (orders, worth) = await WalkedAsync(reads, [.. earlier], night, false, settings, null, PickerWalked.EarlierKey(earlier.Key), walked);
+            var (orders, worth) = await WalkedAsync(reads, index, [.. earlier], night, false, settings, null, PickerWalked.EarlierKey(earlier.Key), walked);
 
             accounts.Add(new PickerAccountOrders(OrderChanges.EarlierWho(earlier.Key, name), orders, settings, worth));
         }
@@ -267,19 +267,21 @@ public static class AccountOrderWork
         }
 
         var newest = picks.OrderByDescending(pick => pick.Night).First().Key;
-        var (orders, worth) = await WalkedAsync(reads, [.. picks.Where(pick => pick.Key == newest)], night, false, settings, null, walked: walked, stopped: StoppedFixedFive.ClosesOn);
+        var (orders, worth) = await WalkedAsync(reads, index, [.. picks.Where(pick => pick.Key == newest)], night, false, settings, null, walked: walked, stopped: StoppedFixedFive.ClosesOn);
 
         return new PickerAccountOrders(OrderChanges.FixedFiveWho(newest, name), orders, settings, worth);
     }
 
     // One picker account's picks placed and walked, and for one that was stopped each as its stop left it.
-    static async Task<(IReadOnlyList<PickerOrder> Orders, decimal? Worth)> WalkedAsync(IPaperReads reads, IReadOnlyList<StoredPick> kept, DateOnly night, bool partner, AccountSettings? settings, Action<PaperWalk, PaperWalk>? walks, string? key = null, ICollection<PickerWalked>? walked = null, DateOnly? stopped = null)
+    static async Task<(IReadOnlyList<PickerOrder> Orders, decimal? Worth)> WalkedAsync(IPaperReads reads, string index, IReadOnlyList<StoredPick> kept, DateOnly night, bool partner, AccountSettings? settings, Action<PaperWalk, PaperWalk>? walks, string? key = null, ICollection<PickerWalked>? walked = null, DateOnly? stopped = null)
     {
         string[] tickers = [.. kept.Select(pick => pick.Ticker).Distinct(StringComparer.Ordinal)];
         var bars = await reads.PickerBarsAsync(tickers, kept.Min(pick => pick.Night), night);
         var costs = await reads.PickerCostsAsync(tickers, kept.Min(pick => pick.Night));
         var dividends = await reads.DividendsAsync(tickers, kept.Min(pick => pick.Night));
         var deals = await reads.StockDealsAsync();
+        var left = await reads.LeftAsync(index);
+        var sessions = bars.Values.SelectMany(list => list.Select(row => row.Session)).Distinct().Order().ToArray();
 
         decimal? RoundTrip(string ticker, DateOnly on, decimal buy) =>
             costs.TryGetValue((ticker, on), out var percent) ? PaperAccount.RoundTripOf(buy, null, null, null, percent, true, null) : null;
@@ -315,6 +317,7 @@ public static class AccountOrderWork
                 Splits = splits,
                 Dividends = TradeDividends.OnTheNewestShares(dividends.GetValueOrDefault(pick.Ticker), [.. rows!.Select(row => row.Session)], [.. rows!.Select(row => row.Splits)]),
                 Deals = OrderNews.StockDeals.Of(deals, pick.Ticker),
+                LeavesOn = left.TryGetValue(pick.Ticker, out var day) ? LeftItsIndex.SoldOn(day, sessions) : null,
             }, pick.BuysFrom);
             var placed = JudgeAccounts.Placed(pick.Ticker, pick.Rank, pick.Hold, pick.Shape, pick.Typical, held, buy => RoundTrip(pick.Ticker, pick.Night, buy), JudgeAccounts.WidthsOn(pick.Night), partner ? PartnerPicks.StopMoves : null);
 
@@ -329,7 +332,6 @@ public static class AccountOrderWork
         }
 
         // The account walked over every session its stocks' bars hold from its first night, as its page walks it.
-        var sessions = bars.Values.SelectMany(list => list.Select(row => row.Session)).Distinct().Order().ToArray();
         var closes = bars.ToDictionary(pair => pair.Key, pair => pair.Value.ToDictionary(row => row.Session, row => row.Close), StringComparer.Ordinal);
 
         decimal? Close(string ticker, DateOnly session) =>

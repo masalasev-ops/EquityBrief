@@ -140,10 +140,10 @@ public partial class ReadSurface
         });
     }
 
-    // Seven picks of 30 Nov on the picker's nights page, each with its 48 past cases: one its range never bought, whose record
+    // Eight picks of 30 Nov on the picker's nights page, each with its 48 past cases: one its range never bought, whose record
     // holds what buying at the open would have made, and one opened under its range with no day recorded, neither with a result;
-    // one bought and sold, and one its cash missed, measured on its own; one held; one waiting for its open; and one of a night not
-    // written yet.
+    // one bought and sold, and one its cash missed, measured on its own; one held; one waiting for its open; one of a night not
+    // written yet; and one whose stock left the index before it could be bought.
     [Fact]
     public void EachPickersCardSaysWhatBecameOfItsOwnPickAndOneItsRangeNeverBoughtDrawsNoResult()
     {
@@ -167,7 +167,8 @@ public partial class ReadSurface
             Pick(4, "CSH", Held(-1, PaperAccount.UnderTheCash)),
             Pick(5, "OPN", Held(null, null)),
             Pick(6, "WTG", null, State("WTG", OrderStatus.Waiting)),
-            Pick(7, "UNW", null, State("UNW", OrderStatus.NotRecorded, listed)));
+            Pick(7, "UNW", null, State("UNW", OrderStatus.NotRecorded, listed)),
+            Pick(8, "LFT", Held(null, PickerNotBought.LeftWhy), State("LFT", OrderStatus.NotBought, new DateOnly(2026, 12, 2))));
         const string Closed = "closed|This pick closed on 9 Dec 2026: it came to -$1.00 per $1 risked before trading costs, against the $0.50 the past cases like it made on average after them.";
 
         Assert.Equal(
@@ -180,6 +181,7 @@ public partial class ReadSurface
                 ["OPN"] = NotClosedYet,
                 ["WTG"] = NotClosedYet,
                 ["UNW"] = "notrecorded|What became of this pick is not recorded yet.",
+                ["LFT"] = "unbought|This pick's order ended without a buy on 2 Dec 2026, so it has no result of its own.",
             },
             said.ToDictionary(card => card.Key, card => OwnPickLine(card.Value)));
     }

@@ -63,6 +63,10 @@ public sealed record PaperAccountSource(
     // see: No two variants of a strategy are drawn under one name
     public string? Apart { get; init; }
 
+    // A test's name and what it does beside its strategy, none for any other account.
+    // see: Everything running lists each test as what its rule does and what the test does instead
+    public TestLine? Line { get; init; }
+
     // From 24.23 whether its same trades were carried to it by a promotion's swap rather than reproduced by a replay.
     public bool CarriedBySwap { get; init; }
 
@@ -455,14 +459,36 @@ public static class PaperBooks
 
     // A version's account with its reach against its live rule's registered settings, none where the family stands at no
     // registered rule.
-    static PaperAccountSource Reached(PaperAccountSource version, string family, CandidateRow? live, CandidateRow row, IReadOnlyList<CandidateRow>? registrations = null) =>
+    static PaperAccountSource Reached(PaperAccountSource version, string family, CandidateRow? live, CandidateRow row, IReadOnlyList<CandidateRow>? registrations = null)
+    {
+        if (live is null)
+        {
+            return version;
+        }
+
+        var differences = Differing(live, row, registrations ?? []);
+
+        return version with
+        {
+            Reach = Core.Cards.VersionReach.Of(family, CandidateEvaluator.Read(live.Parameters), CandidateEvaluator.Read(row.Parameters)),
+            Differences = differences,
+            Line = LineOf(family, live, row, differences),
+        };
+    }
+
+    // A test's line beside the rule it is a copy of, the setting it was registered to try first; none for the stopped dip, whose
+    // versions stand on the older versions page alone.
+    // see: Everything running lists each test as what its rule does and what the test does instead
+    static TestLine? LineOf(string family, CandidateRow live, CandidateRow row, IReadOnlyList<ChangeLine> differences) =>
+        family == DipRule.Name ? null : TestWords.Of(family, RuleRegister.SettingsOf(live), RuleRegister.SettingsOf(row), PaperNames.NamedChange(differences)?.Key);
+
+    // A strategy's tests on an index in the order given, each by its line, two named alike told apart; none for a strategy with no
+    // running registration to read them beside.
+    // see: Everything running lists each test as what its rule does and what the test does instead
+    public static IReadOnlyList<TestLine?> LinesOf(string family, CandidateRow? live, IReadOnlyList<CandidateRow> tests, IReadOnlyList<CandidateRow> registrations) =>
         live is null
-            ? version
-            : version with
-            {
-                Reach = Core.Cards.VersionReach.Of(family, CandidateEvaluator.Read(live.Parameters), CandidateEvaluator.Read(row.Parameters)),
-                Differences = Differing(live, row, registrations ?? []),
-            };
+            ? [.. tests.Select(_ => (TestLine?)null)]
+            : TestWords.ToldApart([.. tests.Select(row => LineOf(family, live, row, Differing(live, row, registrations)))]);
 
     // What a variant states otherwise than its running revision, the setting it was registered to try first.
     static IReadOnlyList<ChangeLine> Differing(CandidateRow live, CandidateRow row, IReadOnlyList<CandidateRow> registrations) =>
@@ -471,15 +497,16 @@ public static class PaperBooks
     // A strategy's variants on an index in the order given, each named as its paper account is, beside the live rule's
     // registration or, where the strategy stands at none, the settings its provisional rule states.
     // see: No two variants of a strategy are drawn under one name
-    public static IReadOnlyList<string> VariantNames(CandidateRow? live, IReadOnlyList<RuleChip> liveChips, IReadOnlyList<CandidateRow> variants, IReadOnlyList<CandidateRow> registrations)
+    public static IReadOnlyList<string> VariantNames(string family, CandidateRow? live, IReadOnlyList<RuleChip> liveChips, IReadOnlyList<CandidateRow> variants, IReadOnlyList<CandidateRow> registrations)
     {
+        var lines = LinesOf(family, live, variants, registrations);
         (string Key, string Rule, string Family, IReadOnlyList<ChangeLine> Differences)[] stated =
         [
             .. variants.Select(row => (row.Candidate, row.Candidate, string.Empty, live is null ? RuleSentences.Between(liveChips, RuleRegister.ChipsOf(row)) : Differing(live, row, registrations))),
         ];
         var apart = Apart(stated, registrations);
 
-        return [.. stated.Select(one => PaperNames.VariantName(one.Differences, TabChanges(RuleChips.TabWords(1, [])), apart.GetValueOrDefault(one.Key)))];
+        return [.. stated.Select((one, at) => lines[at]?.Name ?? PaperNames.VariantName(one.Differences, TabChanges(RuleChips.TabWords(1, [])), apart.GetValueOrDefault(one.Key)))];
     }
 
     // What a variant states otherwise than a rule, setting by setting off their chips, and where no chip differs, off the
@@ -495,9 +522,14 @@ public static class PaperBooks
     // see: No two variants of a strategy are drawn under one name
     public static IReadOnlyList<PaperAccountSource> ToldApart(IReadOnlyList<PaperAccountSource> accounts, IReadOnlyList<CandidateRow> register)
     {
-        var apart = Apart([.. accounts.Where(account => account.Standing == PaperAccountView.Variant).Select(account => (account.Key, account.Words, account.Family, account.Differences))], register);
+        PaperAccountSource[] tests = [.. accounts.Where(account => account.Standing == PaperAccountView.Variant)];
+        var apart = Apart([.. tests.Select(account => (account.Key, account.Words, account.Family, account.Differences))], register);
+        var lines = tests
+            .GroupBy(test => test.Family)
+            .SelectMany(family => family.Zip(TestWords.ToldApart([.. family.Select(test => test.Line)]), (test, line) => (test.Key, Line: line)))
+            .ToDictionary(one => one.Key, one => one.Line, StringComparer.Ordinal);
 
-        return apart.Count == 0 ? accounts : [.. accounts.Select(account => apart.TryGetValue(account.Key, out var words) ? account with { Apart = words } : account)];
+        return tests.Length == 0 ? accounts : [.. accounts.Select(account => lines.TryGetValue(account.Key, out var line) ? account with { Apart = apart.GetValueOrDefault(account.Key), Line = line } : account)];
     }
 
     static IReadOnlyDictionary<string, string> Apart(IReadOnlyList<(string Key, string Rule, string Family, IReadOnlyList<ChangeLine> Differences)> variants, IReadOnlyList<CandidateRow> register)
@@ -1227,6 +1259,7 @@ public static class PaperBooks
                 Revisions = account.Revisions,
                 Differences = account.Differences,
                 Apart = account.Apart,
+                Line = account.Line,
                 Passed = account.Passed,
                 RuleReturn = ReferenceEquals(whole, walked) ? null : walked?.Return,
             };

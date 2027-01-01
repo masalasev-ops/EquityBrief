@@ -203,7 +203,7 @@ public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement St
                     -one.Trade.ListedOn.DayNumber,
                     Rise: rises[(one.Trade.Ticker, one.Trade.Bought)],
                     AtTheOpen: BoughtAtTheOpen(one.Trade, opens.TryGetValue((one.Trade.Ticker, one.Trade.Bought), out var open) ? open : null, worked),
-                    SellsAtTheClose: PaperAccount.SellsAtTheClose(one.Trade))),
+                    SellsAtTheClose: PaperAccount.SellsAtTheClose(one.Trade)) { PartsAtTheClose = PaperAccount.PartsSellAtTheClose(one.Trade) }),
             ],
             [.. worked.Sessions.Where(session => session >= Opens && session <= night)],
             (order, session) => worked.Close(order.Trade.Ticker, session),

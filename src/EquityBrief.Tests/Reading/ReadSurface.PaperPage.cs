@@ -563,28 +563,27 @@ public partial class ReadSurface
         Assert.Equal("breakout", RuleDrawnOf(page));
         Assert.DoesNotContain("<select data-merge-key", page, StringComparison.Ordinal);
 
-        // The variant's tab and its row's name are its one change as a sentence.
-        var (_, tabs) = RuleRegister.Accounts("breakout", true, "S&P 500", await new ReadApi(store.DatabaseFile, EquityBrief.Core.Time.FixedClock.At(new DateTimeOffset(2026, 10, 3, 12, 0, 0, TimeSpan.Zero), EquityBrief.Core.Time.SessionZones.UnitedStates)).RegisteredCandidatesAsync(), new DateOnly(2026, 10, 2));
-        var tab = Assert.Single(tabs).Tab;
-        var sentence = char.ToUpperInvariant(tab["V1 · ".Length]) + tab[("V1 · ".Length + 1)..];
-
-        Assert.StartsWith("V1 · ", tab, StringComparison.Ordinal);
-
         // The running revision's card, then the variant's row: the variant's T7, T1, T6 and K1, three of them stocks the
         // running revision did not take off the same night, K1 the one both took; its verdict and its too-few words beside it.
-        // It differs from revision 1 in three settings: named by its one change, the other two said beneath its name.
+        // It differs from revision 1 in three settings, each said on both sides beneath its name: the high of the 126 sessions
+        // before against a year's, ranges at most 0.85 of usual against 1, and the stop 1.5 moves under the price against 2.
+        // see: Everything running lists each test as what its rule does and what the test does instead
+        const string Does = "Highest close in a year. Daily ranges up to 1.0 of usual. Stop 2 under it.";
+
         var variant = PaperRowOf(page, $"<tr class=\"vrow\" data-account=\"{variantKey}\"");
 
         Assert.Contains("data-account=\"list-breakout\" data-standing=\"live\"", page, StringComparison.Ordinal);
         Assert.StartsWith($"<tr class=\"vrow\" data-account=\"{variantKey}\" data-standing=\"variant\" data-trades=\"4\" data-changes=\"3\"", variant, StringComparison.Ordinal);
-        Assert.Contains($"<b>{sentence}</b>", variant, StringComparison.Ordinal);
-        Assert.Contains("Also differs from revision 1: needs the days before the breakout to trade in ranges no wider than 1 times the usual; places its stop 2 typical daily moves under the price.", variant, StringComparison.Ordinal);
+        Assert.Contains("<b>One-year high, less quiet</b>", variant, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"row-note\" data-more>Changes more than one thing</span>", variant, StringComparison.Ordinal);
+        Assert.Contains("data-rule-does>Revision 1: highest close in about 6 months; daily ranges at most 0.85 of usual before the new high; stop 1.5 normal days' moves under the price</span>", variant, StringComparison.Ordinal);
+        Assert.Contains("data-test-does>This variant: highest close in a year; daily ranges up to 1.0 of usual; stop 2 under it</span>", variant, StringComparison.Ordinal);
         Assert.Contains("<td class=\"r num\">4</td><td class=\"r num\">3</td>", variant, StringComparison.Ordinal);
         Assert.Matches($"<span class=\"pill\"[^>]*>{RuleVerdict.WithinLuck}</span>", variant);
         Assert.Contains("<span class=\"too-few\">too few trades (2 of 300)</span>", variant, StringComparison.Ordinal);
 
-        // What it reaches against the running revision is a label many variants share, so it ends in no full stop.
-        Assert.Matches("<span class=\"pv-reach\" data-reach=\"[a-z]+\">[^<]*[^.<]</span>", variant);
+        // What it moves is a label many variants share, so it ends in no full stop. A longer high buys less and wider ranges more.
+        Assert.Contains("<span class=\"pv-reach\" data-effect>Buys differently</span>", variant, StringComparison.Ordinal);
 
         // Its row opens a page of its own, its trades on it, each row saying what the running revision did with the same stock: T6
         // open at 103 by its closes' ratio through its split, which the running revision did not take.
@@ -595,7 +594,8 @@ public partial class ReadSurface
         Assert.Contains($"<div class=\"revision-card variant-card\" data-as-worded data-account=\"{variantKey}\"", detail, StringComparison.Ordinal);
         Assert.Contains("<p class=\"rule-back\"><a href=\"#/paper/rule/breakout?universe=500\">Back to Breakout, ", detail, StringComparison.Ordinal);
 
-        Assert.Contains("<div class=\"v chg\">" + sentence + ".</div>", detail, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"v chg\" data-test-does>" + Does + "</div>", detail, StringComparison.Ordinal);
+        Assert.Contains("Changes more than one thing, so a good or a bad result can't be put down to one of them.", detail, StringComparison.Ordinal);
         Assert.Contains("<tr data-ticker=\"T6\" data-listed=\"2026-10-01\"", detail, StringComparison.Ordinal);
         Assert.Contains("<td class=\"against\">Did not take it</td>", detail, StringComparison.Ordinal);
         Assert.Contains("<td class=\"against\">Holds it too</td>", detail, StringComparison.Ordinal);
@@ -623,19 +623,17 @@ public partial class ReadSurface
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper?rule=breakout"));
         var register = await new ReadApi(store.DatabaseFile, EquityBrief.Core.Time.FixedClock.At(new DateTimeOffset(2026, 10, 3, 16, 0, 0, TimeSpan.Zero), EquityBrief.Core.Time.SessionZones.UnitedStates)).RegisteredCandidatesAsync();
 
-        // Numbered and named as its card will number it once a night reads it: V2, after V1, what it changes its tab's words.
+        // Numbered as its card will number it once a night reads it: V2, after V1.
         var (_, after) = RuleRegister.Accounts("breakout", true, "S&P 500", register, new DateOnly(2026, 10, 5));
-        var tab = after.Single(one => one.Row.Candidate == NeighbourBreakout).Tab;
 
-        Assert.StartsWith("V2 · ", tab, StringComparison.Ordinal);
+        Assert.StartsWith("V2 · ", after.Single(one => one.Row.Candidate == NeighbourBreakout).Tab, StringComparison.Ordinal);
 
-        // Drawn beneath the revision's variants at once: its one change, no trades and no return, and the line naming the
-        // Saturday it was registered and Monday's night as its first, the weekend between.
+        // Drawn beneath the revision's variants at once by its name and what it does instead, with no trades and no return, and
+        // the line naming the Saturday it was registered and Monday's night as its first, the weekend between.
         var coming = PaperRowOf(page, "<tr class=\"vrow coming\" data-standing=\"coming\"");
-        var change = tab["V2 · ".Length..];
 
         Assert.StartsWith("<tr class=\"vrow coming\" data-standing=\"coming\" data-registered=\"2026-10-03\" data-first-night=\"2026-10-05\">", coming, StringComparison.Ordinal);
-        Assert.Contains($"<td><b>{char.ToUpperInvariant(change[0])}{change[1..]}</b><span class=\"pv-note\" data-note=\"coming\">Registered 2026-10-03. Its first night is Monday 2026-10-05.</span></td>", coming, StringComparison.Ordinal);
+        Assert.Contains("<td><b>Needs a one-year high</b><span class=\"row-note\" data-rule-does>Revision 1: highest close in about 6 months</span><span class=\"row-note\" data-test-does>This variant: highest in a year</span><span class=\"pv-reach\" data-effect>Fewer buys</span><span class=\"pv-note\" data-note=\"coming\">Registered 2026-10-03. Its first night is Monday 2026-10-05.</span></td>", coming, StringComparison.Ordinal);
         Assert.Contains("<td class=\"r num\">0</td><td class=\"r num\">0</td><td class=\"r num\" data-return=\"none\">", coming, StringComparison.Ordinal);
 
         // It is an account of no other part: the walked variant's row stands as it was.

@@ -132,7 +132,7 @@ public partial class ReadSurface
 
         var withPaper = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge?universe=500")), "<section class=\"card\" data-card=\"judge-versions\">.*?</section>").Single();
 
-        Assert.Contains($"<li data-other=\"paper-1\"><b>Version 1, kept on paper to compare.</b> {PickerVersions.PastCasesWords} <span class=\"judge-others-r\">Made on 20 Nov; it has not run a night yet.</span></li>", withPaper, StringComparison.Ordinal);
+        Assert.Contains($"<li data-other=\"paper-1\"><b>Reads how past cases ended, a test on paper.</b> {PickerVersions.PastCasesWords} <span class=\"judge-others-r\">Made on 20 Nov; it has not run a night yet.</span></li>", withPaper, StringComparison.Ordinal);
         Assert.Contains("data-other-versions=\"2\"", withPaper, StringComparison.Ordinal);
 
         // An index whose version has not run still names how a version changes, and the first picker beneath it.

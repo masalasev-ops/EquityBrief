@@ -112,7 +112,7 @@ public partial class ReadSurface
             // The scoreboard and the four accounts say the same, in place of an empty record's zeros.
             Assert.Equal(2, Regex.Matches(string.Concat(Blocks(page, "<section class=\"card\" data-card=\"judge-(score|chart)\">.*?</section>")), $"data-started=\"no\" data-summary>{Regex.Escape(NotStarted)}</p>").Count);
 
-            // The earlier version's three, once, under the tiles, each naming its own index, in its own account.
+            // The earlier version's three, once, under the tiles, each naming its own index, and the heading alone their account.
             var across = Blocks(page, "<section class=\"card\" data-card=\"judge-across\">.*?</section>").Single();
 
             Assert.True(page.IndexOf("data-card=\"judge-tiles\"", StringComparison.Ordinal) < page.IndexOf("data-card=\"judge-across\"", StringComparison.Ordinal), code);
@@ -121,7 +121,7 @@ public partial class ReadSurface
             Assert.Contains("Pick 1 of 3 on the night of 20 Nov, a stock of the S&P 500", across, StringComparison.Ordinal);
             Assert.Contains("Pick 2 of 3 on the night of 20 Nov, a stock of the S&P 600", across, StringComparison.Ordinal);
             Assert.Contains("Pick 3 of 3 on the night of 20 Nov, a stock of the S&P 400", across, StringComparison.Ordinal);
-            Assert.Contains("Picked before its range began, so it buys at the open. In the account of The first picker, all 1,500 stocks.", across, StringComparison.Ordinal);
+            Assert.Equal(3, Regex.Matches(across, "data-since>Picked before its range began, so it buys at the open\\.</p>").Count);
             Assert.DoesNotContain("large-cap picks tonight (3)", page, StringComparison.Ordinal);
             Assert.Contains("<span class=\"night-picker\" data-route=\"#/picker/\" data-night=\"2026-11-20\">", page, StringComparison.Ordinal);
         }
