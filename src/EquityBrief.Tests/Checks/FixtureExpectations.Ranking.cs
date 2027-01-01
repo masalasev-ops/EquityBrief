@@ -235,7 +235,7 @@ public partial class FixtureExpectations
 
         foreach (var (line, place) in lines.Select((line, place) => (line, place)))
         {
-            var (code, said) = await RegisterVerbAt(store, at.AddMinutes(1 + place), Arguments(line)[1..]);
+            var (code, said) = await RegisterWorkedAt(store, at.AddMinutes(1 + place), Arguments(line)[1..]);
 
             Assert.True(code == 0, said);
             Assert.Contains("family of 2 of 9", said, StringComparison.Ordinal);

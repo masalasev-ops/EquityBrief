@@ -38,7 +38,7 @@ public partial class RulesChooseTheStocks
         // releases for the flags of that family's history test from 22.14; and the verdict sums hold them among what each line
         // was worked from, and the shared account test works the drift's past picks from them by hand; each through the one
         // reader as every deciding read is.
-        Assert.Equal(["FamilyEvaluator", "FamilyReplay", "ImprovingFamily", "IndexFamilies", "LocalRun", "ReadApi", "ReleaseAccuracy", "RuleCards", "SetupLedger", "SharedAccountTest", "VerdictSums", "WalkForwardTester"], reading);
+        Assert.Equal(["FamilyEvaluator", "FamilyReplay", "ImprovingFamily", "IndexFamilies", "LocalRun", "ReadApi", "ReleaseAccuracy", "RuleCards", "SetupLedger", "SharedAccountTest", "TestPast", "VerdictSums", "WalkForwardTester"], reading);
         Assert.Equal(["FamilyEvaluator", "ImprovingFamily"], Deciding.Where(one => one.Access.On(DataStore.ReleaseReading) != Touch.None).Select(one => one.Name));
         Assert.Equal(
             ["FamilyEvaluator", "ImprovingFamily", "IndexFamilies", "SetupLedger", "WalkForwardTester"],

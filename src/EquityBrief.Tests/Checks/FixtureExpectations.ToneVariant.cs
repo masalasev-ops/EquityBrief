@@ -190,7 +190,7 @@ public partial class FixtureExpectations
         // condition reading version 1, named for it.
         store.Execute("UPDATE reading_pin SET history_completed_at = '2026-10-02T17:00:00Z' WHERE id = 1;");
 
-        var (again, againSaid) = await RegisterVerbAt(store, familyAt.AddMinutes(2), RegisterVerb.FamilyAgain, DriftRule.Name, "--evidence", "version 1 complete");
+        var (again, againSaid) = await RegisterWorkedAt(store, familyAt.AddMinutes(2), RegisterVerb.FamilyAgain, DriftRule.Name, "--evidence", "version 1 complete");
 
         Assert.Equal(0, again);
         Assert.Contains("retired 8 and registered 9 at one instant, family of 9 of 9", againSaid, StringComparison.Ordinal);
@@ -427,7 +427,7 @@ public partial class FixtureExpectations
         PinVersion(store, complete: false);
 
         Task<(int Code, string Said)> Variants(DateTimeOffset when, string index, string variants, params string[] more) =>
-            RegisterVerbAt(store, when, [RegisterVerb.IndexVariants, DriftRule.Name, "--index", index, "--variants", variants, .. more]);
+            RegisterWorkedAt(store, when, [RegisterVerb.IndexVariants, DriftRule.Name, "--index", index, "--variants", variants, .. more]);
 
         // The variant with the market check off stands on the S&P 400, as the remedy of 19.1 registered it, from 20.11 stating
         // the floor of no check, nought.

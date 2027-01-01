@@ -402,7 +402,7 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile) : IC
             return cannot;
         }
 
-        var outcome = await new CandidateRegistrar(clock, databaseFile).RegisterAsync(candidate, rule, test, live.Evaluator, parameters, runId, cancellation);
+        var outcome = await new CandidateRegistrar(clock, databaseFile) { AsksForThePast = true }.RegisterAsync(candidate, rule, test, live.Evaluator, parameters, runId, cancellation);
 
         return outcome.Id is null ? "the registrar refused it: " + outcome.Detail : null;
     }

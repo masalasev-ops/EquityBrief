@@ -871,7 +871,12 @@ public static partial class SiteSweep
                 Say(SiteSweepResult.States, words);
             }
 
-            made += RunningAssertions + RunningStatementAssertions;
+            foreach (var words in RunningPasts(page.Html, onPaper))
+            {
+                Say(SiteSweepResult.Counts, words);
+            }
+
+            made += RunningAssertions + RunningStatementAssertions + RunningPastAssertions;
         }
 
         // see: The top of Plans says each fact once, and its market box counts the strategies whose own check lets them buy

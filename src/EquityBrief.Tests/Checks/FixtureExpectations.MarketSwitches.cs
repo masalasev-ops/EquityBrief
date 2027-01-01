@@ -492,7 +492,7 @@ public partial class FixtureExpectations
             "(84, 'the live drift rule as the freeze wrote it', 'the rule', 'the test', 'drift', '{}', '3309f7f59e9e', 'registered', NULL, '2026-10-02T11:35:38Z', NULL);");
 
         var at1200 = new DateTimeOffset(2026, 10, 3, 12, 0, 0, TimeSpan.Zero);
-        var (code, said) = await RegisterVerbAt(store, at1200, RegisterVerb.FamilyAgain, BreakoutRule.Name, "--evidence", "the operator's ruling of 2026-10-03");
+        var (code, said) = await RegisterWorkedAt(store, at1200, RegisterVerb.FamilyAgain, BreakoutRule.Name, "--evidence", "the operator's ruling of 2026-10-03");
 
         // Before it writes, each of the seven is replayed over the nights the store holds since the freeze registered
         // it, none here, so each reproduces its no trades and its record carries on; then the registration's line.

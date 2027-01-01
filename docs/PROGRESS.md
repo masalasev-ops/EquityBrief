@@ -21119,3 +21119,42 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    a trade of the operator's sold after a split that came while they held it reads its per cent and its money from the price they
             typed before the split. None recorded is one.
+### 28.5c - A new test is worked on past prices beside its rule before it may start, over the same 200 runs   2027-01-01
+
+Queue:      done, 28.0 to 28.5c's first part; in progress, this, its second part; next, its third, the AI stock picker's own tests.
+Ordered:    by the operator on 2026-12-31, word for word in `prompts/2026-12-31-28.5b-operators-answers.md`: a new test "comes with its
+            result on past prices over at least 100 runs, beside the rule and the fund".
+Built:      - *the command.* `test-past` walks the rule as it runs now and the same rule with the test's settings over the long history,
+              every check of the rule's among them, then both accounts over the same 200 runs, each span of years apart. It works every
+              idea that waits, or one, or a rule with settings moved by hand. It starts nothing.
+            - *one draw for both.* In a run the orders of a day are taken in an order drawn by chance. An order's draw comes from its
+              stock, its night and its run, so the test and its rule take the ones they share at one place, and the rule's runs are the
+              same beside every test of it.
+            - *kept and drawn.* One row a span of years in a table that takes inserts alone, `test_past`, drawn beneath the idea on
+              Everything running: the test, its rule and the fund, and in how many runs the test ended ahead. An idea with none says so.
+              The AI stock picker's ideas can have none, since its model has read about those years, and the page says that.
+            - *no start without it.* `survivor-start` and `register` refuse a new test until its result stands beside its rule's settings as
+              they are. Once the rule moves, the result no longer counts. A family registered again is asked only for a test it did
+              not hold, and a rule registered again after a change of its code is asked for none.
+            - *the 15 ideas on the S&P 400's Bounce* can start on a yes once worked, since this result has every check of their rule's.
+Checks:     the check of every page holds each past result drawn to the store's own row, and the check of the commands that start a test
+            holds both of them to asking for one.
+Plan:       this checkpoint amends its own done condition: the AI stock picker's tests stopping by themselves move to a third part,
+            due by the end of February 2027, before the first of them can be stopped; and the second part gains conditions of its own.
+Moved:      no pinned file of a live rule changed. The sums' own fingerprint moved, since files they read changed,
+            `5411c25d6b8c837d` to `20ab12d830ed387e`.
+Guide:      Everything running.
+Tests:      7,132, 9 more than the entry of 28.7b.
+Mutated:    81, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
+            wrong one. 60 turned a test red that stood. 21 did once checks were written for them, among them a rule walked again for
+            each of its ideas, a test's closes read off its rule's, a tie counted as ahead, a monthly test's holdings read at its
+            rule's, an idea's result drawn beside another index's rule, and the check of every page reading no past result. Two more
+            changed nothing, and the code they bent was taken out.
+Claims:     1,974, 3 more: the store of past results with the command's catalogue and matrix rows.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 7,132 of 7,132 tests ran with none failed, migrations 0 to
+            240 with none pending, schema version 240, against `data-ci` and never `data`; the phase report 74 tables, 1,974
+            claims, 1,974 passing, none out of scope and none unexamined, 1,992 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - to the third part: the AI stock picker's tests on paper stop by the same two rules.
+            - the 15 ideas worked on the live store, on the operator's word once one of them is timed.

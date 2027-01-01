@@ -860,7 +860,44 @@ public static class SchemaMigrations
         new Migration(237, "create order_story_whose: whose news a story read before a buy is, as the model answered it, and what an analyst changed", CreateOrderStoryWhose),
         new Migration(238, "create month_winner: the ten stocks that rose most in each month in each index, and the one reason for each", CreateMonthWinner),
         new Migration(239, "add to taken_trade how many shares the operator bought, none for a trade recorded without them; no row moves", AddTakenShares),
+        new Migration(240, "create test_past: what a new test's account became on past prices over its runs, beside its rule's and the fund's", CreateTestPast),
     ];
+
+    // A new test's result on past prices before it may start, a row for each span of years: the settings of the test and of the rule it is
+    // worked beside, how many runs both were walked over, the middle, the lowest and the highest each account ended with and the trades it
+    // bought, how many runs the test ended ahead in, and what the fund became. It takes inserts alone.
+    // see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
+    const string CreateTestPast = @"
+        CREATE TABLE test_past (
+            evaluator      TEXT    NOT NULL,
+            index_code     TEXT    NOT NULL,
+            family         TEXT    NOT NULL,
+            settings       TEXT    NOT NULL,
+            rule_settings  TEXT    NOT NULL,
+            half           TEXT    NOT NULL CHECK (half IN ('long', 'recent')),
+            worked_at      TEXT    NOT NULL,
+            from_session   TEXT    NOT NULL,
+            to_session     TEXT    NOT NULL,
+            runs           INTEGER NOT NULL CHECK (runs >= 100),
+            rule_middle    TEXT    NOT NULL,
+            rule_low       TEXT    NOT NULL,
+            rule_high      TEXT    NOT NULL,
+            rule_trades    INTEGER NOT NULL,
+            test_middle    TEXT    NOT NULL,
+            test_low       TEXT    NOT NULL,
+            test_high      TEXT    NOT NULL,
+            test_trades    INTEGER NOT NULL,
+            ahead          INTEGER NOT NULL CHECK (ahead BETWEEN 0 AND runs),
+            fund_end       TEXT    NOT NULL,
+            run_id         TEXT    NOT NULL,
+            PRIMARY KEY (evaluator, index_code, family, settings, rule_settings, half, worked_at)
+        ) STRICT, WITHOUT ROWID;
+
+        CREATE TRIGGER test_past_takes_inserts_alone_on_change BEFORE UPDATE ON test_past
+        BEGIN SELECT RAISE(ABORT, 'test_past takes inserts alone.'); END;
+        CREATE TRIGGER test_past_takes_inserts_alone_on_removal BEFORE DELETE ON test_past
+        BEGIN SELECT RAISE(ABORT, 'test_past takes inserts alone.'); END;
+    ";
 
     // The shares of a trade the operator recorded, parts of a share among them, none where they typed none, as on every trade recorded
     // before the form asked.

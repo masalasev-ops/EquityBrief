@@ -272,6 +272,12 @@ public partial class FixtureExpectations
 
         Assert.Contains("band strength", Survivors.CannotRunYet(IdeaGrammar.Parse(line.Canonical.Replace("band 0", "band 2", StringComparison.Ordinal)).Line!));
         Assert.Contains("dry-up", Survivors.CannotRunYet(IdeaGrammar.Parse(line.Canonical.Replace("dry-up 1.25", "dry-up off", StringComparison.Ordinal)).Line!));
-        Assert.Contains("other gates", Survivors.CannotRunYet(IdeaGrammar.Parse(line.Canonical.Replace("pullback(500)", "pullback(400)", StringComparison.Ordinal)).Line!));
+        Assert.Contains("caps a night", Survivors.CannotRunYet(line with { Cap = 5 }));
+
+        // The S&P 400's and 600's rules state a band's strength and can leave the volume check out, so an idea asking either runs there.
+        foreach (var index in new[] { "400", "600" })
+        {
+            Assert.Null(Survivors.CannotRunYet(IdeaGrammar.Parse(line.Canonical.Replace("pullback(500)", $"pullback({index})", StringComparison.Ordinal).Replace("band 0", "band 2", StringComparison.Ordinal).Replace("dry-up 1.25", "dry-up off", StringComparison.Ordinal)).Line!));
+        }
     }
 }

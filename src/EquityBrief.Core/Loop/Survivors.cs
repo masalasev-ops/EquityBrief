@@ -51,20 +51,14 @@ public static class Survivors
             return "its setup's variants order by no reading made by a recipe";
         }
 
-        // From 24.35 a filter's line is the S&P 500 swing filter at other dials, which its variant registers as its settings,
-        // and the filter takes every member it fires on; the band strength it states none of.
+        // A filter's line is its index's Bounce at other dials, which its variant registers as its settings. The S&P 500's takes every
+        // member it fires on and states no band strength and a dry-up ceiling; the other two state both.
         if (line.Filter is { } filter)
         {
-            return line.Index != "GSPC" ? "its index's rule reads other gates beside the swing filter's dials, which its variants hold at the live rule's"
-                : filter.Band != 0 ? "the swing filter states no band strength, and the line reads one"
-                : double.IsPositiveInfinity(filter.DryUp) ? "the swing filter states a dry-up ceiling, and the line reads none"
-                : line.Cap is not null ? "the swing filter takes every member it fires on, and the line caps a night"
+            return line.Index == "GSPC" && filter.Band != 0 ? "the swing filter states no band strength, and the line reads one"
+                : line.Index == "GSPC" && double.IsPositiveInfinity(filter.DryUp) ? "the swing filter states a dry-up ceiling, and the line reads none"
+                : line.Index == "GSPC" && line.Cap is not null ? "the swing filter takes every member it fires on, and the line caps a night"
                 : null;
-        }
-
-        if (line.Loose)
-        {
-            return "its setup's variants buy only what its live setting passes, and the line reads every setup its loose gates pass";
         }
 
         return line.Cap is not null && line.OrderBy is not null
@@ -137,10 +131,6 @@ public static class Survivors
 
         return line.Filter is { } filter ? PullbackDials.With(settings, filter) : settings;
     }
-
-    // Whether what an idea asks was worked on past prices without checks its rule makes, which a test, a copy of the rule with its
-    // settings moved, always makes.
-    public static bool LeavesChecksOut(IdeaLine line) => line.Filter is null ? line.Loose : line.Index != "GSPC";
 
     // A book's version's registered settings on its index's Quality step: the running revision's own, less any book line they
     // state, with the book's line and the early years' cut points its test read, so it ranks every member of the index by

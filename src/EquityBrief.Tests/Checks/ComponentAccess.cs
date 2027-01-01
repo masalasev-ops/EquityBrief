@@ -356,6 +356,13 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "Shared account test"),
     ];
 
+    // What a new test made on past prices beside its rule and the fund.
+    internal static string[] TestPastRows =>
+    [
+        CheckReach.Key(Scope.CatalogueTable, "Test past"),
+        CheckReach.Key(Scope.MatrixTable, "Test past"),
+    ];
+
     // The night's closing of what replaced settings still held.
     internal static string[] ReplacedClosingRows =>
     [
@@ -654,6 +661,7 @@ public partial class ComponentAccess
             .. DipClosingRows,
             .. ReplacedClosingRows,
             .. SharedAccountTestRows,
+            .. TestPastRows,
             .. SwapRows,
             .. NotebookRows,
             .. BookTestRows,

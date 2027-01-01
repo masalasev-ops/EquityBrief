@@ -195,6 +195,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "survivor-retire" => await SurvivorRetireVerb(args),
     "survivor-start" => await SurvivorStartVerb(args),
     "stop-tests" => await StopTests(args),
+    "test-past" => await TestPastVerb(args),
     "tests-end" => await TestsEnd(args),
     _ => NoVerb(),
 };
@@ -2598,6 +2599,36 @@ static async Task<int> SurvivorStartVerb(string[] args)
     return await new EquityBrief.Worker.Loop.SurvivorDesk(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile).StartAsync(id, Console.Out);
 }
 
+// A new test's result on past prices beside its rule and the fund, for every idea that waits for a yes, or the one '--idea' names, or a
+// running rule with the settings '--move' gives moved. It asks for nothing needing a key, so it reads no secrets file, and it starts
+// nothing.
+// see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
+// see: The secrets file is read by the worker alone, and no script or command or error prints any of it
+static async Task<int> TestPastVerb(string[] args)
+{
+    var store = new StoreLocation(WorkerConfiguration.WithoutSecrets(AppContext.BaseDirectory)[StoreLocation.DataRootKey] ?? string.Empty);
+    var past = new EquityBrief.Worker.SharedAccounts.TestPast(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, Console.Out);
+
+    if (VerbArguments.Value(args, "--rule") is { } rule)
+    {
+        return await past.RunMovedAsync(rule, [.. args.Select((word, at) => (word, at)).Where(one => one.word == "--move" && one.at + 1 < args.Length).Select(one => args[one.at + 1])]);
+    }
+
+    if (VerbArguments.Value(args, "--idea") is not { } named)
+    {
+        return await past.RunAsync(null);
+    }
+
+    if (!long.TryParse(named, NumberStyles.None, CultureInfo.InvariantCulture, out var id))
+    {
+        Console.Error.WriteLine("test-past: give '--idea <number>', or nothing to work every idea that waits, or '--rule <name>' with each '--move <setting>=<value>'.");
+
+        return 2;
+    }
+
+    return await past.RunAsync(id);
+}
+
 // A list of tests stopped together, or read back with nothing stopped where the operator's word is not given.
 // see: A test the operator stops leaves every page but the older versions, its trades sold at the next open and every row of it kept
 static async Task<int> StopTests(string[] args)
@@ -2621,7 +2652,7 @@ static async Task<int> TestsEnd(string[] args)
 static int NoVerb()
 {
     Console.Error.WriteLine(
-        "EquityBrief.Worker: no verb given. 130 are built:'migrate' applies pending migrations, " +
+        "EquityBrief.Worker: no verb given. 131 are built:'migrate' applies pending migrations, " +
         "'nightly --fixture <folder>' runs the night's steps in order, with '--resume' running the rest of the newest " +
         "night from the first step its tries have not finished, " +
         "'fundamentals --ticker <TICKER>' fetches one name's quarters and balance sheet, " +
@@ -2963,6 +2994,7 @@ static int NoVerb()
         "'night-note --session <yyyy-MM-dd> --words <the line>' writes a line the operator asked for under a stored night, which the Run page draws beneath its headline, " +
         "'survivor-retire --id <survivor> --why <words>' retires a queued survivor on the operator's word, its picks kept and no night walking it again, refusing one not queued, " +
         "'survivor-start --id <survivor> --word' starts a queued survivor as a test of its strategy's rule on the operator's yes, refusing one not queued or whose strategy has no room, " +
+        "'test-past' works the result on past prices of each idea that waits for a yes, beside its rule and the fund over the same runs, or of the one '--idea <survivor>' names, or of a running rule, '--rule <name>', with each '--move <setting>=<number>' given moved, and starts no test, " +
         "'stop-tests --list <file>' prints each test a list names and why it would stop, and with '--word' stops them together, " +
         "'tests-end' reads each strategy's test against its rule after the newest night and prints those that made their rule's own trades for three months or cannot finish enough trades within a year, and with '--word' stops them and sends one phone message, as the off-peak run does, " +
         "and 'outcomes-again --names <codes> --from <yyyy-MM-dd>' scores again the named stocks' outcomes decided on or " +

@@ -4081,6 +4081,10 @@ internal static class Scope
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and a waiting variant stopped once over a constructed store, a second stop writing nothing",
             ByMigration),
+        [CheckReach.Key(StoresTable, "Test past results")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused and so is a result over fewer than a hundred runs, and over a constructed store a test and its rule walked from their settings to one row",
+            ByMigration),
         [CheckReach.Key(StoresTable, "Waiting variant trades")] = new Scoped(
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and an order written once it has ended and never twice over a constructed store",
@@ -4561,6 +4565,14 @@ internal static class Scope
             "the class declares every table it reads and writes none, reconciled against the row; over made-up days worked by hand a sale at the close pays for no buy of that day, one stock ordered twice is bought once and short cash goes the way stated; and over a constructed store of two live rules each strategy alone comes out at its own account and no table gains a row",
             ByAccess),
         [CheckReach.Key(MatrixTable, "Shared account test")] = new Scoped(
+            Verdict.Pass,
+            "every cell of the row is asserted against the declaration, the blanks included",
+            ByAccess),
+        [CheckReach.Key(CatalogueTable, "Test past")] = new Scoped(
+            Verdict.Pass,
+            "the class declares every table it reads and the two it writes, reconciled against the row; over two orders for one place's cash worked by hand the test and its rule buy the same one in each run; over a constructed index's long history the rule's runs end where the sums' own account of it does and a test that buys nothing at its first money; and a start is refused until the result stands beside the rule's settings as they are, and again once they move",
+            ByAccess),
+        [CheckReach.Key(MatrixTable, "Test past")] = new Scoped(
             Verdict.Pass,
             "every cell of the row is asserted against the declaration, the blanks included",
             ByAccess),

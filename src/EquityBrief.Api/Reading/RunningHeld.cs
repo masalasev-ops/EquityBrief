@@ -23,6 +23,9 @@ public sealed record RunningHeld(IReadOnlyList<HeldRule> Rules, IReadOnlyList<He
     // What else could become a test and waits for the operator's yes, by the key its row on the page carries.
     public IReadOnlyList<string> Ideas { get; init; } = [];
 
+    // Each new test's result on past prices the store holds, beside whatever settings of its rule it was worked.
+    public IReadOnlyList<TestPastRow> Pasts { get; init; } = [];
+
     public int Waits => Waiting.Count + Ideas.Count;
 
     public int Accounts => Rules.Count + Pickers.Count;
@@ -119,7 +122,7 @@ public sealed partial class ReadApi
             }
         }
 
-        return RunningHeld.Of(await Paper.RegisteredCandidatesAsync(), clock.UtcNow, await PickerVersionsAsync(), picked, partnered, await WaitingVariantsAsync()) with { Ideas = await IdeasHeldAsync() };
+        return RunningHeld.Of(await Paper.RegisteredCandidatesAsync(), clock.UtcNow, await PickerVersionsAsync(), picked, partnered, await WaitingVariantsAsync()) with { Ideas = await IdeasHeldAsync(), Pasts = await Paper.TestPastsAsync() };
     }
 
     // Each row the store holds of an idea, a month of lessons or a picker's rule nothing runs on, counted row by row.

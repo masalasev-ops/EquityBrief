@@ -173,6 +173,9 @@ public enum Store
     // Each test that waited for a place and was stopped before it had one.
     WaitingVariantStop,
 
+    // A new test's result on past prices beside its rule and the fund, worked before it may start.
+    TestPast,
+
     // The reading recipes: each recipe entered, each run of one on an index, each member's figure of it on each session, and
     // each piece of data a recipe asked for that the store lacks.
     Recipe,

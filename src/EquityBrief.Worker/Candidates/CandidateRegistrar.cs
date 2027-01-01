@@ -41,6 +41,7 @@ public sealed partial class CandidateRegistrar : IComponent
             new StoreTouch(Store.ReadingPin, Touch.Read),
             new StoreTouch(Store.WaitingVariant, Touch.Read | Touch.Insert),
             new StoreTouch(Store.WaitingVariantStop, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.TestPast, Touch.Read),
             new StoreTouch(Store.RuleNight, Touch.Read | Touch.Insert),
             new StoreTouch(Store.Bar, Touch.Read),
             new StoreTouch(Store.RunLog, Touch.Insert),
@@ -106,6 +107,18 @@ public sealed partial class CandidateRegistrar : IComponent
         this.databaseFile = databaseFile;
     }
 
+    // Whether a new test is refused until its result on past prices is stored, as every command that starts one asks.
+    // see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
+    public bool AsksForThePast { get; init; }
+
+    // Why a new test beside a live rule may not start yet, none where its result on past prices stands beside that rule's settings as
+    // they are now, and none for a live rule or one of an evaluator no live rule stands on.
+    async Task<string?> PastRefusalAsync(IReadOnlyList<RegisterRow> rows, string candidate, string evaluator, IReadOnlyDictionary<string, double> parameters, DateTimeOffset at) =>
+        !AsksForThePast || FamilyRecords.IsLive(candidate) || CandidateFamily.Standing(rows, at).LastOrDefault(row => row.Evaluator == evaluator && FamilyRecords.IsLive(row.Candidate)) is not { } live
+        || TestPasts.Holds(await new PaperReads(databaseFile).TestPastsAsync(), evaluator, CandidateEvaluator.Write(parameters), live.Parameters)
+            ? null
+            : TestPasts.NotWorked;
+
     public async Task<RegistrationOutcome> RegisterAsync(
         string candidate,
         string rule,
@@ -130,7 +143,7 @@ public sealed partial class CandidateRegistrar : IComponent
 
         var rows = await RowsAsync(connection, cancellation);
 
-        if ((Unstated(rule, test) ?? Refusal(rows, candidate, evaluator, parameters, startedAt) ?? BookWordsRefusal(rule, evaluator, parameters) ?? await VersionRefusalAsync(connection, transaction, candidate, parameters, cancellation)) is { } refusal)
+        if ((Unstated(rule, test) ?? Refusal(rows, candidate, evaluator, parameters, startedAt) ?? await PastRefusalAsync(rows, candidate, evaluator, parameters, startedAt) ?? BookWordsRefusal(rule, evaluator, parameters) ?? await VersionRefusalAsync(connection, transaction, candidate, parameters, cancellation)) is { } refusal)
         {
             await transaction.RollbackAsync(cancellation);
             await RecordAsync(connection, runId, startedAt, Refused, 0, refusal, cancellation);
@@ -206,7 +219,7 @@ public sealed partial class CandidateRegistrar : IComponent
 
         foreach (var one in registrations)
         {
-            if ((Unstated(one.Rule, one.Test) ?? Refusal(taken, one.Candidate, one.Evaluator, one.Parameters, startedAt) ?? await VersionRefusalAsync(connection, transaction, one.Candidate, one.Parameters, cancellation)) is { } refusal)
+            if ((Unstated(one.Rule, one.Test) ?? Refusal(taken, one.Candidate, one.Evaluator, one.Parameters, startedAt) ?? await PastRefusalAsync(rows, one.Candidate, one.Evaluator, one.Parameters, startedAt) ?? await VersionRefusalAsync(connection, transaction, one.Candidate, one.Parameters, cancellation)) is { } refusal)
             {
                 await transaction.RollbackAsync(cancellation);
 
@@ -516,9 +529,14 @@ public sealed partial class CandidateRegistrar : IComponent
             taken.Add(row with { Id = taken.Max(one => one.Id) + 1, Event = Retired, Retires = row.Candidate, RegisteredAt = startedAt, Evidence = evidence });
         }
 
+        // One registered again at the settings a rule of the family stood at is no new test.
+        var stood = rules.Select(row => (row.Evaluator, CandidateEvaluator.Write(CandidateEvaluator.Read(row.Parameters)))).ToHashSet();
+
         foreach (var one in written)
         {
-            if ((Unstated(one.Rule, one.Test) ?? Refusal(taken, one.Candidate, one.Evaluator, one.Parameters, startedAt) ?? await VersionRefusalAsync(connection, transaction, one.Candidate, one.Parameters, cancellation)) is { } refusal)
+            var unworked = stood.Contains((one.Evaluator, CandidateEvaluator.Write(one.Parameters))) ? null : await PastRefusalAsync(rows, one.Candidate, one.Evaluator, one.Parameters, startedAt);
+
+            if ((Unstated(one.Rule, one.Test) ?? Refusal(taken, one.Candidate, one.Evaluator, one.Parameters, startedAt) ?? unworked ?? await VersionRefusalAsync(connection, transaction, one.Candidate, one.Parameters, cancellation)) is { } refusal)
             {
                 return await RefuseAsync($"'{one.Candidate}' was refused, so none of the {standing.Length + written.Count} was written: {refusal}");
             }
@@ -943,7 +961,8 @@ public sealed partial class CandidateRegistrar : IComponent
         }
         else if (room > 0)
         {
-            if (Refusal(taken, variantName, row.Evaluator, variantParameters, startedAt) is { } refusal)
+            // The plan a replaced rule leaves beside the one it takes is no new test, the rule having traded it until now.
+            if ((Refusal(taken, variantName, row.Evaluator, variantParameters, startedAt) ?? (traded ? null : await PastRefusalAsync(taken, variantName, row.Evaluator, variantParameters, startedAt))) is { } refusal)
             {
                 return await RefuseAsync($"'{variantName}' was refused, so nothing was written: {refusal}");
             }
@@ -1387,6 +1406,11 @@ public sealed partial class CandidateRegistrar : IComponent
         if (standing.Any(one => one.Candidate == variant))
         {
             return await RefuseAsync($"'{variant}' stands already, so nothing was written.");
+        }
+
+        if (await PastRefusalAsync(rows, variant, row.Evaluator, moved, startedAt) is { } unworked)
+        {
+            return await RefuseAsync($"'{variant}' was refused, so nothing was written: {unworked}");
         }
 
         var family = CandidateFamily.SetupFamilyOf(row.Evaluator);

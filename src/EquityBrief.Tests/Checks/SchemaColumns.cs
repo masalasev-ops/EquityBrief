@@ -229,6 +229,8 @@ public class SchemaColumns
 
     // Each month's ten stocks that rose most and the one reason for each.
     internal static string[] MonthWinnerStoreRows => [CheckReach.Key(Scope.StoresTable, "Month winners")];
+    // What a new test made on past prices before it may start.
+    internal static string[] TestPastStoreRows => [CheckReach.Key(Scope.StoresTable, "Test past results")];
 
     // 24.30's reading recipes, their runs, their figures and the data they asked for that the store lacks.
     internal static string[] RecipeStoreRows => [.. new[] { "Reading recipes", "Recipe runs", "Recipe readings", "Data requests" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
@@ -483,6 +485,7 @@ public class SchemaColumns
             .. WaitingVariantStoreRows,
             .. WaitingVariantStopStoreRows,
             .. MonthWinnerStoreRows,
+            .. TestPastStoreRows,
             .. RecipeStoreRows,
             .. PartnerStoreRows,
             .. PartnerPickStoreRows,

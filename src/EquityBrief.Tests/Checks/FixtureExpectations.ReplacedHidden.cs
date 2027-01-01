@@ -38,6 +38,7 @@ public partial class FixtureExpectations
             "candidate_register", "loop_applied", "loop_decision", "promotion_case", "promotion_case_words", "promotion_press", "promotion_swap", "provisional_setting"]),
         ("what a month's winners came to, kept as the month stood", ["month_winner"]),
         ("the operator's own trades", ["taken_record", "taken_trade"]),
+        ("what a new test made on past prices, each row read only beside the settings it was worked at", ["test_past"]),
         ("a fill, read only with the trade it filled", ["trade_fill"]),
     ];
 

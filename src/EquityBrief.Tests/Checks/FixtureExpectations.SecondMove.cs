@@ -73,7 +73,7 @@ public partial class FixtureExpectations
 
         foreach (var (line, place) in lines[2..].Select((line, place) => (line, place)))
         {
-            var (code, said) = await RegisterVerbAt(store, at.AddMinutes(place), Arguments(line)[1..]);
+            var (code, said) = await RegisterWorkedAt(store, at.AddMinutes(place), Arguments(line)[1..]);
 
             Assert.True(code == 0, said);
         }
