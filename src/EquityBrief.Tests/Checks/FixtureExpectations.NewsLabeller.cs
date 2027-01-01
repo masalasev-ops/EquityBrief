@@ -18,12 +18,13 @@ namespace EquityBrief.Tests.Checks;
 // window, never overwriting a label and leaving a paid label standing beside its own; labelling nothing with no pin or
 // one that differs; waiting for the local model's lock inside its time limit and stopping where the lock outlasts it;
 // stopping at its time limit and before the local run's next slot; leaving a story the runtime does not answer for the
-// next run and stopping where the runtime is gone; its month limit reading nothing spent; every stored story labelled
-// once in batches that stop at their instant; and the counter keeping each member's articles judged as they are stored.
+// next run and stopping where the runtime is gone; its month limit reading nothing spent; every story still read
+// labelled once in batches that stop at their instant; and the counter keeping each member's articles for good, judged as they are
+// stored.
 // see: The news labeller is a process of its own the off-peak run starts, and labels on the local model under a pin of its own
 // see: The news labeller waits for the local model's lock and stops before the local run's next slot, its time limit counted from its start
 // see: A label's reason is one sentence holding no digit, and an answer code cannot read is asked once more and then kept as unreadable with its cause
-// see: A news article is stored once per member with its admissibility judged, and a label is never overwritten
+// see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
 public partial class FixtureExpectations
 {
     const string Good = "{\"kind\":\"results\",\"direction\":\"positive\",\"reason\":\"Quarterly sales came in ahead of what the company had guided.\"}";
@@ -581,18 +582,20 @@ public partial class FixtureExpectations
         Assert.Equal((NewsLabeller.MonthLimitReached, 0, 5m), (stopped.Stop, held.Requests, stopped.MonthCost));
     }
 
-    // Every admitted story the store holds, newest first and the member's own, whatever list or window: a first batch
-    // ending two minutes in, each call a minute, labels c1 and d1; a second, each call a quarter of an hour, labels b1, b2
-    // and b4 past the labeller's twenty minutes, since a batch stops at its instant and not at the time limit, and none
-    // twice; b3, refused by admissibility, is sent by neither, and the paid label on b2 stands beside its own.
+    // Every admitted story still read, newest first and the member's own, whatever list or window: a first batch ending two
+    // minutes in, each call a minute, labels c1 and d1; a second, each call a quarter of an hour, labels b1, b2 and b5, which
+    // is 31 days old and outside the night's own window, past the labeller's twenty minutes, since a batch stops at its instant
+    // and not at the time limit, and none twice; b3, refused by admissibility, and b4, kept from before the 31 days, are sent by
+    // neither, and the paid label on b2 stands beside its own.
     [Fact]
-    public async Task EveryStoredStoryIsLabelledOnceInBatchesThatStopAtTheirInstant()
+    public async Task EveryStoryStillReadIsLabelledOnceInBatchesThatStopAtTheirInstant()
     {
         using var store = await NewsStore();
 
         var settings = LabellerSettings(store);
 
         PinFor(store, settings);
+        StoryStored(store, "ZZB", "b5", "ZZB on the last day read", "2026-08-08T12:00:00Z", "2026-08-08");
 
         store.Execute(
             "INSERT INTO news_label (ticker, article_id, profile, instruction_version, model, outcome, cause, kind, direction, reason, labelled_at, run_id) VALUES " +
@@ -610,8 +613,8 @@ public partial class FixtureExpectations
         var second = await Labeller(store, rest, settings, NewsLimits.Default, clock).EveryStoryAsync(clock.UtcNow.AddHours(5), "label-news-all-two");
 
         Assert.Equal((3, 3, NewsLabeller.Finished), (rest.Requests, second.Labelled, second.Stop));
-        Assert.Equal(["b1", "b2", "b4", "c1", "d1"], TextRows(store, "SELECT article_id FROM news_label WHERE profile = 'gemma-4' ORDER BY article_id;"));
-        Assert.Equal(0, Scalar(store, "SELECT COUNT(*) FROM news_label WHERE article_id = 'b3';"));
+        Assert.Equal(["b1", "b2", "b5", "c1", "d1"], TextRows(store, "SELECT article_id FROM news_label WHERE profile = 'gemma-4' ORDER BY article_id;"));
+        Assert.Equal(0, Scalar(store, "SELECT COUNT(*) FROM news_label WHERE article_id IN ('b3', 'b4');"));
         Assert.Equal("A paid label.", Text(store, "SELECT reason FROM news_label WHERE article_id = 'b2' AND profile = 'deepseek';"));
     }
 
@@ -640,7 +643,7 @@ public partial class FixtureExpectations
     }
 
     [Fact]
-    public async Task TheCounterKeepsEachMembersArticlesJudgedAsTheyAreStoredAndDropsThemPastThirtyOneDays()
+    public async Task TheCounterKeepsEachMembersArticlesForGoodJudgedAsTheyAreStored()
     {
         var session = new DateOnly(2026, 9, 8);
         var feed = RecordedNewsFeed.FromFolder(Folder());
@@ -666,22 +669,24 @@ public partial class FixtureExpectations
         var expected = chosen.SelectMany(ticker => byName[ticker].Select(article => ticker + "|" + NewsPulseCounter.ArticleId(article.Url))).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
 
         Assert.True(expected.Length > 0);
-        Assert.Equal(expected, TextRows(store, "SELECT ticker || '|' || article_id FROM news_article ORDER BY ticker || '|' || article_id;"));
-        Assert.Equal((expected.Length, 1), (outcome.ArticlesStored, outcome.ArticlesDropped));
-        Assert.Equal(0, Scalar(store, "SELECT COUNT(*) FROM news_article WHERE article_id = 'old';"));
+        Assert.Equal(expected, TextRows(store, "SELECT ticker || '|' || article_id FROM news_article WHERE article_id <> 'old' ORDER BY ticker || '|' || article_id;"));
+        Assert.Equal(expected.Length, outcome.ArticlesStored);
+
+        // The story of 1 August, 38 days before the night, stays as it was stored.
+        Assert.Equal(["2026-08-01|2026-08-01T12:00:00Z|old"], TextRows(store, "SELECT session_date || '|' || published_at || '|' || text FROM news_article WHERE article_id = 'old';"));
 
         // Each row judged as it was stored, its text cut at the instruction's length and its length as delivered.
         Assert.All(
             TextRows(store, "SELECT admissibility FROM news_article;"),
             verdict => Assert.Contains(verdict, Admissibility.Verdicts));
         Assert.Equal(0, Scalar(store, $"SELECT COUNT(*) FROM news_article WHERE length(text) > {NewsInstruction.TextCharacters} OR length < length(text);"));
-        Assert.Contains($"{expected.Length} article(s) stored for members and 1 dropped past 31 days", Text(store, "SELECT detail FROM run_log WHERE run_id = 'pulse-articles' AND stage = 'news-pulse';"), StringComparison.Ordinal);
+        Assert.Contains($"{expected.Length} article(s) stored for members; {expected.Length + 1} article(s) of ", Text(store, "SELECT detail FROM run_log WHERE run_id = 'pulse-articles' AND stage = 'news-pulse';"), StringComparison.Ordinal);
 
         // A second night leaves every row as it was, and a fill of the same day stores nothing new under its own row.
         await new NewsPulseCounter(feed, FixedClock.At(FilterEvening, SessionZones.UnitedStates), store.DatabaseFile).RunAsync("GSPC", session, "pulse-again");
         var fill = await new NewsPulseCounter(feed, FixedClock.At(FilterEvening, SessionZones.UnitedStates), store.DatabaseFile).FillAsync("GSPC", session, "news-fill-test");
 
-        Assert.Equal(expected.Length, Scalar(store, "SELECT COUNT(*) FROM news_article;"));
+        Assert.Equal(expected.Length + 1, Scalar(store, "SELECT COUNT(*) FROM news_article;"));
         Assert.Equal(0, fill.ArticlesStored);
         Assert.Equal("ok", Text(store, "SELECT outcome FROM run_log WHERE run_id = 'news-fill-test' AND stage = 'news-fill 2026-09-08';"));
     }

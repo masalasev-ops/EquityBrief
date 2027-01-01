@@ -34,10 +34,10 @@ public sealed record ReviewComparisonOutcome(
     string? Stopped,
     string File);
 
-// The local model set against paid work already stored, run by hand. From 20.5 every article the news job's paid profile
-// labelled under the instruction's version that the store still holds is labelled again by the local profile's model
+// The local model set against paid work already stored, run by hand. Every article of the newest 31 days that the news job's
+// paid profile labelled under the instruction's version is labelled again by the local profile's model
 // under the labeller's own instruction, at temperature zero with the readings' seed and the news job's answer budget, an
-// answer that cannot be read asked once more as the labeller asks it. From 20.7 every review the run log holds is asked
+// answer that cannot be read asked once more as the labeller asks it. Every review the run log holds is asked
 // again of the local model as the review asked it, over the pass's version, its night's facts file and the documents it
 // cites, each round checked in memory by the claim checker's own rules. Each form holds the local lock so one local
 // process calls the model at a time, loads the model where it is not loaded and unloads it at its end only where it
@@ -76,15 +76,17 @@ public sealed class LocalComparison(
     public const string FactsNotHeld = "its night's facts file is no longer held whole";
     public const string ClaimsNotHeld = "the claims it was written from are not stored";
 
-    // Each article a profile labelled under the paid labeller's instruction's version that the store still holds, with
+    // Each article a profile labelled under the paid labeller's instruction's version that is still read, with
     // the company's name the labeller sends, the oldest label first: the paid labels stand under the version before the
     // keys, each kind read as its key one to one.
-    const string PaidLabels = @"
+    // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
+    static readonly string PaidLabels = @"
         SELECT b.ticker, b.article_id, b.kind, b.direction, b.reason, a.title, a.text,
                COALESCE((SELECT m.name FROM membership m WHERE m.ticker = b.ticker AND m.name IS NOT NULL ORDER BY m.joined DESC LIMIT 1), b.ticker)
         FROM news_label b
         JOIN news_article a ON a.ticker = b.ticker AND a.article_id = b.article_id
         WHERE b.profile = $profile AND b.instruction_version = $version AND b.outcome = $labelled
+          AND " + StoriesRead.Of("a") + @"
         ORDER BY b.labelled_at, b.ticker, b.article_id;
     ";
 

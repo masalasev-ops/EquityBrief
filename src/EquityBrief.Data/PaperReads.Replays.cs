@@ -274,12 +274,14 @@ public sealed partial class PaperReads
         WHERE ticker = $ticker AND kind = 'earnings' AND event_date >= $bought AND event_date <= $sold
         ORDER BY event_date;";
 
-    const string ReplayStories = @"
-        SELECT COUNT(*) FROM news_article
-        WHERE ticker = $ticker AND published_at >= $bought AND published_at < $after;";
+    static readonly string ReplayStories = @"
+        SELECT COUNT(*) FROM news_article a
+        WHERE a.ticker = $ticker AND a.published_at >= $bought AND a.published_at < $after
+          AND " + StoriesRead.Of("a") + ";";
 
-    // The days the store keeps a news story for, a day within its own rule: a trade bought before them is told with no count.
-    const int StoriesKept = 30;
+    // The days a news story is read for, a day within what is read: a trade bought before them is told with no count.
+    // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
+    const int StoriesCounted = 30;
 
     // What a trade is told from beside its own days: its index's fund and its sector's, the reports while it was held and the
     // news stories naming it, as of the newest night.
@@ -322,7 +324,7 @@ public sealed partial class PaperReads
                 }
             }
 
-            if (bought >= night.AddDays(-StoriesKept))
+            if (bought >= night.AddDays(-StoriesCounted))
             {
                 await using var command = connection.CreateCommand();
 

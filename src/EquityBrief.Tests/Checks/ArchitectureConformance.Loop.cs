@@ -1202,7 +1202,7 @@ public partial class ArchitectureConformance
         CheckReach.Key(Scope.LimitsTable, "News labeller time limit"),
         CheckReach.Key(Scope.LimitsTable, "News labeller month limit"),
         CheckReach.Key(Scope.LimitsTable, "Unreadable answers for a digit"),
-        CheckReach.Key(Scope.LimitsTable, "News article retention"),
+        CheckReach.Key(Scope.LimitsTable, "News stories read"),
         CheckReach.Key(Scope.FailureTable, "The local model does not answer"),
         CheckReach.Key(Scope.FailureTable, "An answer the labeller cannot read"),
         CheckReach.Key(Scope.FailureTable, "The labeller's month limit reached"),

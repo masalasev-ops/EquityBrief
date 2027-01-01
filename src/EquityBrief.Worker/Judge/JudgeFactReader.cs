@@ -42,11 +42,13 @@ public static class JudgeFactReader
     const string Bands = "SELECT ticker, low_edge, high_edge, role FROM level WHERE as_of = $session AND ($ticker IS NULL OR ticker = $ticker);";
 
     // Each story published in the window counted once, by the label of the newest instruction it was labelled under by
-    // the next morning.
-    const string News = @"
+    // the next morning, and of the stories still read alone.
+    // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
+    static readonly string News = @"
         WITH stories AS (
-            SELECT ticker, article_id FROM news_article
-            WHERE published_at > $from AND published_at <= $through AND ($ticker IS NULL OR ticker = $ticker)),
+            SELECT a.ticker, a.article_id FROM news_article a
+            WHERE a.published_at > $from AND a.published_at <= $through AND ($ticker IS NULL OR a.ticker = $ticker)
+              AND " + StoriesRead.Of("a") + @"),
         labels AS (
             SELECT l.ticker, l.article_id, l.direction,
                 ROW_NUMBER() OVER (PARTITION BY l.ticker, l.article_id ORDER BY l.instruction_version DESC, l.labelled_at DESC) AS n

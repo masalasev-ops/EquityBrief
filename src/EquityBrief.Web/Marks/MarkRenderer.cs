@@ -580,9 +580,9 @@ public sealed record NewsView(
     int LabelledTonight = 0,
     int Merged = 0)
 {
-    // The first day whose stories the store still keeps, where that falls inside an earlier night's thirty days.
+    // The first day whose stories are still shown, where that falls inside an earlier night's thirty days.
     // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
-    public DateOnly? KeptFrom { get; init; }
+    public DateOnly? ShownFrom { get; init; }
 }
 
 // How one section of one report came out, as the Run page draws it: passed first time or on retry, left out
@@ -6022,18 +6022,19 @@ public sealed partial class MarkRenderer : IComponent
 
         table.Append(RepeatedRows.Grouped(rows, 6, MoveHead)).Append("</table></div>");
 
-        // Of an earlier night's stories the store keeps some or none, and only what it keeps is said to be labelled or not.
-        var held = kept is { } still ? EquityBrief.Core.News.NewsKept.Of(still.Night, EquityBrief.Core.News.NewsKept.From(still.KeptOn)) : EquityBrief.Core.News.NewsHeld.All;
+        // Of an earlier night's stories some or none are still read, and only those read are said to be labelled or not.
+        // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
+        var held = kept is { } still ? EquityBrief.Core.News.NewsReach.Of(still.Night, EquityBrief.Core.News.NewsReach.From(still.KeptOn)) : EquityBrief.Core.News.NewsHeld.All;
         var labels = held == EquityBrief.Core.News.NewsHeld.All
             ? "The news labeller labels the stories of the names on a night's list over the thirty days before it"
-            : $"The store keeps a story and its label for {EquityBrief.Core.News.NewsKept.Days} days back from its newest night";
-        var ofKept = held == EquityBrief.Core.News.NewsHeld.All ? Escaped(ticker) + "'s stories" : Escaped(ticker) + "'s stories still kept from before this night";
+            : $"Pages read the stories of the newest {EquityBrief.Core.News.NewsReach.Days} days and their labels";
+        var ofRead = held == EquityBrief.Core.News.NewsHeld.All ? Escaped(ticker) + "'s stories" : Escaped(ticker) + "'s stories still read from before this night";
 
         table.Append(labelsCover is { } cover
-            ? FormattableString.Invariant($"<p class=\"labels-cover\" data-first=\"{cover.First.UtcDateTime:yyyy-MM-dd}\" data-last=\"{cover.Last.UtcDateTime:yyyy-MM-dd}\">{labels}, and {Escaped(ticker)}'s first labelled story{(held == EquityBrief.Core.News.NewsHeld.All ? string.Empty : " still kept")} was published on {cover.First.UtcDateTime:yyyy-MM-dd} and its newest on {cover.Last.UtcDateTime:yyyy-MM-dd}: a move outside those days takes its cause from research, its results or its filings alone, and one inside them may hold a story the labeller did not read.</p>")
+            ? FormattableString.Invariant($"<p class=\"labels-cover\" data-first=\"{cover.First.UtcDateTime:yyyy-MM-dd}\" data-last=\"{cover.Last.UtcDateTime:yyyy-MM-dd}\">{labels}, and {Escaped(ticker)}'s first labelled story{(held == EquityBrief.Core.News.NewsHeld.All ? string.Empty : " still read")} was published on {cover.First.UtcDateTime:yyyy-MM-dd} and its newest on {cover.Last.UtcDateTime:yyyy-MM-dd}: a move outside those days takes its cause from research, its results or its filings alone, and one inside them may hold a story the labeller did not read.</p>")
             : held == EquityBrief.Core.News.NewsHeld.None
-                ? Formatted($"<p class=\"labels-cover\" data-first=\"\" data-last=\"\" data-kept=\"none\">{labels}, so none from before this night is kept now and each move takes its cause from research, its results or its filings alone.</p>")
-                : Formatted($"<p class=\"labels-cover\" data-first=\"\" data-last=\"\">{labels}, and none of {ofKept} is labelled, so each move takes its cause from research, its results or its filings alone.</p>"));
+                ? Formatted($"<p class=\"labels-cover\" data-first=\"\" data-last=\"\" data-read=\"none\">{labels}, so none from before this night is read now and each move takes its cause from research, its results or its filings alone.</p>")
+                : Formatted($"<p class=\"labels-cover\" data-first=\"\" data-last=\"\">{labels}, and none of {ofRead} is labelled, so each move takes its cause from research, its results or its filings alone.</p>"));
 
         return table.ToString();
     }
@@ -7738,11 +7739,11 @@ public sealed partial class MarkRenderer : IComponent
         var total = view.Positive + view.Negative;
         var positiveWidth = total == 0 ? 0 : Wide * view.Positive / total;
 
-        var over = view.KeptFrom is { } keptFrom ? FormattableString.Invariant($"from {keptFrom:yyyy-MM-dd} to this night") : "over the thirty days before";
+        var over = view.ShownFrom is { } shownFrom ? FormattableString.Invariant($"from {shownFrom:yyyy-MM-dd} to this night") : "over the thirty days before";
 
-        if (view.KeptFrom is { } since)
+        if (view.ShownFrom is { } since)
         {
-            region.Append(Invariant, $"<p class=\"news-kept\" data-kept-from=\"{since:yyyy-MM-dd}\">The store keeps a story for {EquityBrief.Core.News.NewsKept.Days} days, so of the thirty days before this night it still holds those from {since:yyyy-MM-dd} on, and these are drawn from them.</p>");
+            region.Append(Invariant, $"<p class=\"news-shown\" data-shown-from=\"{since:yyyy-MM-dd}\">Pages show the stories of the newest {EquityBrief.Core.News.NewsReach.Days} days, so of the thirty days before this night these are those from {since:yyyy-MM-dd} on.</p>");
         }
 
         region.Append(Invariant, $"<svg class=\"news-bar\" viewBox=\"0 0 {Wide} 14\" role=\"img\" aria-label=\"{view.Positive} positive against {view.Negative} negative {over}\">");

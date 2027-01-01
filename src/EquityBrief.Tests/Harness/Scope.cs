@@ -2834,9 +2834,9 @@ internal static class Scope
             Verdict.Pass,
             "the instruction refuses a reason holding a digit by that cause, and the labeller stores an answer it cannot read with its cause and counts it by cause on its row",
             ByExpectations),
-        [CheckReach.Key(LimitsTable, "News article retention")] = new Scoped(
+        [CheckReach.Key(LimitsTable, "News stories read")] = new Scoped(
             Verdict.Pass,
-            "the counter drops an article older than the retention and keeps the day's, the thirty-one read off the document against the constant",
+            "each page that shows news, the labeller's work list, the label comparison and the AI stock picker's facts come out the same with older stories and labels stored as without them, the counter and the labeller remove none for its age, and the thirty-one is read off the document against the constant",
             ByExpectations),
         [CheckReach.Key(FailureTable, "The local model does not answer")] = new Scoped(
             Verdict.Pass,
@@ -5912,7 +5912,7 @@ internal static class Scope
         // The Run page's board.
         [CheckReach.Key("15.10 Run", "Is everything running")] = new Scoped(
             Verdict.Pass,
-            "over a constructed store and a machine's scheduler worked by hand the board read back at the top of the Run page: the rows needing a look first, every card and the night's own page beneath a row and nothing outside the board, the night's task in the night's row, no row open and none opened by an address naming a night, and a page whose own figures may be wrong linking the check's row by its key",
+            "over a constructed store and a machine's scheduler worked by hand the board read back at the top of the Run page: the rows needing a look first, every card and the night's own page beneath a row and nothing outside the board, the night's task in the night's row, no row open and none opened by an address naming a night, and a page whose own figures may be wrong linking the check's row by its key; and the line on the news kept read back from the newest night that stated it, its stories and bytes added by hand, and measured where no night has",
             ByReadSurface),
         // A rule's page drawing the verdict sums' four cards off the newest finished run, each held by the sweep.
         [CheckReach.Key("15.21 Paper trading", "How a rule reached its revision")] = new Scoped(
@@ -10135,7 +10135,7 @@ internal static class Scope
         // The market switches, the operator's ruling of 2026-10-03.
         ["Market switches"] = "13.10",
         ["Unreadable answers for a digit"] = "12.6",
-        ["News article retention"] = "12.6",
+        ["News stories read"] = "28.7c",
         // The family framework, 13.1.
         ["Names a family lists"] = "13.1",
         // The breakout's settings, 13.2.

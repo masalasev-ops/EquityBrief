@@ -874,12 +874,13 @@ public sealed partial class MarkRenderer
         {
             facts.Add("<span class=\"pp-business\">The business: " + (row.Row.Business is null ? "<span class=\"degraded\" data-state=\"none\">not read</span>" : BusinessWord(row.Row.Business)) + "</span>");
             // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
-            var kept = EquityBrief.Core.News.NewsKept.Of(night, newsFrom);
-            var over = kept == EquityBrief.Core.News.NewsHeld.Part ? "News since " + newsFrom!.Value.ToString("d MMM", Invariant) : "News, 30 days";
+            // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
+            var shown = EquityBrief.Core.News.NewsReach.Of(night, newsFrom);
+            var over = shown == EquityBrief.Core.News.NewsHeld.Part ? "News since " + newsFrom!.Value.ToString("d MMM", Invariant) : "News, 30 days";
 
             facts.Add(row.Row.NewsPositive is { } good && row.Row.NewsNegative is { } bad
                 ? Formatted($"<span class=\"pp-news\" data-positive=\"{good}\" data-negative=\"{bad}\">{over}: {good} good, {bad} bad</span>")
-                : $"<span class=\"pp-news\" data-positive=\"none\" data-negative=\"none\">{over}: {(kept == EquityBrief.Core.News.NewsHeld.None ? "no longer kept" : "no label")}</span>");
+                : $"<span class=\"pp-news\" data-positive=\"none\" data-negative=\"none\">{over}: {(shown == EquityBrief.Core.News.NewsHeld.None ? "no longer shown" : "no label")}</span>");
         }
         else if (entry.Planless is { } bought)
         {

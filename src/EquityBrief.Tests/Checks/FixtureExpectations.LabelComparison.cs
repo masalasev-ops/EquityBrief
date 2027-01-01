@@ -8,9 +8,8 @@ using EquityBrief.Worker.Local;
 
 namespace EquityBrief.Tests.Checks;
 
-// fixture-expectations, from 20.5: the news labels compared on the local model. Over a constructed store, every article
-// the paid profile labelled under the instruction's version that the store still holds is labelled again by the local
-// model under the labeller's own instruction, an answer that cannot be read asked once more, and the agreement on the
+// fixture-expectations: the news labels compared on the local model. Over a constructed store, every article of the
+// newest 31 days that the paid profile labelled under the instruction's version is labelled again by the local model under the labeller's own instruction, an answer that cannot be read asked once more, and the agreement on the
 // kind, on the direction and on both and the reasons holding no digit worked by hand; the file written under the data
 // root, the store's rows as they were, the local lock waited for and the runtime left as it was found.
 // see: A comparison of the local model against stored paid work writes no store row and switches nothing

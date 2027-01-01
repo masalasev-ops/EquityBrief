@@ -219,7 +219,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `switch_reading` | MemberReader | none | MemberReader |
 | `estimate_reading` | EstimatesFetcher | none | none |
 | `news_pulse` | NewsPulseCounter | none | NewsPulseCounter |
-| `news_article` | NewsPulseCounter | none | NewsPulseCounter |
+| `news_article` | NewsPulseCounter | none | none |
 | `news_label` | NewsLabeller | none | NewsLabeller |
 | `label_pin` | NewsLabeller | none | none |
 | `research_section` | ResearchRunner, ProseWriter | ClaimChecker | none |
@@ -5856,7 +5856,7 @@ Grain: one row per ticker per article, the article being one the night's one new
 
 Primary key: `ticker`, `article_id`.
 
-Thirty-one days retained, a day past the thirty the labeller reads, and the counter drops the rows past it on the night they fall out, as it drops its own. Insert only, with a conflict ignored, so a night run twice and a second night that brings the same article back leave the row as it was (see: A news article is stored once per member with its admissibility judged, and a label is never overwritten).
+Retained forever from the night of 30 November 2026, the oldest the store held when migration 234 came, and the trigger `news_article_is_kept` refuses the delete of any row. Insert only, with a conflict ignored, so a night run twice and a second night that brings the same article back leave the row as it was. Every reader reads the rows whose `session_date` is within 31 days of the newest one's, a day past the thirty the labeller reads, through one piece of text in `StoriesRead`, and the index `news_article_by_night` over `session_date`, `ticker` and `article_id` finds them without reading the older ones (see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them).
 
 ### news_label
 Grain: one row per ticker per article per profile per instruction version.
@@ -5878,7 +5878,7 @@ Grain: one row per ticker per article per profile per instruction version.
 
 Primary key: `ticker`, `article_id`, `profile`, `instruction_version`.
 
-Insert only, with a conflict ignored, so a label is never overwritten and after a switch the new profile writes rows of its own, the paid profile's labels standing beside the local ones; an unreadable answer keeps its row so the article is not asked again under that profile and version, and a story the runtime did not answer is given no row, so the next run asks it again. The labeller drops a label whose article the counter has dropped, and is declared above as this table's deleter (see: A news article is stored once per member with its admissibility judged, and a label is never overwritten) (see: The news labeller is a process of its own the off-peak run starts, and labels on the local model under a pin of its own).
+Insert only, with a conflict ignored, so a label is never overwritten and after a switch the new profile writes rows of its own, the paid profile's labels standing beside the local ones; an unreadable answer keeps its row so the article is not asked again under that profile and version, and a story the runtime did not answer is given no row, so the next run asks it again. Retained forever, with its article: the trigger `news_label_is_kept`, from migration 234, refuses the delete of any row whose `outcome` is not `unreadable`, and the labeller, declared above as this table's deleter, removes an unreadable one alone, by hand, so its story is asked again (see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them) (see: The news labeller is a process of its own the off-peak run starts, and labels on the local model under a pin of its own).
 
 ### label_pin
 Grain: one row per version the news labeller labels under on the local model, from the 18.4 correction of 2026-10-28, written by hand.

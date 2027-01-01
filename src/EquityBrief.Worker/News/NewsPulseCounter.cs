@@ -7,7 +7,7 @@ using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Worker.News;
 
-public sealed record NewsPulseOutcome(int Articles, int NamesCounted, int RowsWritten, int Requests, int RowsDropped, int ArticlesStored = 0, int ArticlesDropped = 0);
+public sealed record NewsPulseOutcome(int Articles, int NamesCounted, int RowsWritten, int Requests, int RowsDropped, int ArticlesStored = 0);
 
 // The news pulse counter. Counts today's articles per name from one dated query,
 // so the staleness judge can work without spending anything.
@@ -29,8 +29,9 @@ public sealed class NewsPulseCounter : IComponent
         [
             new StoreTouch(Store.Membership, Touch.Read),
             new StoreTouch(Store.NewsPulse, Touch.Insert | Touch.Delete),
-            new StoreTouch(Store.NewsArticle, Touch.Insert | Touch.Delete),
-            new StoreTouch(Store.RunLog, Touch.Insert),
+            new StoreTouch(Store.NewsArticle, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.NewsLabel, Touch.Read),
+            new StoreTouch(Store.RunLog, Touch.Read | Touch.Insert),
         ],
         Feeds: [Feed.News]);
 
@@ -42,21 +43,14 @@ public sealed class NewsPulseCounter : IComponent
     // One year retained, which is enough to hold a ninety-day baseline.
     public const int RetentionDays = 365;
 
-    // How long an article is kept for the labeller and the pages, a day past the thirty the labeller reads.
-    // see: A news article is stored once per member with its admissibility judged, and a label is never overwritten
-    public const int ArticleRetentionDays = EquityBrief.Core.News.NewsKept.Days;
-
-    // Every article naming a member, kept from the same query with its text cut and its admissibility
+    // Every article naming a member, kept for good from the same query with its text cut and its admissibility
     // judged as it is stored, once per member per article; a second night that brings the same article
     // back leaves the row as it was.
+    // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
     const string InsertArticle = @"
         INSERT INTO news_article (ticker, article_id, link, title, source, published_at, text, length, admissibility, session_date)
         VALUES ($ticker, $article_id, $link, $title, $source, $published_at, $text, $length, $admissibility, $session_date)
         ON CONFLICT (ticker, article_id) DO NOTHING;
-    ";
-
-    const string DropArticlesOlderThan = @"
-        DELETE FROM news_article WHERE session_date < $oldest;
     ";
 
     // An article's id: the first sixteen hex characters of a hash of its link, which is what tells one
@@ -214,18 +208,20 @@ public sealed class NewsPulseCounter : IComponent
         await transaction.CommitAsync(cancellation);
 
         var dropped = await DroppedAsync(connection, sessionDate.AddDays(-RetentionDays), cancellation);
-        var droppedArticles = await DroppedArticlesAsync(connection, sessionDate.AddDays(-ArticleRetentionDays), cancellation);
+        // What every story and label kept comes to, for the Run page's line: the newest size a night stated and the stories stored since.
+        // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
+        var size = await StoriesRead.MeasuredAsync(connection, await StoriesRead.StatedAsync(connection, Stage, cancellation), cancellation);
 
         await RecordAsync(
             connection, runId, startedAt, articles.Count, members.Count, written,
-            feed.Requests - before, counted, dropped, stored, droppedArticles, cancellation);
+            feed.Requests - before, counted, dropped, stored, size, cancellation);
 
-        return new NewsPulseOutcome(articles.Count, counted, written, feed.Requests - before, dropped, stored, droppedArticles);
+        return new NewsPulseOutcome(articles.Count, counted, written, feed.Requests - before, dropped, stored);
     }
 
     // The articles of one day stored for the members, as the night stores them, with no pulse row and no drop:
     // the fill run by hand over the days before the labeller's first night. Its row on the run log is its own.
-    // see: A news article is stored once per member with its admissibility judged, and a label is never overwritten
+    // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
     public async Task<NewsPulseOutcome> FillAsync(string indexCode, DateOnly day, string runId, CancellationToken cancellation = default)
     {
         var startedAt = clock.UtcNow;
@@ -280,17 +276,7 @@ public sealed class NewsPulseCounter : IComponent
 
         await command.ExecuteNonQueryAsync(cancellation);
 
-        return new NewsPulseOutcome(articles.Count, 0, 0, feed.Requests - before, 0, stored, 0);
-    }
-
-    static async Task<int> DroppedArticlesAsync(SqliteConnection connection, DateOnly oldest, CancellationToken cancellation)
-    {
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = DropArticlesOlderThan;
-        command.Parameters.AddWithValue("$oldest", oldest.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-
-        return await command.ExecuteNonQueryAsync(cancellation);
+        return new NewsPulseOutcome(articles.Count, 0, 0, feed.Requests - before, 0, stored);
     }
 
     static async Task<IReadOnlyList<(string Ticker, string? Company)>> MembersAsync(
@@ -347,7 +333,7 @@ public sealed class NewsPulseCounter : IComponent
         int counted,
         int dropped,
         int stored,
-        int droppedArticles,
+        EquityBrief.Core.News.NewsSize? size,
         CancellationToken cancellation)
     {
         await using var command = connection.CreateCommand();
@@ -366,7 +352,7 @@ public sealed class NewsPulseCounter : IComponent
         command.Parameters.AddWithValue(
             "$detail",
             $"{articles} article(s) over {requests} page(s), {members} member(s), {counted} with news, {dropped} dropped, " +
-            $"{stored} article(s) stored for members and {droppedArticles} dropped past {ArticleRetentionDays} days");
+            $"{stored} article(s) stored for members; " + (size is null ? "no article is kept" : size.Row));
 
         await command.ExecuteNonQueryAsync(cancellation);
     }
