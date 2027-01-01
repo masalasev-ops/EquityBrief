@@ -51,6 +51,16 @@ public static partial class SiteSweep
                 yield return (SiteSweepResult.Words, $"it draws \"{left}\" in \"{Shortened(text)}\", a word of the build's a reader is given none of");
             }
 
+            if (BareRisk().Match(text) is { Success: true } risks)
+            {
+                yield return (SiteSweepResult.Words, $"it draws \"{Around(text, risks)}\", a result in R, which every page says as dollars for each $1 risked");
+            }
+
+            if (RecordQuoted().Match(text) is { Success: true } quoted)
+            {
+                yield return (SiteSweepResult.Words, $"it draws \"{Around(text, quoted)}\", the build's own record quoted by its heading");
+            }
+
             if (RawChance().Match(text) is { Success: true } chance)
             {
                 yield return (SiteSweepResult.Chances, $"it draws \"{Around(text, chance)}\", a chance as a figure, which every page says as about 1 in so many beside the odds it needs");
@@ -104,6 +114,14 @@ public static partial class SiteSweep
     // A figure with its unit written after it.
     [GeneratedRegex(@"\d(?: (?:million|billion|thousand))? (?:dollars|per cent|percent)\b", RegexOptions.CultureInvariant)]
     private static partial Regex UnitWritten();
+
+    // A result counted in risks by its letter: "+0.10 R". A resistance a chart labels "3 R" carries no sign.
+    [GeneratedRegex(@"[+\-−]\d+(?:\.\d+)? ?R\b", RegexOptions.CultureInvariant)]
+    private static partial Regex BareRisk();
+
+    // Where a revision's reason came from as its stored row says it: a decision or an entry by its heading, or a month's approval.
+    [GeneratedRegex("\\bthe (?:decision|entry) \"|\\brun's approval of \"", RegexOptions.CultureInvariant)]
+    private static partial Regex RecordQuoted();
 
     // A form's label naming the unit of the figure typed in beside it: "Risk a trade, per cent". A filer's own words and a
     // reading's definition end on a unit too, and label no figure.

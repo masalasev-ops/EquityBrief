@@ -41,6 +41,9 @@ public sealed record ScheduleRead(
 
     // Each press of the operator's saying they paused a task themselves, oldest first.
     public IReadOnlyList<(DateTimeOffset At, string Name)> Paused { get; init; } = [];
+
+    // Each job that ended, oldest first: when, the start it is of and the code it ended with.
+    public IReadOnlyList<(DateTimeOffset At, DateTimeOffset Started, long Code, string Job)> Ends { get; init; } = [];
 }
 
 // One task's row: whether it is on, since when a reading found it otherwise, its last run and what that came to, its next, and the
@@ -59,6 +62,9 @@ public sealed record TaskRow(NeededTask Task, string State, DateTimeOffset? Foun
     // their press, and the press otherwise; none once it is switched on again.
     // see: A task the operator paused reads so on the Run page and leaves the light until it is switched on
     public DateTimeOffset? PausedSince { get; init; }
+
+    // When its last run ended, as the script that ran it wrote it down; none while it goes, and none for one stopped from outside.
+    public DateTimeOffset? EndedAt { get; init; }
 }
 
 // The scheduled tasks the system needs, read off the file tools/schedule writes under the data root as each job starts, so the read
@@ -73,6 +79,8 @@ public static class ScheduledTasks
     public const string ChangesFile = "changes";
 
     public const string StartsFile = "starts";
+
+    public const string EndsFile = "ends";
 
     // The operator's presses saying they paused a task, a line each and added to alone.
     public const string PausedFile = "paused";
@@ -163,6 +171,12 @@ public static class ScheduledTasks
                 .Where(one => one.Run is not null)
                 .ToDictionary(one => one.Job, one => one.Run!.Value, StringComparer.Ordinal),
             Paused = [.. Lines(Path.Combine(folder, PausedFile)).Where(line => line.Length >= 2 && Instant(line[0]) is not null).Select(line => (Instant(line[0])!.Value, line[1]))],
+            Ends =
+            [
+                .. Lines(Path.Combine(folder, EndsFile))
+                    .Where(line => line.Length >= 4 && Instant(line[0]) is not null && Instant(line[1]) is not null && long.TryParse(line[2], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _))
+                    .Select(line => (Instant(line[0])!.Value, Instant(line[1])!.Value, long.Parse(line[2], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture), line[3])),
+            ],
         };
     }
 
@@ -254,13 +268,18 @@ public static class ScheduledTasks
             : read.Kept.TryGetValue(JobFolder(needed.Job), out var run) && (run.Started - at).Duration() <= Early ? run.Said
             : null;
 
+        // A row with the end its last run's own script wrote down, which a reading made while it still ran could not know.
+        TaskRow Ended(TaskRow row) =>
+            EndOf(read, row.Task.Job, row.LastRun) is not { } end ? row
+                : row with { LastResult = end.Code, EndedAt = end.At, Said = SaidOf(row.Task, row.LastRun, end.Code) };
+
         foreach (var needed in Needed)
         {
             var whole = read.Tasks.FirstOrDefault(one => one.Name == needed.Name);
 
             if (needed.Follows)
             {
-                rows.Add(Following(read, needed, whole, now, zone));
+                rows.Add(Ended(Following(read, needed, whole, now, zone)));
                 continue;
             }
 
@@ -273,7 +292,7 @@ public static class ScheduledTasks
             {
                 var foundAt = found is { } change && change.State == state ? change.At : (DateTimeOffset?)null;
 
-                rows.Add(new TaskRow(needed, state, foundAt, task?.LastRun, task?.LastResult, null, null) { Said = SaidOf(needed, task?.LastRun, task?.LastResult), PausedSince = PausedSince(read, needed.Name, state, foundAt) });
+                rows.Add(Ended(new TaskRow(needed, state, foundAt, task?.LastRun, task?.LastResult, null, null) { Said = SaidOf(needed, task?.LastRun, task?.LastResult), PausedSince = PausedSince(read, needed.Name, state, foundAt) }));
                 continue;
             }
 
@@ -349,7 +368,7 @@ public static class ScheduledTasks
                 newest = lastRun == task.LastRun ? null : lastRun;
             }
 
-            rows.Add(new TaskRow(
+            rows.Add(Ended(new TaskRow(
                 needed, state, null,
                 lastRun,
                 lastResult,
@@ -359,11 +378,16 @@ public static class ScheduledTasks
                 OffSpell = wentOff is { } off && backOn is { } on ? (off, on) : null,
                 Said = SaidOf(needed, lastRun, lastResult),
                 PausedSince = PausedSince(read, needed.Name, state, null),
-            });
+            }));
         }
 
         return rows;
     }
+
+    // When a job's run that started at an instant ended and with what, the newest where two are written of it; none while it goes.
+    static (DateTimeOffset At, long Code)? EndOf(ScheduleRead read, string job, DateTimeOffset? started) =>
+        started is not { } at ? null
+            : read.Ends.Where(one => one.Job == job && (one.Started - at).Duration() <= Early).Select(one => ((DateTimeOffset, long)?)(one.At, one.Code)).LastOrDefault();
 
     // A task standing with the times alone that fall in a row's part of the day, in the scheduler's wall clock; none where it holds
     // no such time.

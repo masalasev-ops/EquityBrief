@@ -266,7 +266,7 @@ public partial class ReadSurface
             return WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{TheSwitch}"));
         }
 
-        static string[] Cards(string page) => [.. Regex.Matches(page, "<section class=\"card\"[^>]*? data-card=\"([a-z-]+)\"").Select(card => card.Groups[1].Value)];
+        static string[] Cards(string page) => [.. Regex.Matches(page, "<section class=\"card(?: tn-markets)?\"[^>]*? data-card=\"([a-z-]+)\"").Select(card => card.Groups[1].Value)];
 
         var then = await PlansAt(TheSwitch);
 
@@ -295,6 +295,35 @@ public partial class ReadSurface
         }
 
         Assert.Equal((40, 0), (await PickedAt(TheSwitch), await PickedAt("2026-11-20")));
+    }
+
+    // Worked by hand: 239 of 500 members above their 200-day average on a night the one list was drawn, before any strategy had a
+    // list of its own. Home draws the 47.8 per cent Plans draws as 48%, and says of no such night that a market check closed the
+    // rules, nor of one before the list began.
+    [Fact]
+    public async Task HomeOfANightBeforeTheStrategiesDrawsItsShareOfStocksAndSaysNoMarketCheckClosedThem()
+    {
+        using var store = SwitchStore();
+
+        store.Execute(
+            "INSERT OR REPLACE INTO market_reading (session_date, members, counted, above, breadth, counted_context, above_context, breadth_context, volume_counted, median_volume_ratio) " +
+            $"VALUES ('{TheSwitch}', 500, 500, 239, 0.478, 500, 125, 0.25, 500, 0.9);");
+
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+
+        foreach (var (night, share) in new[] { (TheSwitch, true), (BeforeTheSwitch, false) })
+        {
+            var home = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/home/{night}"));
+
+            Assert.Contains("data-headline=\"early\"", home, StringComparison.Ordinal);
+            Assert.Contains("An early night: our strategies had not started yet.", home, StringComparison.Ordinal);
+            Assert.DoesNotContain("the market check closed", home, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("data-still-buys", home, StringComparison.Ordinal);
+            Assert.Equal(share, home.Contains("48% of stocks are above their average price of the last 200 days.", StringComparison.Ordinal));
+            Assert.Equal(share, home.Contains("The strategies that check it started later.", StringComparison.Ordinal));
+            Assert.Equal(!share, home.Contains("The share of stocks above their average price of the last 200 days is not stored for today.", StringComparison.Ordinal));
+        }
     }
 
     [Fact]
@@ -430,7 +459,7 @@ public partial class ReadSurface
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{TheSwitch}"));
         var list = Assert.Single(Blocks(page, "<section class=\"tonight-list\".*?</section>"));
 
-        Assert.Contains("No name passed the swing filter tonight: 6 passed the trend and strength gate, 4 the setup, 2 the trigger and 1 the trade, and none of those past the exclusions.", list, StringComparison.Ordinal);
+        Assert.Contains("No name passed the swing filter tonight: 6 passed the trend and strength gate, 4 the dip check, 2 the trigger and 1 the trade, and none of those past the exclusions.", list, StringComparison.Ordinal);
         Assert.Empty(DrawnTickers(list));
         Assert.Contains("data-listed=\"0\"", page, StringComparison.Ordinal);
     }

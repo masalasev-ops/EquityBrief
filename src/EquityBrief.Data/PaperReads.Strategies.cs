@@ -209,7 +209,7 @@ public sealed partial class PaperReads
                CASE WHEN t.ended_on <= $on THEN t.ended_on END,
                CASE WHEN t.ended_on <= $on THEN f.result END,
                CASE WHEN t.ended_on <= $on THEN t.cost END,
-               f.fill, CASE WHEN f.filled_on IS NULL THEN f.reason END,
+               CASE WHEN f.filled_on <= $on THEN f.fill END, CASE WHEN f.filled_on IS NULL THEN f.reason END,
                CASE WHEN t.ended_on <= $on THEN (SELECT b.close FROM bar b WHERE b.ticker = t.ticker AND b.session_date = t.ended_on) END,
                CASE WHEN f.sold_on <= $on THEN f.sale END
         FROM index_family_trade t
@@ -300,7 +300,7 @@ public sealed partial class PaperReads
                CASE WHEN h.ended_on <= $on THEN h.cost END,
                h.lead,
                CASE WHEN h.through = $on THEN h.growth END,
-               f.fill,
+               CASE WHEN f.filled_on <= $on THEN f.fill END,
                1,
                CASE WHEN h.exit_added_on IS NULL OR h.exit_added_on <= $on THEN h.stop END,
                CASE WHEN h.exit_added_on IS NULL OR h.exit_added_on <= $on THEN h.take_profit END,
@@ -330,7 +330,7 @@ public sealed partial class PaperReads
                CASE WHEN h.ended_on <= $on THEN h.cost END,
                h.lead,
                CASE WHEN h.through = $on THEN h.growth END,
-               f.fill,
+               CASE WHEN f.filled_on <= $on THEN f.fill END,
                CASE WHEN h.candidate LIKE '{FamilyRecords.LivePrefix}%' THEN 1 ELSE 0 END,
                CASE WHEN h.candidate LIKE '{FamilyRecords.LivePrefix}%' AND (h.exit_added_on IS NULL OR h.exit_added_on <= $on) THEN h.stop END,
                CASE WHEN h.candidate LIKE '{FamilyRecords.LivePrefix}%' AND (h.exit_added_on IS NULL OR h.exit_added_on <= $on) THEN h.take_profit END,
@@ -398,7 +398,7 @@ public sealed partial class PaperReads
                CASE WHEN h.ended_on <= $on THEN f.result END,
                CASE WHEN h.ended_on <= $on THEN f.benchmark END,
                CASE WHEN h.through = $on THEN h.growth END,
-               f.fill,
+               CASE WHEN f.filled_on <= $on THEN f.fill END,
                1,
                CASE WHEN h.exit_added_on IS NULL OR h.exit_added_on <= $on THEN h.stop END,
                CASE WHEN h.exit_added_on IS NULL OR h.exit_added_on <= $on THEN h.take_profit END,
@@ -423,7 +423,7 @@ public sealed partial class PaperReads
                CASE WHEN h.ended_on <= $on THEN f.result END,
                CASE WHEN h.ended_on <= $on THEN f.benchmark END,
                CASE WHEN h.through = $on THEN h.growth END,
-               f.fill,
+               CASE WHEN f.filled_on <= $on THEN f.fill END,
                0, NULL, NULL, NULL, NULL,
                CASE WHEN f.filled_on <= $on THEN f.filled_on END
         FROM heavyweight_rule_holding h
@@ -721,7 +721,7 @@ public sealed partial class PaperReads
     // What the accounts were last written by: the newest run log row of a run that can change one, the newest fill, the newest an
     // account bought after its news held it, the newest its range moved and the newest order change, which say whether a night has
     // finished writing, the newest day a company was told as being bought out or no longer so, the trades taken as the pages record
-    // and forget them, and the promotions pressed.
+    // and forget them with the shares of each, and the promotions pressed.
     const string AccountsWritten = @"
         SELECT (SELECT rowid FROM run_log
                 WHERE stage NOT IN (SELECT value FROM json_each($quiet))
@@ -730,7 +730,7 @@ public sealed partial class PaperReads
                (SELECT IFNULL(MAX(rowid), 0) FROM trade_fill) || '.' || (SELECT IFNULL(MAX(rowid), 0) FROM account_fill) || '.' ||
                (SELECT IFNULL(MAX(rowid), 0) FROM range_fill) || '.' || (SELECT IFNULL(MAX(rowid), 0) FROM main.order_change) || '.' ||
                (SELECT IFNULL(MAX(rowid), 0) FROM stock_deal) || '.' ||
-               (SELECT COUNT(*) || '.' || IFNULL(MAX(rowid), 0) || '.' || COUNT(exit_price) FROM taken_trade),
+               (SELECT COUNT(*) || '.' || IFNULL(MAX(rowid), 0) || '.' || COUNT(exit_price) || '.' || IFNULL(GROUP_CONCAT(IFNULL(shares, '')), '') FROM taken_trade),
                (SELECT IFNULL(MAX(rowid), 0) FROM promotion_press);";
 
     // The stages whose runs change no account are named by the caller, and those a stage of its own opens with.

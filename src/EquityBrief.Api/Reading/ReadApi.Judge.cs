@@ -240,12 +240,18 @@ public sealed partial class ReadApi
     }
 
     // Why the AI stock picker failed the morning after the newest night: its newest run log row's words where that row is of the
-    // newest night and says it failed or was refused, none otherwise.
+    // newest night and says it failed or was refused, none otherwise. A run refused because the night was picked on an earlier
+    // morning, as the one after a holiday is, failed at nothing.
     // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
     public async Task<string?> PickerFailedAsync() =>
-        await NewestNightAsync() is { } night && await NewestPickerMorningAsync() is { } row && row.Night == night && row.Outcome is "failed" or "refused"
+        await NewestNightAsync() is { } night && await NewestPickerMorningAsync() is { } row && row.Night == night
+            && (row.Outcome is "failed" || row.Outcome is "refused" && !(await JudgeRunsAsync()).Any(run => HasPicked(run, night)))
             ? row.Why.Length > 0 ? row.Why : "it failed and said no more"
             : null;
+
+    // Whether a run picked a night's stocks for the version running, one that rated none worth buying among them.
+    public static bool HasPicked(JudgeRunRow run, DateOnly night) =>
+        !run.Replayed && run.Session == night && run.Standing is null or "running" && run.Outcome is "picked" or "none";
 
     // The newest run of the order changes of a night, whose run names the night and when it started.
     const string NewestChangesRun = @"

@@ -6,11 +6,14 @@
 #
 #   tools/schedule                      read the tasks, and print what was read
 #   tools/schedule started <job words>  write down that the job started, then read the tasks
+#   tools/schedule ended <UTC start> <code> <job words>
+#                                       write down that the job ended, when it had started and with what, and read nothing
 #
-# Three files under <data root>/schedule: `tasks`, the newest reading, replaced whole; `starts`, a line a job started; and
-# `changes`, a line each time a reading found a task on, off or gone where the reading before found it otherwise, which is the
-# record of when one was switched off, since Windows keeps none unless its scheduler's history is turned on. The last two are
-# added to alone, a dozen short lines a day.
+# Four files under <data root>/schedule: `tasks`, the newest reading, replaced whole; `starts`, a line a job started; `ends`, a
+# line a job ended, since a reading made as a job starts says of it only that it was running; and `changes`, a line each time a
+# reading found a task on, off or gone where the reading before found it otherwise, which is the record of when one was switched
+# off, since Windows keeps none unless its scheduler's history is turned on. The last three are added to alone, some twenty short
+# lines a day.
 # see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run
 # see: A script is read whole before it runs, so an edit to it never reaches a run already going
 set -uo pipefail
@@ -32,6 +35,12 @@ now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 if [ "${1:-}" = started ]; then
     shift
     printf '%s\t%s\n' "$now" "$*" >> "$kept/starts"
+elif [ "${1:-}" = ended ]; then
+    began="${2:-}"
+    code="${3:-}"
+    shift 3 || exit 1
+    printf '%s\t%s\t%s\t%s\n' "$now" "$began" "$code" "$*" >> "$kept/ends"
+    exit 0
 fi
 
 case "$(uname -s)" in

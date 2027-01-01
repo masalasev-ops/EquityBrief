@@ -184,18 +184,34 @@ public partial class ReadSurface
 
             Assert.Contains($"<a href=\"{SinglePageApp.ChartRoute}{ticker}\"><b>{ticker}</b></a>", row, StringComparison.Ordinal);
             Assert.Contains(company == "none" ? "</b></a></td>" : $"<span class=\"co\" data-as-filed>{company}</span>", row, StringComparison.Ordinal);
-            Assert.Contains(FormattableString.Invariant($"<td class=\"r num\">{closes[0]:0.00}</td><td class=\"r num {MarkRenderer.Hue(change)}\">{change:+0.00;-0.00;0.00}%</td><td>{trend}</td>"), row, StringComparison.Ordinal);
-            Assert.Contains(ratio == "none" ? "</td><td class=\"r\"><span class=\"degraded\">none</span></td><td class=" : $"<td class=\"r num\">{ratio}</td>", row, StringComparison.Ordinal);
-            Assert.Contains($"<td class=\"num\">{added}</td>", row, StringComparison.Ordinal);
+            var moving = trend switch { "uptrend" => "Moving up", "downtrend" => "Moving down", "range" => "Moving sideways", "none" => "Not stored", _ => "Could not be read" };
+
+            Assert.Contains(FormattableString.Invariant($"<td class=\"r num\" data-l=\"Close\">{closes[0]:0.00}</td><td class=\"r num {MarkRenderer.Hue(change)}\" data-l=\"Day\">{change:+0.00;-0.00;0.00}%</td><td data-l=\"Trend\" data-trend=\"{trend}\">{moving}</td>"), row, StringComparison.Ordinal);
+            Assert.Contains($"data-l=\"Reward to risk\">{(ratio == "none" ? "No plan tonight" : $"Could make ${ratio} for every $1 at risk")}</td>", row, StringComparison.Ordinal);
+            Assert.Contains($"<td class=\"num\" data-l=\"Added\">{added}</td>", row, StringComparison.Ordinal);
             Assert.Contains($"action=\"{SinglePageApp.UnwatchPostRoute}\" data-ticker=\"{ticker}\"", row, StringComparison.Ordinal);
         }
 
         // What the filter said of each, read against the gate rows written above.
-        Assert.Matches("data-listed=\"true\"[^>]*><td class=\"num\">2</td>", RowOf(passed));
-        Assert.Contains("<td class=\"listed\" data-filter=\"listed, number 1\">listed, number 1</td>", RowOf(passed), StringComparison.Ordinal);
-        Assert.Contains("<td class=\"stopped\" data-filter=\"stopped at trend and strength: not an uptrend\">", RowOf(stopped), StringComparison.Ordinal);
-        Assert.Contains($"<td class=\"stopped\" data-filter=\"excluded: {exclusion}\">", RowOf(excluded), StringComparison.Ordinal);
-        Assert.Contains("<td class=\"stopped\" data-filter=\"no filter answer is stored for this night\">", RowOf(unanswered), StringComparison.Ordinal);
+        Assert.Matches("data-listed=\"true\"[^>]*><td class=\"num w-at\">2</td>", RowOf(passed));
+
+        foreach (var (ticker, listed, filter, said, closest, missed) in new[]
+        {
+            (passed, "listed", "listed, number 1", "It passed every check, and is number 1 of the night's picks.", "It passed every check tonight.", "0"),
+            (stopped, "stopped", "stopped at trend and strength: not an uptrend", "It has too little price history to compare with the index's other stocks.", "It misses 1 check.", "1"),
+            (excluded, "stopped", $"excluded: {exclusion}", "It passed every check and is left out: its next results are due too soon.", "It misses 1 check.", "1"),
+        })
+        {
+            Assert.Contains($"<td class=\"w-says {listed}\" data-l=\"Price checks\" data-filter=\"{filter}\" data-of-stock>{said}</td>", RowOf(ticker), StringComparison.Ordinal);
+            Assert.Contains($" data-nearest=\"pullback\" data-missed=\"{missed}\">", RowOf(ticker), StringComparison.Ordinal);
+            Assert.Contains($"<p>Closest to {MarkRenderer.FamilyMark("pullback")}. {closest}</p>", RowOf(ticker), StringComparison.Ordinal);
+        }
+
+        Assert.Contains("<td class=\"w-says stopped\" data-l=\"Price checks\" data-filter=\"no filter answer is stored for this night\" data-of-stock>No answer is stored for this night.</td>", RowOf(unanswered), StringComparison.Ordinal);
+        Assert.Contains("<span class=\"degraded\">No answer is stored for this night.</span>", RowOf(unanswered), StringComparison.Ordinal);
+        Assert.Contains("<li title=\"It has too little price history to compare with the index's other stocks.\">Not in a strong enough uptrend</li></ul>", RowOf(stopped), StringComparison.Ordinal);
+        Assert.Contains("<ul class=\"w-misses\"><li>Its next results are due too soon</li></ul>", RowOf(excluded), StringComparison.Ordinal);
+        Assert.DoesNotContain("w-misses", RowOf(passed), StringComparison.Ordinal);
 
         foreach (var ticker in new[] { stopped, excluded, unanswered })
         {
@@ -233,5 +249,27 @@ public partial class ReadSurface
         Assert.DoesNotContain("watch-control", head.Groups[2].Value, StringComparison.Ordinal);
 
         Assert.Contains($"<p class=\"watch-line\" data-watching=\"0\">No name is watched yet. <a href=\"{SinglePageApp.WatchRoute}\">Add names on the watch list</a></p>", await client.GetStringAsync("/screens/tonight"), StringComparison.Ordinal);
+    }
+
+    // A table's cell laid out as a flex box or a grid stands no longer as its row does, so the line beneath it breaks. A class on any
+    // page's cell is therefore given such a layout by no rule that names the class alone, whichever page the rule was written for.
+    [Fact]
+    public void NoTableCellTakesALayoutFromARuleWrittenForAnotherPage()
+    {
+        var web = Path.Combine(Repository.Root, "src", "EquityBrief.Web");
+        string[] cells = [.. Directory.EnumerateFiles(web, "*.cs", SearchOption.AllDirectories)
+            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .SelectMany(file => Regex.Matches(File.ReadAllText(file), "<t[dh]\\b[^>]*?class=\\\\\"([^\\\\{\"]*)").SelectMany(cell => cell.Groups[1].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries)))
+            .Distinct(StringComparer.Ordinal)];
+
+        string[] Broken(string css) => [.. Regex.Matches(css, @"([^{}]+)\{([^{}]*)\}")
+            .Where(rule => Regex.IsMatch(rule.Groups[2].Value, @"(?<![\w-])display:(?:inline-)?(?:flex|grid)\b"))
+            .SelectMany(rule => rule.Groups[1].Value.Split(',', StringSplitOptions.TrimEntries))
+            .Where(selector => selector.StartsWith('.') && cells.Contains(selector[1..], StringComparer.Ordinal))];
+
+        Assert.Contains("w-named", cells);
+        Assert.InRange(cells.Length, 40, 1_000);
+        Assert.Empty(Broken(Stylesheet.Css));
+        Assert.Equal([".w-named"], Broken(Stylesheet.Css + "\n.w-line,.w-named{display:flex;gap:12px}"));
     }
 }

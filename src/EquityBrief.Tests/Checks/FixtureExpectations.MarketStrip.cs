@@ -172,10 +172,10 @@ public partial class FixtureExpectations
     public void TheStripsTilesAreWorkedByHandFromTheNightsClosesOutsideTheSession()
     {
         var night = new DateOnly(2026, 10, 30);
-        var view = MarketStripScreen.View(StripOn(25m), new MarketStripScreen.Breadth("S&P 500", 0.523, 0.45), night, null, null);
+        var view = MarketStripScreen.View(StripOn(25m), night, null, null);
         var tile = view.Tiles.ToDictionary(one => one.Key, StringComparer.Ordinal);
 
-        Assert.Equal(["index", "mid", "small", "nasdaq", "dow", MarketStrip.Breadth, MarketStrip.Vix, MarketStrip.TenYear, MarketStrip.ThreeMonth, "credit", "oil", "dollar"], view.Tiles.Select(one => one.Key));
+        Assert.Equal(["index", "mid", "small", "nasdaq", "dow", MarketStrip.Vix,MarketStrip.TenYear, MarketStrip.ThreeMonth, "credit", "oil", "dollar"], view.Tiles.Select(one => one.Key));
         Assert.Equal("Prices as of the close of 30 Oct", view.Line);
         Assert.False(view.Quoted);
 
@@ -185,29 +185,24 @@ public partial class FixtureExpectations
         Assert.Equal(("$73.26", -1.0), (tile["mid"].Level, Math.Round(tile["mid"].Change!.Value, 6)));
         Assert.Equal(0.0, tile["small"].Change);
 
-        // The VIX at 25 over its median of 20 over the year before; the yields in points, the 10-year up 0.05 and the 3-month
-        // down 0.02; the share above the 200-day with the floor the night read.
-        Assert.Equal("above its 1-year median", tile[MarketStrip.Vix].Words);
+        // The yields in points, the 10-year up 0.05 and the 3-month down 0.02; the VIX at 25 over its median of 20 over the year before,
+        // which the sentence alone says.
         Assert.Equal(("4.30%", 0.05), (tile[MarketStrip.TenYear].Level, Math.Round(tile[MarketStrip.TenYear].Change!.Value, 6)));
         Assert.Equal(("4.20%", -0.02), (tile[MarketStrip.ThreeMonth].Level, Math.Round(tile[MarketStrip.ThreeMonth].Change!.Value, 6)));
-        Assert.Equal(("52.3%", "of S&P 500 stocks above their 200-day average", "three strategies need at least 45%"), (tile[MarketStrip.Breadth].Level, tile[MarketStrip.Breadth].Words, tile[MarketStrip.Breadth].Beneath));
         Assert.All(view.Tiles, one => Assert.False(one.PriorClose));
-        Assert.Equal("The S&P 500 rose 1.0% on the day; the VIX is above its 1-year median.", view.Summary);
+        Assert.Equal("The S&P 500 rose 1.0% on the day. The VIX is above its 1-year median.", view.Summary);
 
-        // At 15 the VIX is under its median, and on an S&P 400 page the share reads with each setup's own floor.
-        var under = MarketStripScreen.View(StripOn(15m), new MarketStripScreen.Breadth("S&P 400", 0.41, null), night, null, null);
+        // At 15 the VIX is under its median.
+        Assert.Equal("The S&P 500 rose 1.0% on the day. The VIX is below its 1-year median.", MarketStripScreen.View(StripOn(15m), night, null, null).Summary);
 
-        Assert.Equal("below its 1-year median", under.Tiles.Single(one => one.Key == MarketStrip.Vix).Words);
-        Assert.Equal("each setup that checks this reads its own floor", under.Tiles.Single(one => one.Key == MarketStrip.Breadth).Beneath);
-
-        // Drawn, a rise is green with an arrow up, a fall red with an arrow down, a flat change neither.
+        // Drawn, a rise is green with an arrow up, a fall red with an arrow down, a flat change neither, and none a sign.
         var drawn = WebUtility.HtmlDecode(new MarkRenderer().MarketStrip(view));
 
-        Assert.Contains("<div class=\"strip-tile\" data-tile=\"index\" data-change=\"1\" data-quoted=\"false\" data-prior=\"false\"><span class=\"st-label\">S&P 500</span><b class=\"st-level\">7,575.00</b><span class=\"st-change gain\"><span class=\"st-arrow\" aria-label=\"up\">▲</span> +1.00%</span></div>", drawn, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"st-change loss\"><span class=\"st-arrow\" aria-label=\"down\">▼</span> -1.00%</span>", drawn, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"strip-tile\" data-tile=\"index\" data-change=\"1\" data-quoted=\"false\" data-prior=\"false\"><span class=\"st-label\">S&P 500</span><b class=\"st-level\">7,575.00</b><span class=\"st-change gain\"><span class=\"st-arrow\" aria-label=\"up\">▲</span> 1.00%</span></div>", drawn, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"st-change loss\"><span class=\"st-arrow\" aria-label=\"down\">▼</span> 1.00%</span>", drawn, StringComparison.Ordinal);
         Assert.Contains("<span class=\"st-change flat\">0.00%</span>", drawn, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"st-change gain\"><span class=\"st-arrow\" aria-label=\"up\">▲</span> +0.05</span>", drawn, StringComparison.Ordinal);
-        Assert.StartsWith("<p class=\"card-summary\" data-summary>The S&P 500 rose 1.0% on the day; the VIX is above its 1-year median.</p><p class=\"strip-line\" data-quoted=\"false\">Prices as of the close of 30 Oct</p>", drawn, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"st-change gain\"><span class=\"st-arrow\" aria-label=\"up\">▲</span> 0.05</span>", drawn, StringComparison.Ordinal);
+        Assert.StartsWith("<p class=\"card-summary\" data-summary>The S&P 500 rose 1.0% on the day. The VIX is above its 1-year median. <span class=\"strip-line\" data-quoted=\"false\">Prices as of the close of 30 Oct</span></p>", drawn, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -218,7 +213,7 @@ public partial class FixtureExpectations
         // Asked at 14:35 New York on the capture's quotes, HYG's left out as Yahoo answering nothing for it.
         var asked = new DateTimeOffset(2026, 10, 30, 18, 35, 0, TimeSpan.Zero);
         var quotes = YahooSpark.Parse(SparkCapture()).Where(pair => pair.Key != "HYG").ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
-        var view = MarketStripScreen.View(StripOn(25m), new MarketStripScreen.Breadth("S&P 500", 0.523, 0.45), night, quotes, asked);
+        var view = MarketStripScreen.View(StripOn(25m), night, quotes, asked);
         var tile = view.Tiles.ToDictionary(one => one.Key, StringComparer.Ordinal);
 
         Assert.Equal("Delayed prices, 2:35 pm ET", view.Line);
@@ -230,15 +225,14 @@ public partial class FixtureExpectations
         Assert.Equal(("$102.95", 0.93), (tile["oil"].Level, Math.Round(tile["oil"].Change!.Value, 2)));
 
         // HYG, which Yahoo did not answer, draws the night's close and its change, saying it is the prior close only; the
-        // yields, which Yahoo is not asked for, the same; the share above the 200-day says nothing of either.
+        // yields, which Yahoo is not asked for, the same.
         Assert.Equal(("$77.22", -1.0, true, false), (tile["credit"].Level, Math.Round(tile["credit"].Change!.Value, 6), tile["credit"].PriorClose, tile["credit"].Quoted));
         Assert.True(tile[MarketStrip.TenYear].PriorClose);
-        Assert.False(tile[MarketStrip.Breadth].PriorClose);
-        Assert.Contains("<span class=\"st-beneath st-prior\">prior close only</span>", new MarkRenderer().MarketStrip(view), StringComparison.Ordinal);
-        Assert.Equal("The S&P 500 fell 1.8% on the day; the VIX is below its 1-year median.", view.Summary);
+        Assert.Contains("<span class=\"st-prior\">prior close only</span>", new MarkRenderer().MarketStrip(view), StringComparison.Ordinal);
+        Assert.Equal("The S&P 500 fell 1.8% on the day. The VIX is below its 1-year median.", view.Summary);
 
         // A session Yahoo answered nothing in reads as the closes, every tile it is asked for saying so.
-        var none = MarketStripScreen.View(StripOn(25m), new MarketStripScreen.Breadth("S&P 500", 0.523, 0.45), night, new Dictionary<string, SparkQuote>(), asked);
+        var none = MarketStripScreen.View(StripOn(25m), night, new Dictionary<string, SparkQuote>(), asked);
 
         Assert.Equal("Prices as of the close of 30 Oct", none.Line);
         Assert.True(none.Tiles.Single(one => one.Key == "index").PriorClose);

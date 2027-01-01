@@ -110,7 +110,7 @@ public static partial class TonightScreen
 
     // The line an S&P 400's or 600's book draws for a sector it holds nothing in, since its rebalance stores its holdings
     // alone.
-    public const string StoresNoSectorReading = "This book stores no reading for a sector it bought nothing in.";
+    public const string StoresNoSectorReading = "It keeps no reading for a sector it bought nothing in.";
 
     // A stock's or a fund's return over the look-back to tonight off its closes, none where either is not stored.
     public static double? ReturnOf(StandingCloses closes) =>

@@ -850,7 +850,7 @@ public static partial class TonightScreen
     // members a setup passed where the night's answers are handed in, the buy points the cards list and how many
     // setups list one, the stocks close to one, and the trades still open on the night.
     // see: The market check closes every swing family's list together but the short-term dip's, and the sector heavyweights read none
-    public static MarketLineView Line(ListRuleView rule, IReadOnlyList<FamilyCardView> cards, int close, int openTrades, int? passed = null, int? members = null) =>
+    public static MarketLineView Line(ListRuleView rule, IReadOnlyList<FamilyCardView> cards, int close, int openTrades, int? passed = null, int? members = null, IReadOnlyList<MarketCheckView>? checks = null) =>
         new(
             rule.MarketOpen,
             rule.Breadth,
@@ -862,7 +862,32 @@ public static partial class TonightScreen
             openTrades,
             Universes.Large.Name,
             passed,
-            members);
+            members,
+            Checks: checks);
+
+    // Each strategy's own market check on an S&P 500 night where they did not read one alike: the filter's for the bounce it lists, and
+    // for each other family the answer its rows store, which a setting that lets the market say how many it buys puts in the filter's
+    // place; none where every one is the filter's own.
+    // see: The top of Plans says each fact once, and its market box counts the strategies whose own check lets them buy
+    public static IReadOnlyList<MarketCheckView>? LargeChecks(ListRuleView rule, IReadOnlyList<FamilyResultRow> results)
+    {
+        var checks = new List<MarketCheckView> { new(SetupFamilies.Pullback, SetupFamilies.Named(SetupFamilies.Pullback)!.Label, rule.MarketOpen, string.Empty, rule.Breadth, rule.Floor) };
+
+        foreach (var family in SetupFamilies.Evaluated)
+        {
+            var stored = results.FirstOrDefault(result => result.Family == family.Name) is { } first ? FamilyRule.GatesOf(first.Gates).FirstOrDefault(gate => gate.Name == FamilyRule.Market) : null;
+
+            checks.Add(stored is { Values.Count: > 0 }
+                ? new(family.Name, family.Label, stored.Passed, stored.Reason, FigureOf(stored.Values, "breadth"), FigureOf(stored.Values, "floor"))
+                : checks[0] with { Family = family.Name, Setup = family.Label });
+        }
+
+        return checks.All(check => check.Open == checks[0].Open && check.Floor == checks[0].Floor) ? null : checks;
+    }
+
+    // A figure a stored answer holds, none where it holds none.
+    static double? FigureOf(IReadOnlyDictionary<string, string> values, string key) =>
+        values.TryGetValue(key, out var stored) && double.TryParse(stored, NumberStyles.Float, CultureInfo.InvariantCulture, out var figure) ? figure : null;
 
     // How far the members got down a family's gates, each count the members passing that gate and every
     // gate before it, the market check left out since it is one answer for every member.

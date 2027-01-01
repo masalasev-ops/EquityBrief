@@ -344,6 +344,43 @@ public class ScheduledTasksTests
         Assert.Null(Task("EquityBrief offpeak", "2026-12-04T14:30:00Z").PausedSince);
     }
 
+    // The scheduler is read as a job starts, so it says of that job only that it is running, and of one started since nothing. The
+    // job's own script writes down when it ended and with what: the off-peak run of 5:05 am ended well at 5:41 am, the upload of
+    // 1:50 am ended in an error at 1:52 am, and the news read of 8:30 am, started after the reading, at 9:03 am. An end of another
+    // start is none of theirs, and a run with no end written still reads as running.
+    [Fact]
+    public void AJobThatEndedSinceTheSchedulerWasReadSaysWhenItEndedAndHow()
+    {
+        using var root = new TemporaryDirectory();
+        var ends = Path.Combine(root.Path, ScheduledTasks.FolderName, ScheduledTasks.EndsFile);
+        var now = At("2026-12-04T14:05:00Z");
+
+        string CameTo(string name) => ScheduleScreen.View(Row(ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, now, NewYork), name), now, NewYork).CameTo;
+
+        Written(root.Path, Tasks, Changes, [.. Starts, "2026-12-04T13:30:01Z\tfill-check --word"]);
+        File.WriteAllText(ends, "2026-12-04T04:31:00Z\t2026-12-04T04:05:01Z\t0\toffpeak\n");
+        Assert.Equal(
+            ("was running when read", "ended in an error, code 1, and no log of the run was found", string.Empty),
+            (CameTo("EquityBrief offpeak"), CameTo("EquityBrief publish"), CameTo("EquityBrief fill check before the open")));
+
+        File.AppendAllText(ends, "2026-12-04T06:52:30Z\t2026-12-04T06:50:01Z\t1\tpublish-site --upload\n2026-12-04T10:41:07Z\t2026-12-04T10:05:02Z\t0\toffpeak\n2026-12-04T14:03:00Z\t2026-12-04T13:30:02Z\t0\tfill-check --word\n");
+        Assert.Equal(
+            ("ended well at 5:41 am ET", "ended in an error at 1:52 am ET, code 1, and no log of the run was found", "ended well at 9:03 am ET"),
+            (CameTo("EquityBrief offpeak"), CameTo("EquityBrief publish"), CameTo("EquityBrief fill check before the open")));
+
+        // The same job ending in an error says the last line it printed after the time.
+        var logs = Path.Combine(root.Path, ScheduledTasks.LogsFolder, "offpeak");
+
+        Directory.CreateDirectory(logs);
+        File.WriteAllText(Path.Combine(logs, "20261204T100502Z.log"), "offpeak: The drain stopped at its deadline.\n");
+        File.WriteAllText(ends, "2026-12-04T10:41:07Z\t2026-12-04T10:05:02Z\t1\toffpeak\n");
+        Assert.Equal("ended in an error at 5:41 am ET: The drain stopped at its deadline.", CameTo("EquityBrief offpeak"));
+
+        // An end written twice of one run is read as its later one, and another job's end of the same minute is none of its.
+        File.WriteAllText(ends, "2026-12-04T10:30:00Z\t2026-12-04T10:05:02Z\t1\toffpeak\n2026-12-04T10:41:07Z\t2026-12-04T10:05:02Z\t0\toffpeak\n2026-12-04T10:50:00Z\t2026-12-04T10:05:02Z\t7\tlabel-news\n");
+        Assert.Equal("ended well at 5:41 am ET", CameTo("EquityBrief offpeak"));
+    }
+
     // A run that ended in an error says the last line its job printed in the log kept of that run, not its bare code: the host's
     // lines and the indented lines under them left out, the job's name before its words dropped, and an older kept run, a clean
     // one and a run of another start saying none of its words.
@@ -863,6 +900,15 @@ public class ScheduledTasksTests
         Assert.Equal(stood, Lines(ScheduledTasks.TasksFile));
         Assert.Equal([ScheduledTasks.ChangesFile, ScheduledTasks.StartsFile, ScheduledTasks.TasksFile], Directory.GetFiles(kept).Select(Path.GetFileName).Order(StringComparer.Ordinal));
 
+        // A job's end written down with its start and its code, and the scheduler asked nothing: one that answers nothing would refuse it.
+        Assert.Equal(0, Read([], "ended", "2026-12-04T13:30:01Z", "3", "fill-check", "--word").ExitCode);
+        Assert.Equal(stood, Lines(ScheduledTasks.TasksFile));
+        Assert.Single(Lines(ScheduledTasks.StartsFile));
+        Assert.Matches(@"^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\dZ\t2026-12-04T13:30:01Z\t3\tfill-check --word$", Assert.Single(Lines(ScheduledTasks.EndsFile)));
+
+        var (_, started, code, job) = Assert.Single(ScheduledTasks.Read(data)!.Ends);
+
+        Assert.Equal((At("2026-12-04T13:30:01Z"), 3L, "fill-check --word"), (started, code, job));
         Assert.Equal((1, 1), (ScheduledTasks.Read(data)!.Tasks.Count, ScheduledTasks.Read(data)!.Starts.Count));
     }
 
@@ -924,12 +970,17 @@ public class ScheduledTasksTests
         Assert.Equal((At("2026-10-14T10:10:00Z"), At("2026-10-14T04:10:00Z")), (Assert.Single(offpeak.Times).Start, Assert.Single(offpeak.Held).Start));
     }
 
-    // The script the scheduler calls hands the job's words on to the reader as it starts, and the night's script its own.
+    // The script the scheduler calls hands the job's words on as it starts and as it ends, and the night's script its own, whichever
+    // way the night ends.
     [Fact]
-    public void EachScheduledJobWritesDownThatItStarted()
+    public void EachScheduledJobWritesDownThatItStartedAndThatItEnded()
     {
-        Assert.Contains("bash \"$root/tools/schedule\" started \"$job${*:+ $*}\"", File.ReadAllText(Repository.Tool("scheduled")), StringComparison.Ordinal);
-        Assert.Contains("bash \"$root/tools/schedule\" started nightly ", File.ReadAllText(Repository.Tool("nightly")), StringComparison.Ordinal);
+        var (scheduled, nightly) = (File.ReadAllText(Repository.Tool("scheduled")), File.ReadAllText(Repository.Tool("nightly")));
+
+        Assert.Contains("bash \"$root/tools/schedule\" started \"$job${*:+ $*}\"", scheduled, StringComparison.Ordinal);
+        Assert.Contains("bash \"$root/tools/schedule\" ended \"$began\" \"$ended\" \"$job${*:+ $*}\"", scheduled, StringComparison.Ordinal);
+        Assert.Contains("bash \"$root/tools/schedule\" started nightly ", nightly, StringComparison.Ordinal);
+        Assert.Matches("trap '[^']*tools/schedule\" ended \"\\$began\" \"\\$ended\" nightly [^']*exit \"\\$ended\"' EXIT", nightly);
     }
 
     // The Sunday sweep's run of 6 Dec started at 6 pm in New York, 23:00 UTC, and ended with code 1 over the 15 findings it

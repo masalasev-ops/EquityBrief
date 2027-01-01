@@ -15,4 +15,11 @@ public static class FloorShare
             ? ((floor * 100) - 0.1).ToString("0.0", CultureInfo.InvariantCulture)
             : written;
     }
+
+    // The same share in whole per cent with its sign, and to a tenth only where the whole one would stand at or above a level it is under.
+    public static string Whole(double share, IEnumerable<double> levels) =>
+        levels
+            .Where(level => share < level && Math.Round(share * 100) >= Math.Round(level * 100, 6))
+            .Select(level => Percent(share, level))
+            .FirstOrDefault(Math.Round(share * 100).ToString("0", CultureInfo.InvariantCulture)) + "%";
 }

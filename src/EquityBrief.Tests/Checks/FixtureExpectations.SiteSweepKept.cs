@@ -222,6 +222,36 @@ public partial class FixtureExpectations
         Assert.Contains("data-findings=\"1\"", row.Detail, StringComparison.Ordinal);
     }
 
+    // A sweep of the main pages and one of every page that each found a slow page: what a slow page is stands on Run once, in the card
+    // drawn first, and behind the other's heading. Where every page was checked again since, the main pages' row needs no look and
+    // is drawn second.
+    // see: A repeated explanation is said once and a grouped row opens to every row it holds
+    [Fact]
+    public void WhatAKindOfFindingMeansIsSaidOnRunOnceHoweverManySweepsFoundIt()
+    {
+        var means = SiteSweepResult.GroupWords.Single(words => words.Kind == SiteSweepResult.Slow).Means;
+        var slow = new SiteSweepFinding("A stock's page (#/name/KO)", "S&P 500", string.Empty, SiteSweepResult.Slow, "it took 3.7 seconds to answer, past the 3 allowed");
+
+        SiteSweepResult Of(int night, string reach, SiteSweepFinding found) =>
+            new(new DateOnly(2026, 12, night), new DateTimeOffset(2026, 12, night + 1, 7, 0, 0, TimeSpan.Zero), SiteSweepResult.Found, 66, 15175, [found]) { Reach = reach };
+
+        (string Key, int Said, int Hovers)[] Told(params SiteSweepResult[] sweeps) =>
+        [
+            .. StatusScreen.Rows(null, [], [], sweeps, DateTimeOffset.UnixEpoch, SessionZones.ResolveSessionZone(SessionZones.UnitedStates))
+                .Where(row => row.Key == StatusScreen.SweepKeyOf(SiteSweepResult.MainPages) || row.Key == StatusScreen.SweepKeyOf(SiteSweepResult.EveryPage))
+                .Select(row => (row.Key, row.Detail.Split($"<p>{means}</p>").Length - 1, row.Detail.Split($"<b title=\"{means}\">").Length - 1)),
+        ];
+
+        var (main, every) = (StatusScreen.SweepKeyOf(SiteSweepResult.MainPages), StatusScreen.SweepKeyOf(SiteSweepResult.EveryPage));
+
+        Assert.Equal(
+            [(main, 1, 0), (every, 0, 1)],
+            Told(Of(3, SiteSweepResult.EveryPage, slow), Of(4, SiteSweepResult.MainPages, slow)));
+        Assert.Equal(
+            [(every, 1, 0), (main, 0, 1)],
+            Told(Of(3, SiteSweepResult.MainPages, slow), Of(4, SiteSweepResult.EveryPage, slow)));
+    }
+
     // Whether a change has merged since a sweep, by the commit it drew against the one the surface runs: the same saying none has,
     // a different one naming both and the sweep that answers it next, and either unrecorded saying it is not known. A surface
     // built in the folder of nights is of the commit its copy's folder names.
@@ -276,7 +306,7 @@ public partial class FixtureExpectations
 
         Assert.True(ran.ExitCode == 0, said[Math.Max(0, said.Length - 6000)..]);
         Assert.Contains($"{SiteSweep.Verb}: 2026-10-05 {SiteSweepResult.Clean}, ", said, StringComparison.Ordinal);
-        Assert.Contains($"{SiteSweep.Verb}: 20 presses made, the slowest ", said, StringComparison.Ordinal);
+        Assert.Contains($"{SiteSweep.Verb}: 21 presses made, the slowest ", said, StringComparison.Ordinal);
 
         // No surface of the operator's serves the suite's store, so the sweep found no redraw to wait for and kept that line.
         // see: The sweep times no page until every redraw of the operator's surface has ended, and states when that redraw ended

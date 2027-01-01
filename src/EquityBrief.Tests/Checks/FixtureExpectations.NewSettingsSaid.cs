@@ -236,7 +236,7 @@ public partial class FixtureExpectations
             var plans = hours["tonight?universe=400"];
 
             Assert.Contains("No new picks to buy at tomorrow's open from the settings running now.", plans, StringComparison.Ordinal);
-            Assert.Contains("Older settings' trades are not counted.", plans, StringComparison.Ordinal);
+            Assert.Contains("Bought by the settings running now; older settings' trades are not counted.", plans, StringComparison.Ordinal);
             Assert.Equal(
                 ["Bounce in an uptrend", "Strong earnings", "Quality at a fair price"],
                 Regex.Matches(plans, "data-new-from=\"2027-01-07\">([^<]+) runs new settings from 7 Jan 2027, and what its older ones read, picked and held on this night is not shown\\.").Select(panel => panel.Groups[1].Value));

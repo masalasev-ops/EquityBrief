@@ -49,7 +49,8 @@ mkdir -p "$logs" || exit 1
 rm -f "$logs"/*.clean.log
 find "$logs" -maxdepth 1 -type f -name '*.log' -mtime +30 -exec rm -f {} +
 
-started="$(date -u +%Y%m%dT%H%M%SZ)"
+began="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+started="${began//[-:]/}"
 log="$logs/$started.log"
 
 if [ -f "$root/tools/$job" ]; then
@@ -62,6 +63,11 @@ ended=$?
 
 if [ "$ended" = 0 ]; then
     mv "$log" "$logs/$started.clean.log"
+fi
+
+# That it ended and with what, which changes nothing of what this script ends with.
+if [ -f "$root/tools/schedule" ]; then
+    EquityBrief__DataRoot="$data" bash "$root/tools/schedule" ended "$began" "$ended" "$job${*:+ $*}" > /dev/null 2>&1 < /dev/null
 fi
 
 exit "$ended"

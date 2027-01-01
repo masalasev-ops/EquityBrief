@@ -24,7 +24,7 @@ public static class PlainChanges
 
     const string FirstLevel = "the first level over that price where the stock turned down before";
 
-    const string Tested = "Many ways of buying and selling were tried on past prices. From 2019 on, this one ended with more than the old one.";
+    const string Tested = "Many ways of buying and selling were tried on past prices. From 2019 on, this one did better than the old one.";
 
     const string TestedFirst = "Many ways of buying and selling were tried on past prices, and this one did best on the years to 2018.";
 
@@ -252,7 +252,11 @@ public static class PlainChanges
     // is done on the operator's word at any time and so has no line written ahead of it. None for a strategy's first.
     public static PlainChange? Of(string evaluator, RuleRevision revision, IReadOnlyList<RuleRevision> revisions) =>
         All.FirstOrDefault(line => line.Evaluator == evaluator && line.From == revision.From)
-        ?? (revision.Code is null && revisions.LastOrDefault(one => one.Number < revision.Number && RuleRevisions.Changed(one.Settings, revision.Settings).Count == 0) is { } earlier
+        ?? (BackTo(revision, revisions) is { } earlier
             ? new PlainChange(evaluator, revision.From, Said($"It ran the settings of revision {revision.Number - 1}."), Said($"It runs the settings of revision {earlier.Number} again."), "You asked to go back to them.")
             : null);
+
+    // The earlier version whose settings a later one runs again, none where it runs its own or its code alone changed.
+    public static RuleRevision? BackTo(RuleRevision revision, IReadOnlyList<RuleRevision> revisions) =>
+        revision.Code is null ? revisions.LastOrDefault(one => one.Number < revision.Number && RuleRevisions.Changed(one.Settings, revision.Settings).Count == 0) : null;
 }

@@ -859,7 +859,13 @@ public static class SchemaMigrations
         new Migration(236, "create news_test_story and news_test_run: the stories marked by hand, and each reading of them by the news question and its model", CreateNewsTest),
         new Migration(237, "create order_story_whose: whose news a story read before a buy is, as the model answered it, and what an analyst changed", CreateOrderStoryWhose),
         new Migration(238, "create month_winner: the ten stocks that rose most in each month in each index, and the one reason for each", CreateMonthWinner),
+        new Migration(239, "add to taken_trade how many shares the operator bought, none for a trade recorded without them; no row moves", AddTakenShares),
     ];
+
+    // The shares of a trade the operator recorded, parts of a share among them, none where they typed none, as on every trade recorded
+    // before the form asked.
+    // see: The operator's own trades are counted in money from the shares they record, and one with no shares recorded stands in no total
+    const string AddTakenShares = "ALTER TABLE taken_trade ADD COLUMN shares TEXT;";
 
     // The ten stocks that rose most in a month in an index, each with the one reason the strategies answer it by and what the strategy
     // that got furthest did. A month worked again is a later run's rows beside the first's, and the newest run's are the ones read. It

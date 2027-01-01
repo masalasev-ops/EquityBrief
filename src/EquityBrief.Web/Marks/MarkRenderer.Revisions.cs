@@ -336,7 +336,7 @@ public sealed partial class MarkRenderer
 
     // The "Last 5 trading days" tab's rows: the session, the stock, what happened, its price, its result, its rule and the
     // revision that placed it.
-    static string RecentRows(IReadOnlyList<LeftOrderView> rows, string counted, Func<LeftOrderView, StatementTrade?>? sold = null)
+    public static string RecentRows(IReadOnlyList<LeftOrderView> rows, string counted, Func<LeftOrderView, StatementTrade?>? sold = null)
     {
         var html = new StringBuilder(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"paper-bought paper-recent\" data-tab=\"{RecentTab}\" data-rows=\"{rows.Count}\"><thead><tr>"));
 
@@ -347,10 +347,30 @@ public sealed partial class MarkRenderer
         html.Append(TippedHeading("Result", "how it was bought, what the sale made on its buy, or why its order left unbought"));
         html.Append(TippedHeading("Rule", "the rule whose own account placed it"));
         html.Append(TippedHeading("Revision", "the revision of the rule that placed it"));
-        html.Append("</tr></thead><tbody>");
+        html.Append("</tr></thead>");
 
-        foreach (var row in rows)
+        // Rows of a page that say the same but for their days, stocks and figures stand once as a group with its count, from as many
+        // as the repeated rows' check allows; fewer stand each on its own.
+        string[] drawn = [.. rows.Select(Row)];
+        string[] said = [.. drawn.Select(RepeatedRows.Said)];
+        var alike = said.GroupBy(words => words, StringComparer.Ordinal).Where(words => words.Count() >= RepeatedRows.Rows).Select(words => words.Key).ToHashSet(StringComparer.Ordinal);
+
+        html.Append(RepeatedRows.Grouped(drawn.Select((row, at) => (alike.Contains(said[at]) ? said[at] : at.ToString(Invariant), row)), 7, Head));
+
+        return html.Append("</table></div>").ToString();
+
+        string Head(string words, int count)
         {
+            var first = rows[Array.IndexOf(said, words)];
+            var named = first.Family is { } family ? ", " + FamilyName(family) : string.Empty;
+
+            return Escaped(first.KindWords + named) + FormattableString.Invariant($" <span class=\"group-count\">{count} {(first.Sold || first.Bought ? "trades" : "orders")}</span>");
+        }
+
+        string Row(LeftOrderView row)
+        {
+            var html = new StringBuilder();
+
             html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-kind=\"{row.Kind}\" data-family=\"{Escaped(row.Family ?? string.Empty)}\" data-on=\"{DayOf(row.On)}\"{(row.Under is { } under ? FormattableString.Invariant($" data-under=\"{Escaped(under)}\"") : string.Empty)}{App.SinglePageApp.StateMarks(row.Sold ? EquityBrief.Core.Paper.OrderStatus.Sold : row.Bought ? EquityBrief.Core.Paper.OrderStatus.Bought : EquityBrief.Core.Paper.OrderStatuses.Unbought(row.Status), row.Status)} data-event data-row-of=\"{counted}\">"));
             html.Append(FormattableString.Invariant($"<td class=\"num\">{row.On:d MMM}</td>"));
             html.Append(StockCell(row.Ticker, null, null));
@@ -363,10 +383,9 @@ public sealed partial class MarkRenderer
                 : FormattableString.Invariant($"<td>{WithSignedFigures(row.Result)}</td>"));
             html.Append(row.Family is { } family ? FamilyCell(family) : "<td></td>");
             html.Append(FormattableString.Invariant($"<td>{(row.Unregistered ? Escaped(Capitalised(row.Under!)) : row.Family is { } tagged && row.Listed is { } listed ? RevisionTags.For(tagged, listed) : Escaped(row.Revision))}</td>"));
-            html.Append("</tr>");
-        }
 
-        return html.Append("</tbody></table></div>").ToString();
+            return html.Append("</tr>").ToString();
+        }
     }
 
     // A sale in the last five days as its account's statement holds it, by its stock and its listing night.
@@ -717,7 +736,7 @@ public sealed partial class MarkRenderer
         html.Append(FormattableString.Invariant($"<div class=\"sh-ends\"><span>{((head.Since ?? head.NewFrom) is { } from ? FormattableString.Invariant($"counting from <span class=\"day\">{DayOf(from)}</span>") : "counting from its first trade")}</span><span>{progress.Needed} {(book ? "months" : "decided trades")} for a verdict</span></div>"));
         html.Append(FormattableString.Invariant($"<p class=\"sh-line\" data-needs>{(head.TooFew is null ? FormattableString.Invariant($"It has the {progress.Needed} {(book ? "months" : "decided trades")} a verdict needs, so its record can be judged.") : FormattableString.Invariant($"A verdict needs {progress.Needed} {(book ? "months held" : "decided trades")}, and {progress.Counted} {(progress.Counted == 1 ? "is" : "are")} in, so it is too early to judge it on its own trades."))}</p>"));
         html.Append(progress.MeanEdge is { } edge
-            ? FormattableString.Invariant($"<p class=\"sh-line\" data-edge=\"{edge.ToString("R", Invariant)}\">So far its decided {(book ? "holdings" : "trades")} made {(book ? SignedTwo(edge * 100) + " points a holding more than " + BookAgainst(head.Family, "its") : SignedTwo(edge) + " per $1 risked more than the same plan bought on every stock that night")}, over the {progress.Edged} whose comparison is read{(progress.NeverSaid is { } rest ? ", " + Escaped(rest) : string.Empty)}.</p>")
+            ? FormattableString.Invariant($"<p class=\"sh-line\" data-edge=\"{edge.ToString("R", Invariant)}\">So far its decided {(book ? "holdings" : "trades")} made {(book ? PerHolding(edge) + " than " + BookAgainst(head.Family, "its") : Compared(edge, "per $1 risked") + " than the same plan bought on every stock that night")}, over the {progress.Edged} whose comparison is read{(progress.NeverSaid is { } rest ? ", " + Escaped(rest) : string.Empty)}.</p>")
             : progress.NeverSaid is { } never
             ? FormattableString.Invariant($"<p class=\"sh-line\" data-edge=\"none\">None of its ended trades holds a comparison with the same plan bought on every stock: {Escaped(never)}.</p>")
             : "<p class=\"sh-line\" data-edge=\"none\">None of its trades has ended and been compared with the same plan bought on every stock yet, so there is no result to read.</p>");

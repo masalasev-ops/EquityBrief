@@ -865,14 +865,22 @@ public partial class ReadSurface
         static string Row(string key, string since) => $"<tr data-running-test=\"{key}\" data-changes=\"1\"><td class=\"nm\"><a href=\"#/home\">Test {key}</a></td><td class=\"nw\" data-l=\"Since\">{since}</td></tr>";
         static string Own(string key) => $"<tr class=\"vrow\" data-account=\"{key}\"><td><a class=\"vbtn\" href=\"#/home\"><b>Test {key}</b></a><span class=\"row-note\">since 28 Dec 2026</span></td></tr>";
 
+        const string OwnMade = "<div class=\"yours-money\"></div><section class=\"rule-list\" data-list=\"open\"><table><tr data-ticker=\"MINE\" data-own-shares=\"10\"><td data-l=\"You bought\">$5.00</td><td data-l=\"Cost\">$60.00</td></tr></table></section>";
+
         using var store = SweptNight();
 
         var sweep = await SweepAsync(store, (route, status, body) => Task.FromResult((status, route switch
         {
             SinglePageApp.RunningScreen + "?universe=400" => $"<section class=\"everything-running\" data-index=\"MID\" data-running-of=\"{BreakoutRule.Name}\" data-running-paper=\"0\" data-running-accounts=\"0\" data-running-shared=\"0\" data-running-tests=\"0\" data-running-waiting=\"0\"><table>{Row("one", "2 Nov")}{Row("two", "28 Dec")}</table></section>",
             "/screens/paper/rule/breakout?universe=400" => body + "<table>" + Own("one") + Own("two") + "</table>",
+            _ when route.StartsWith("/screens/paper/mine", StringComparison.Ordinal) && route.EndsWith("universe=400", StringComparison.Ordinal) => body + OwnMade,
             _ => body,
         })));
+
+        // And the operator's own trades are added up on their page as it is drawn, here one of 10 shares at $5 said to have cost $60.
+        Assert.Equal(
+            ["Your trades draws MINE's cost as $60.00, where 10 shares at $5.00 cost $50.00"],
+            sweep.Findings.Where(finding => finding.Words.Contains("MINE's cost", StringComparison.Ordinal)).Select(finding => finding.Words).Distinct());
 
         Assert.Equal(
             ["it says Breakout's test \"Test one\" began on 2 Nov, and that test's own page says 28 Dec 2026"],

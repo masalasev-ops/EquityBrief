@@ -8,6 +8,7 @@ using EquityBrief.Core.Paper;
 using EquityBrief.Core.Time;
 using EquityBrief.Web.App;
 using EquityBrief.Web.Cloudflare;
+using EquityBrief.Web.Marks;
 
 using Xunit;
 
@@ -80,7 +81,9 @@ public partial class FixtureExpectations
             using var store = await StoppedAfterRunningOn();
             var pages = await MarkupAt(store, InNewYork(OrderSecondDay, 21, 30), OlderOpened, OlderPickedStrategy, OlderPickedVersion, OlderBoughtNothing, "paper/older?universe=600&of=drift&version=9", "paper/older?universe=600&of=nothing");
 
-            Assert.All(pages, page => Assert.Equal([], SiteSweep.OlderAdds(page.Value)));
+            // The two versions are made up for this store, so why each was stopped is written down nowhere, and that is all the check finds:
+            // of the one that bought nothing too, which has no result to add up.
+            Assert.All(pages, page => Assert.Equal(page.Key is OlderPickedVersion or OlderBoughtNothing ? StoryLacking : [], SiteSweep.OlderAdds(page.Value)));
 
             // As it opens: every strategy to pick from, the stopped ones apart, and not one version, result or trade.
             foreach (var nothing in new[] { pages[OlderOpened], pages["paper/older?universe=600&of=nothing"] })
@@ -206,6 +209,16 @@ public partial class FixtureExpectations
             // the log of the night.
             Assert.Empty(With($"<tr data-key=\"{WebUtility.HtmlEncode(who)}|DRIC|2027-01-05\"></tr><tr data-revision=\"2\" data-running=\"yes\"></tr><a href=\"#/paper/older?universe=600&amp;of=drift\">older</a>"));
             Assert.Empty(With("<p>Short-term dip is here.</p>", "#/run?universe=600"));
+
+            // Run lists what the last check found with a link to each page it was found on, an older version's among them, and a link to
+            // one anywhere else on Run is found.
+            const string older = "<a href=\"#/paper/older?universe=600&amp;of=drift&amp;version=1\">Open the page</a>";
+            var listed = MarkRenderer.SweepCard(
+                [new SiteSweepResult(new DateOnly(2027, 1, 1), new DateTimeOffset(2027, 1, 2, 5, 0, 0, TimeSpan.Zero), SiteSweepResult.Found, 1_204, 31_877, [new("Older versions (#/paper/older?universe=600&of=drift&version=1)", "S&P 600", string.Empty, SiteSweepResult.Money, "it draws two sums")])]);
+
+            Assert.Contains(older, listed, StringComparison.Ordinal);
+            Assert.Empty(With(listed, "#/run?universe=600"));
+            Assert.Equal(["it links an older version, #/paper/older?universe=600&of=drift&version=1"], With(listed + older, "#/run?universe=600"));
         }
 
         // Each figure of a version's page moved where it is drawn, its menu's index moved, and a version drawn or named before one is
@@ -235,7 +248,7 @@ public partial class FixtureExpectations
                 (opened.Replace("</section>", "<span>Closed experiment</span></section>", StringComparison.Ordinal), ["it draws a version before one is picked"]),
             })
             {
-                var found = SiteSweep.OlderAdds(page).ToArray();
+                var found = SiteSweep.OlderAdds(page).Except(StoryLacking, StringComparer.Ordinal).ToArray();
 
                 Assert.True(page != version && page != opened, "nothing was planted for " + starts[0]);
                 Assert.Equal(starts.Length, found.Length);

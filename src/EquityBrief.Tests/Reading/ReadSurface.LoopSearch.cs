@@ -106,7 +106,7 @@ public partial class ReadSurface
             "2024", "A stop of 2 typical days", "+$36.00 in all, risking $1 on each of 234 trades", "+$1,503.95 in all, risking $1 on each of 1,181 trades", "yes",
             "2025", "none had enough trades and good years, so the year reads today's rule", "-$2.50 in all, risking $1 on each of 40 trades", "+$4.25 in all, risking $1 on each of 55 trades", "not counted, too few",
             "2026 to date", "A stop of 3 typical days", "+$7.50 in all, risking $1 on each of 61 trades", "-$1.75 in all, risking $1 on each of 62 trades", "not counted, the year is still running",
-            "What its test can tell", "+0.09 per $1 risked a trade", "2 of the 3 years it had never seen chose within a grid step of the change tried");
+            "What its test can tell", "a difference of about $0.09 per $1 risked a trade", "2 of the 3 years it had never seen chose within a grid step of the change tried");
 
         PhoneHeadsAreTheColumns(drift, "loop-years");
 
@@ -135,12 +135,12 @@ public partial class ReadSurface
         StandInOrder(
             SearchWords(SearchOf(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=400&strategy=breakout")), "breakout", "the grid")),
             "Proposed, run on all finished data: no change.", "No setting had enough trades and enough good years behind it, so nothing is proposed",
-            "The four checks", "not read: 19 runs of 63 trading days, under the", "$0.00 in all", "351 trades over the test years", "The test years", "2024", "What its test can tell", "+0.14 per $1 risked a trade", "0 of the 1 years");
+            "The four checks", "not read: 19 runs of 63 trading days, under the", "$0.00 in all", "351 trades over the test years", "The test years", "2024", "What its test can tell", "a difference of about $0.14 per $1 risked a trade", "0 of the 1 years");
 
         // A holdings' search in points and months.
         StandInOrder(
             SearchWords(SearchOf(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=400&strategy=heavyweight")), "heavyweight", "the six settings, design (a)")),
-            "better in 4 of the 5 complete years holding", "months a side", "+1.20 points in all", "57 months over the test years; it needed the 36 months", "+12.40 points in all over 12 months", "+13.10 points in all over 11 months", "+0.42 points a month", "the same setting as");
+            "better in 4 of the 5 complete years holding", "months a side", "+1.20 points in all", "57 months over the test years; it needed the 36 months", "+12.40 points in all over 12 months", "+13.10 points in all over 11 months", "a difference of about 0.42 points a month", "the same setting as");
     }
 
     // "Today's rule" heads one card of a strategy's page and nothing else on it, on each of the seven.

@@ -115,7 +115,7 @@ public static partial class StrategyNames
 
         // "New high" is the breakout's old label where it stands alone, opens a label or names who traded, and a price's own new
         // high everywhere else.
-        yield return Put(@"(?:(?<=^\s*)|(?<=· )|(?<=\()|(?<= by )|(?<=, ))New high(?='s\b|\s*$| on the S&P|\)| \(|,| revision)", _ => Of(BreakoutRule.Name));
+        yield return Put(@"(?:(?<=^\s*)|(?<=· )|(?<=== )|(?<=\()|(?<= by )|(?<=, ))New high(?='s\b|\s*$| on the S&P|\)| \(|,| revision)", _ => Of(BreakoutRule.Name));
 
         // Three or more of the swing strategies' words in one list, each put and the list's article gone.
         yield return Put(

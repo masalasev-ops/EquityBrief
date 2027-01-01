@@ -93,13 +93,14 @@ public static class PlanScreen
     ];
 
     // The live rules' orders from earlier nights the account bought on the latest trading day, the night drawn, each with what
-    // it paid, its shares and the exits set on the trade, in the order they were listed.
+    // it paid, its shares and the exits set on the trade, in the order they were listed. One it sold on a later day is drawn as
+    // that night held it, open.
     // see: A stock bought on the latest trading day leaves the waiting list on every page and stands in a group of its own above it
     public static IReadOnlyList<WaitingOrderView> BoughtOn(IReadOnlyList<PlannedTradeRow> planned, DateOnly night, OrderStatusBook statuses) =>
     [
         .. LiveBuying(planned)
             .Where(row => row.Listed < night)
-            .Select(row => (Row: row, Status: statuses.OfFamily(row.Family, row.Ticker, row.Listed)))
+            .Select(row => (Row: row, Status: statuses.OfFamily(row.Family, row.Ticker, row.Listed)?.AsThatDayLeftIt()))
             .Where(one => one.Status is { Kind: OrderStatus.Bought or OrderStatus.Sold } bought && bought.BoughtOn == night)
             .OrderBy(one => one.Row.Listed)
             .ThenBy(one => one.Row.Place)

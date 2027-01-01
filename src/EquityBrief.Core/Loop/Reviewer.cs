@@ -154,10 +154,20 @@ public static class Reviewer
     // What a rule's past cases were run under: its setup's own settings, and never the plan its card draws.
     public const string TheSetup = "this setup";
 
-    // The line a pick's card draws: what the cases like it did and what they were run under, their mean with its trading costs
-    // taken off, or that too few closed before its night to count.
+    // The line a pick's card draws: what the cases like it did and what they were run under, a rule's from the first year its long
+    // history is read, their mean with its trading costs taken off, or that too few closed before its night to count.
     public static string Line(Expectation? expectation, string under = TheSetup, string ended = ReachedTheTakeProfit) =>
         expectation is not { } held
             ? TooFew
-            : string.Create(CultureInfo.InvariantCulture, $"Past cases most like this one: of the {held.Cases} most like it under {under}, {held.Reached} ({held.Share * 100:0}%) {ended}; on average {SignedFigure.Loss(held.Mean, SignedFigure.Cents)} made or lost per $1 risked after trading costs.");
+            : string.Create(CultureInfo.InvariantCulture, $"Past cases most like this one: of the {held.Cases} most like it under {under}{(under == TheSetup ? $" since {History.LongLedger.From.Year}" : string.Empty)}, {held.Reached} ({held.Share * 100:0}%) {ended}; on average they {Averaged(held.Mean)} after trading costs.");
+
+    // What a case made or lost on average in words, and neither where it rounds to no cent.
+    static string Averaged(double mean)
+    {
+        var size = Math.Round(Math.Abs(mean), 2, MidpointRounding.AwayFromZero);
+
+        return size == 0
+            ? "neither made nor lost money"
+            : $"{(mean < 0 ? "lost" : "made")} {size.ToString(SignedFigure.Cents, CultureInfo.InvariantCulture)} per $1 risked";
+    }
 }

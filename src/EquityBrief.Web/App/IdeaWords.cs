@@ -12,7 +12,11 @@ public static partial class IdeaWords
 {
     // The words a reading's name is followed or led by where the idea's words name it, so a reading whose column is an
     // ordinary word, profit or strength, is named only where it stands as a reading.
-    static readonly string[] After = [" in its ", " between its ", " highest", " lowest", " above tenth", " below tenth", " between tenth", " first", " with weight"];
+    static readonly string[] After = [" in its ", " between its ", " highest", " lowest", " above tenth", " below tenth", " between tenth", " first", " with weight", " higher (", " lower ("];
+
+    // How many times a fitted score split on a reading, written after its name.
+    [GeneratedRegex(@"^ \(\d+\)")]
+    private static partial Regex Splits();
 
     [GeneratedRegex(@"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)*\b")]
     private static partial Regex Word();
@@ -59,7 +63,7 @@ public static partial class IdeaWords
             var rest = words[(match.Index + match.Length)..];
             var before = words[..match.Index];
 
-            return match.Value.Contains('_', StringComparison.Ordinal) || After.Any(one => rest.StartsWith(one, StringComparison.Ordinal)) || before.EndsWith("by ", StringComparison.Ordinal)
+            return match.Value.Contains('_', StringComparison.Ordinal) || After.Any(one => rest.StartsWith(one, StringComparison.Ordinal)) || Splits().IsMatch(rest) || before.EndsWith("by ", StringComparison.Ordinal)
                 ? Named(match.Value)
                 : match.Value;
         });

@@ -432,7 +432,7 @@ public sealed partial class SinglePageApp
         if (graphs.Yahoo is { } answer)
         {
             section.Append(MarkRenderer.SetBefore(answer.Answer.Actions.Select(action => (DateTimeOffset?)action.GradedAt).DefaultIfEmpty(answer.AskedAt).Max() is { } newestAction ? DateOnly.FromDateTime(newestAction.UtcDateTime) : null, graphs.NewestReport));
-            section.Append("<div class=\"fig\">").Append(marks.TargetRange(ticker, answer, graphs.Price)).Append("</div>");
+            section.Append("<div class=\"fig\">").Append(marks.TargetRange(ticker, answer, graphs.Price)).Append("</div>").Append(MarkRenderer.NewerTarget(graphs.Analysts, answer));
             section.Append("<div class=\"fig\">").Append(marks.RatingBars(MarkRenderer.YahooMonths(answer))).Append("</div>");
             section.Append("<div class=\"fig\">").Append(marks.FirmActions(ticker, answer)).Append("</div>");
         }

@@ -14,7 +14,7 @@ public static class ResearchedScreen
 
     public const string ByStaleness = "stale";
 
-    public const string TonightsList = "tonight's list";
+    public const string ThatNightsList = "that night's list";
 
     public const string AskedByYou = "asked by you";
 
@@ -23,7 +23,7 @@ public static class ResearchedScreen
     public const string ByHand = "by hand";
 
     // Why a report was written: the newest request a pass settled on the day its newest section was written or the day
-    // after, the night's own request being tonight's list and a press asking for every section again a regeneration; by
+    // after, the night's own request being that night's list and a press asking for every section again a regeneration; by
     // hand where no request was settled then, a pass run from the worker's command.
     public static string Why(DateOnly written, IReadOnlyList<WrittenRequestRow> requests)
     {
@@ -35,7 +35,7 @@ public static class ResearchedScreen
         {
             null => ByHand,
             { Refresh: true } => Regenerated,
-            { AskedFrom: "night" } => TonightsList,
+            { AskedFrom: "night" } => ThatNightsList,
             _ => AskedByYou,
         };
     }

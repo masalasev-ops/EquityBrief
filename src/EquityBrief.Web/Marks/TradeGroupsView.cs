@@ -81,20 +81,27 @@ public sealed record TradeGroupsView(DateOnly? FirstLive, DateOnly? VersionSince
     public static string Selling(int selling, DateOnly? night = null) =>
         selling <= 0 ? string.Empty : FormattableString.Invariant($"{selling} of them {(selling == 1 ? "sells" : "sell")} at {MarkRenderer.OpenDay(night)} open");
 
-    // From the operator's order of 2026-11-14 Tonight's line on the open trades in their words: how many are open on the index,
-    // every setup's live or provisional rule under any version, how many of them the current rules bought, since the day they
-    // started, and how many a rule bought before its first registration, on a night before that registration. Where the current
-    // rules bought every one of them it gives the count once.
-    public string OpenLine(string index)
+    // Under the open trades' count on Plans, how many of them the current rules bought, since the day they started, and how many a rule
+    // bought before its first registration, on a night before that registration; where the current rules bought every one, that alone,
+    // and nothing where none is open.
+    public string BoughtUnderWords
     {
-        var those = System.Open == 0 || Registered < System.Open ? FormattableString.Invariant($"{Registered} of them ") : System.Open == 1 ? string.Empty : "all ";
-        var current = FormattableString.Invariant($"{those}{CurrentWords}{(VersionSince is { } since ? " since " + Day(since) : string.Empty)}");
-        var before = $"bought {(Unregistered == 1 ? "before its rule's" : "before their rules'")} first registration";
-        var said = Unregistered == 0 ? current
-            : Registered == 0 ? FormattableString.Invariant($"{Unregistered} of them {before}")
-            : FormattableString.Invariant($"{current} and {Unregistered} {before}");
+        get
+        {
+            if (System.Open == 0)
+            {
+                return string.Empty;
+            }
 
-        return FormattableString.Invariant($"{System.Open} {(System.Open == 1 ? "trade is" : "trades are")} open on the {index}, {said}.");
+            var since = CurrentWords + (VersionSince is { } from ? " since " + Day(from) : string.Empty);
+            var current = Registered < System.Open ? FormattableString.Invariant($"{Registered} of them {since}")
+                : System.Open == 1 ? char.ToUpperInvariant(since[0]) + since[1..] : "All " + since;
+            var before = $"bought {(Unregistered == 1 ? "before its rule's" : "before their rules'")} first registration";
+
+            return (Unregistered == 0 ? current
+                : Registered == 0 ? FormattableString.Invariant($"{Unregistered} of them {before}")
+                : FormattableString.Invariant($"{current} and {Unregistered} {before}")) + ".";
+        }
     }
 
     public const string CurrentWords = "bought under the current rules";

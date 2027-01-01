@@ -92,9 +92,9 @@ public partial class ReadSurface
         var book = Buy(BriefOf(BriefMember(), Heavyweight(ranged)) with { Night = ranged });
 
         Assert.StartsWith("Picked tonight by ", book, StringComparison.Ordinal);
-        Assert.EndsWith(". Buys at the next open if it opens at or under $101.00. If it opens higher, an order waits at $101.00 for 2 days. If it opens under $96.00, there is no trade. Tonight's close was 100.00.", book, StringComparison.Ordinal);
-        Assert.EndsWith(": buy at the next open, at whatever price it opens; tonight's close 100.00.", Buy(BriefOf(BriefMember(), Heavyweight(BriefNight))), StringComparison.Ordinal);
-        Assert.EndsWith(": buy at the next open, at whatever price it opens; tonight's close 100.00.", Buy(BriefOf(BriefMember(), PullbackListed()) with { Night = ranged }), StringComparison.Ordinal);
+        Assert.EndsWith(". Buys at the next open if it opens at or under $101.00. If it opens higher, an order waits at $101.00 for 2 days. If it opens under $96.00, there is no trade. Tonight's close was $100.00.", book, StringComparison.Ordinal);
+        Assert.EndsWith(": buy at the next open, at whatever price it opens; tonight's close $100.00.", Buy(BriefOf(BriefMember(), Heavyweight(BriefNight))), StringComparison.Ordinal);
+        Assert.EndsWith(": buy at the next open, at whatever price it opens; tonight's close $100.00.", Buy(BriefOf(BriefMember(), PullbackListed()) with { Night = ranged }), StringComparison.Ordinal);
 
         string[] lines =
         [
@@ -220,7 +220,7 @@ public partial class ReadSurface
         Assert.Contains("It trades at 18.4 times its last four quarters' earnings, as the data provider reports, the middle of its own range of 15.2 to 24.8.", LinesOf(unscored, "business"));
         Assert.Equal(
             [
-                $"Picked tonight by {pullback}: buy at the next open, at whatever price it opens; tonight's close 100.00.",
+                $"Picked tonight by {pullback}: buy at the next open, at whatever price it opens; tonight's close $100.00.",
                 "Sell at the next trading day's open after a day that closes below 96.00.",
                 "Sell at the next trading day's open after a day that closes at or above 110.00. Otherwise sell at the close 21 trading days after the buy.",
                 "On the rule's account it would be 100 shares, $10,000, 10.0% of the account, $400 at risk to the stop, $1,000 to the target.",
@@ -384,7 +384,7 @@ public partial class ReadSurface
         var f1 = await Brief("F1");
 
         Assert.EndsWith($"Tonight {pullback} picked it.", f1.Summary, StringComparison.Ordinal);
-        Assert.Equal($"Picked tonight by {pullback}: buy at the next open, at whatever price it opens; tonight's close 100.00.", f1.Lines["buy"]);
+        Assert.Equal($"Picked tonight by {pullback}: buy at the next open, at whatever price it opens; tonight's close $100.00.", f1.Lines["buy"]);
         Assert.Equal("Sell at the next trading day's open after a day that closes below 96.00.", f1.Lines["stop"]);
         Assert.Equal("Sell at the next trading day's open after a day that closes at or above 110.00. Otherwise sell at the close 21 trading days after the buy.", f1.Lines["exit"]);
         Assert.Equal("On the rule's account: 100 shares, $10,000, 10.0% of the account, $400 at risk to the stop, $1,000 to the target.", f1.Lines["size"]);

@@ -430,14 +430,14 @@ public partial class ReadSurface
             var run = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/run/{IndexNight}?universe=400"));
             var tiles = SetupStates(page);
 
-            return (Assert.Single(Blocks(page, "<p class=\"market-line\".*?</p>")), FamilyCardOf(page, SetupFamilies.Pullback), FamilyCardOf(page, DriftRule.Name), Assert.Single(Blocks(run, "<ul class=\"index-night\".*?</ul>")), [.. tiles]);
+            return (MarketBoxOf(page),FamilyCardOf(page, SetupFamilies.Pullback), FamilyCardOf(page, DriftRule.Name), Assert.Single(Blocks(run, "<ul class=\"index-night\".*?</ul>")), [.. tiles]);
         }
 
         var before = await Read();
 
         // From 22.6 the line and the cards in the reader's words, worked by hand: the market check closed, 42.0 per cent above
         // their 200-day average against the 45 three of the strategies need, and the pullback's card saying the check closed its list.
-        const string ClosedLine = "<b class=\"market-closed\">The market check is closed: no new buys tonight.</b> 42.0% of S&P 400 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this. Buying when most stocks are falling has lost money in the past.</p>";
+        const string ClosedLine = ">42.0% of S&P 400 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings need at least 45%, so they wait. The other three don't check this and can still buy. Buying when most stocks are falling has lost money in the past.</span></button>";
         const string ClosedCard = "<span class=\"family-empty-line\" data-picks=\"0\" data-flagged=\"false\">No picks tonight: the market check closed its list.";
 
         Assert.Contains("data-open=\"false\" data-breadth=\"0.42\" data-floor=\"0.45\"", before.Line, StringComparison.Ordinal);
@@ -455,8 +455,9 @@ public partial class ReadSurface
 
         var mixed = await Read();
 
-        Assert.StartsWith("<p class=\"market-line\" data-index=\"S&P 400\" data-open=\"true\" data-breadth=\"0.42\" data-floor=\"none\" data-passed=\"2\" data-members=\"3\" data-buy-points=\"1\" data-setups-listing=\"1\" data-setups=\"3\" data-close=\"0\" data-open-trades=\"0\" data-closed=\"drift\">", mixed.Line, StringComparison.Ordinal);
-        Assert.EndsWith("<b class=\"market-open\">Each setup checks the market its own way here; 2 of 3 left their lists open.</b> 42.0% of S&P 400 stocks are above their 200-day average. Strong earnings' check needs 45% and closed its list.</p>", mixed.Line, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"g-v mixed\">Mixed: 2 of the 3 strategies that check can buy</span>", mixed.Line, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"g-s market-line\" data-index=\"S&P 400\" data-open=\"true\" data-breadth=\"0.42\" data-floor=\"none\" data-passed=\"2\" data-members=\"3\" data-buy-points=\"1\" data-setups-listing=\"1\" data-setups=\"3\" data-close=\"0\" data-open-trades=\"0\" data-closed=\"drift\">", mixed.Line, StringComparison.Ordinal);
+        Assert.EndsWith(">42.0% of S&P 400 stocks are above their 200-day average. Strong earnings needs 45%, so it can't buy now. Bounce in an uptrend and Breakout can: each checks the market its own way here. The other three don't check this.</span></button>", mixed.Line, StringComparison.Ordinal);
         Assert.Contains("<span class=\"family-empty-line\" data-picks=\"0\" data-flagged=\"false\">No picks tonight. Of the 3 S&P 400 members read, 2 no setup.</span>", mixed.Pullback, StringComparison.Ordinal);
         Assert.DoesNotContain("market check closed", mixed.Pullback, StringComparison.Ordinal);
         Assert.Contains(ClosedCard, mixed.Drift, StringComparison.Ordinal);

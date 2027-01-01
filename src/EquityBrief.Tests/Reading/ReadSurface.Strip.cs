@@ -66,20 +66,23 @@ public partial class ReadSurface
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{TheSwitch}"));
 
         Assert.Equal(0, quotes.Requests);
-        // From 24.46 the strip stands beneath the tiles at a glance and above every plan.
+        // The strip stands beneath the boxes at a glance and above every plan, whose prices they are said after its sentence.
         Assert.True(page.IndexOf("data-card=\"market-strip\"", StringComparison.Ordinal) > page.IndexOf("data-card=\"one-minute\"", StringComparison.Ordinal));
         Assert.True(page.IndexOf("data-card=\"market-strip\"", StringComparison.Ordinal) < page.IndexOf("data-card=\"plans\"", StringComparison.Ordinal));
-        Assert.Contains("<p class=\"strip-line\" data-quoted=\"false\">Prices as of the close of 2 Oct</p>", page, StringComparison.Ordinal);
-        Assert.Contains("<b class=\"st-level\">7,575.00</b><span class=\"st-change gain\"><span class=\"st-arrow\" aria-label=\"up\">▲</span> +1.00%</span>", page, StringComparison.Ordinal);
-        Assert.Contains("<b class=\"st-level\">$77.22</b><span class=\"st-change loss\"><span class=\"st-arrow\" aria-label=\"down\">▼</span> -1.00%</span>", page, StringComparison.Ordinal);
+        Assert.Contains(" <span class=\"strip-line\" data-quoted=\"false\">Prices as of the close of 2 Oct</span></p>", page, StringComparison.Ordinal);
+        Assert.Contains("<b class=\"st-level\">7,575.00</b><span class=\"st-change gain\"><span class=\"st-arrow\" aria-label=\"up\">▲</span> 1.00%</span>", page, StringComparison.Ordinal);
+        Assert.Contains("<b class=\"st-level\">$77.22</b><span class=\"st-change loss\"><span class=\"st-arrow\" aria-label=\"down\">▼</span> 1.00%</span>", page, StringComparison.Ordinal);
         Assert.Contains("<div class=\"strip-tile\" data-tile=\"nasdaq\" data-change=\"none\" data-quoted=\"false\" data-prior=\"false\"><span class=\"st-label\">QQQ</span><b class=\"st-level degraded\">not stored</b></div>", page, StringComparison.Ordinal);
         Assert.Contains("The S&P 500 rose 1.0% on the day", page, StringComparison.Ordinal);
 
-        // On the S&P 400 page the same strip, the share above the 200-day the index's own.
+        // On the S&P 400's page the same prices, the share above the 200-day average in no tile on either: the market check's box alone
+        // says it.
         var mid = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{TheSwitch}?universe=400"));
 
-        Assert.Contains("of S&P 400 stocks above their 200-day average", mid, StringComparison.Ordinal);
-        Assert.Contains("each setup that checks this reads its own floor", mid, StringComparison.Ordinal);
+        static string Prices(string drawn) => Assert.Single(Blocks(drawn, "<section class=\"card tn-markets\".*?</section>"));
+
+        Assert.Equal(Prices(page), Prices(mid));
+        Assert.DoesNotContain("200-day average", Prices(page), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -98,7 +101,7 @@ public partial class ReadSurface
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{TheSwitch}"));
 
-        Assert.Contains("<p class=\"strip-line\" data-quoted=\"true\">Delayed prices, 2:35 pm ET</p>", page, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"strip-line\" data-quoted=\"true\">Delayed prices, 2:35 pm ET</span></p>", page, StringComparison.Ordinal);
         Assert.Contains("<b class=\"st-level\">7,580.07</b><span class=\"st-change loss\">", page, StringComparison.Ordinal);
         Assert.Equal(1, quotes.Requests);
 

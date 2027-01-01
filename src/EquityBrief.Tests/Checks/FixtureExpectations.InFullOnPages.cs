@@ -198,7 +198,7 @@ public partial class FixtureExpectations
                 order => order.Ticker switch { "DRIB" => (57m, 55.8m, 56.5m), "DRIC" => (44m, 43m, 46m), _ => (200m, 200m, 200m) });
 
             Assert.Equal(
-                "Reached its buy price: DRIB (Strong earnings on the S&P 400, S&P 400, picked 5 Jan), seen by the 10 am check. Order filled at $56.00; price at the check $56.50. Delayed quote; confirmed by tonight's run.",
+                "Reached its buy price: DRIB (Strong earnings on the S&P 400, picked 5 Jan), seen by the 10 am check. Order filled at $56.00; price at the check $56.50. Delayed quote; confirmed by tonight's run.",
                 Assert.Single(sent, one => one.Text.Contains("DRIB", StringComparison.Ordinal) || one.Text.Contains("DRIC", StringComparison.Ordinal)).Text);
 
             var reached = await ReachedPages(store, InNewYork(OrderSecondDay, 10, 30));

@@ -348,7 +348,7 @@ public partial class ReadSurface
         Assert.Contains("an equal amount in each stock, whatever its stop, and no buy without the cash for it.", account, StringComparison.Ordinal);
         Assert.DoesNotContain("1% of the account risked", account, StringComparison.Ordinal);
         Assert.Contains("1 week after the low (SPY: 20 weeks)", account, StringComparison.Ordinal);
-        Assert.Contains("-1.51 points a holding more than " + (family == "heavyweight" ? "its size cut" : "the index's stocks over the same days"), Words(new MarkRenderer().HowItHasDone(page, head, new PaperLink("500"))), StringComparison.Ordinal);
+        Assert.Contains("1.51 percentage points a holding less than " + (family == "heavyweight" ? "its size cut" : "the index's stocks over the same days"), Words(new MarkRenderer().HowItHasDone(page, head, new PaperLink("500"))), StringComparison.Ordinal);
 
         // Settings no night has run yet hold no account in the sums, and their card names their own index's fund all the same.
         var early = page with { Sums = sums with { Families = new Dictionary<string, VerdictFamilyView>(StringComparer.Ordinal) { [family] = new([], [], [], []) } }, Fund = new PaperFundView("IJR", null, null, null) };

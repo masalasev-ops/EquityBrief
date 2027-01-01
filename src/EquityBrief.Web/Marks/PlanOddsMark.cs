@@ -102,8 +102,8 @@ public static class PlanOddsMark
     // see: A card whose book sells at its reshuffle holds no odds and says so, and a card missing its time limit is reported
     public static string None(string why) => $"<div class=\"odds\" data-odds-none><p class=\"rnote\">{WebUtility.HtmlEncode(why)}</p></div>";
 
-    // One bar of 10 trades, each piece as wide as its count and naming itself as so many in 10, a piece of none left out;
-    // beneath it the same pieces in words, which a narrow screen reads in place of the words inside them.
+    // One bar of 10 trades, each piece as wide as its count, a piece of none left out; beneath it the same pieces in words, each
+    // naming itself as so many in 10, since a piece of 1 or 2 in 10 is narrower than its words.
     static string Bar((int Take, int Time, int Stop) counts, bool takesProfit, bool soft)
     {
         var html = new StringBuilder($"<span class=\"mbar-wrap\"><span class=\"mbar{(soft ? " soft" : string.Empty)}\">");
@@ -118,10 +118,8 @@ public static class PlanOddsMark
         {
             if (count > 0)
             {
-                var words = PlanOdds.PieceWords(count, ended);
-
-                html.Append(CultureInfo.InvariantCulture, $"<i class=\"{kind}\" style=\"width:{count * 10}%\" data-piece=\"{kind}\"><b>{words}</b></i>");
-                caption.Add(string.Create(CultureInfo.InvariantCulture, $"<span class=\"{kind}\">{words}</span>"));
+                html.Append(CultureInfo.InvariantCulture, $"<i class=\"{kind}\" style=\"width:{count * 10}%\" data-piece=\"{kind}\"></i>");
+                caption.Add(string.Create(CultureInfo.InvariantCulture, $"<span class=\"{kind}\">{PlanOdds.PieceWords(count, ended)}</span>"));
             }
         }
 

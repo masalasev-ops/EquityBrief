@@ -539,7 +539,7 @@ public partial class FixtureExpectations
 
         AccountStored(store, ToldOth, ["It sold."], null, null, telling: 2);
 
-        Assert.Null((await reads.StoryAsync(new OrderStatus(ToldOth.Index, ToldOth.Who, "OTH", new(2026, 9, 15), OrderStatus.Sold)))!.Words);
+        Assert.Null((await reads.StoryAsync(new OrderStatus(ToldOth.Index, ToldOth.Who, "OTH", new(2026, 9, 15), OrderStatus.Sold) { BoughtOn = new(2026, 9, 16), On = new(2026, 9, 25) }))!.Words);
 
         // The same stock under another strategy's trade is another trade.
         Assert.False(TradeStoryFacts.IsAskedAgain("MID", "Bounce in an uptrend on the S&P 400", "NTNX", new(2026, 10, 21)));
@@ -584,8 +584,8 @@ public partial class FixtureExpectations
 
         Assert.Equal(0, feed.Requests);
         Assert.Equal(rows, Scalar(store, "SELECT (SELECT COUNT(*) FROM trade_story) * 1000 + (SELECT COUNT(*) FROM run_log);"));
-        Assert.Equal("It sold on its take-profit.", (await reads.StoryAsync(new OrderStatus(ToldAes.Index, ToldAes.Who, "AES", new(2026, 11, 4), OrderStatus.Sold)))!.Words!.Why.Single().Text);
-        Assert.Equal("Breakout picked NTX on the night of 15 Sep.", (await reads.StoryAsync(new OrderStatus(ToldOth.Index, ToldOth.Who, "OTH", new(2026, 9, 15), OrderStatus.Sold)))!.Words!.Happened.Single().Text);
+        Assert.Equal("It sold on its take-profit.", (await reads.StoryAsync(new OrderStatus(ToldAes.Index, ToldAes.Who, "AES", new(2026, 11, 4), OrderStatus.Sold) { BoughtOn = new(2026, 11, 5), On = new(2026, 12, 1) }))!.Words!.Why.Single().Text);
+        Assert.Equal("Breakout picked NTX on the night of 15 Sep.", (await reads.StoryAsync(new OrderStatus(ToldOth.Index, ToldOth.Who, "OTH", new(2026, 9, 15), OrderStatus.Sold) { BoughtOn = new(2026, 9, 16), On = new(2026, 9, 25) }))!.Words!.Happened.Single().Text);
     }
 
     // Every account the store held is its trade's first after the table is rebuilt, each column as it was and in the order written,

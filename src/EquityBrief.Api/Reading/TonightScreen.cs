@@ -336,7 +336,10 @@ public static partial class TonightScreen
                     _ => $"excluded: {string.Join(", ", gate.Exclusions)}",
                 };
 
-                return new WatchCell(row, nameByTicker.GetValueOrDefault(one.Ticker), one.AddedOn, said, gate is { Passed: true }, Nearest(one.Ticker, gate, results ?? []), cellByTicker.GetValueOrDefault(one.Ticker));
+                return new WatchCell(row, nameByTicker.GetValueOrDefault(one.Ticker), one.AddedOn, said, gate is { Passed: true }, Nearest(one.Ticker, gate, results ?? []), cellByTicker.GetValueOrDefault(one.Ticker))
+                {
+                    Said = gate is null ? WatchWords.NoAnswer : WatchWords.PriceChecks(gate.Passed, gate.Rank, EquityBrief.Core.Families.FamilyRule.GatesOf(gate.Gates), gate.Exclusions),
+                };
             }),
         ];
     }
@@ -355,16 +358,23 @@ public static partial class TonightScreen
 
             answers.Add(gate.Passed
                 ? new NearestSetup(EquityBrief.Core.Families.SetupFamilies.Pullback, 0, null, null)
-                : new NearestSetup(EquityBrief.Core.Families.SetupFamilies.Pullback, Math.Max(failed.Length, gate.Exclusions.Count > 0 ? 1 : 0), failed.FirstOrDefault()?.Name ?? "an exclusion", failed.FirstOrDefault()?.Reason ?? string.Join(", ", gate.Exclusions)));
+                : new NearestSetup(EquityBrief.Core.Families.SetupFamilies.Pullback, Math.Max(failed.Length, gate.Exclusions.Count > 0 ? 1 : 0), failed.FirstOrDefault()?.Name ?? "an exclusion", failed.FirstOrDefault()?.Reason ?? string.Join(", ", gate.Exclusions))
+                {
+                    Misses = WatchWords.Misses(EquityBrief.Core.Families.SetupFamilies.Pullback, EquityBrief.Core.Families.FamilyRule.GatesOf(gate.Gates), gate.Exclusions),
+                });
         }
 
         foreach (var result in results.Where(one => one.Ticker == ticker))
         {
-            var missed = EquityBrief.Core.Families.FamilyRule.GatesOf(result.Gates).FirstOrDefault(one => !one.Passed);
+            var gates = EquityBrief.Core.Families.FamilyRule.GatesOf(result.Gates);
+            var missed = gates.FirstOrDefault(one => !one.Passed);
 
             answers.Add(result.Passed
                 ? new NearestSetup(result.Family, 0, null, null)
-                : new NearestSetup(result.Family, Math.Max(result.Missed, result.Exclusions.Count > 0 ? 1 : 0), missed?.Name ?? "an exclusion", missed?.Reason ?? string.Join(", ", result.Exclusions)));
+                : new NearestSetup(result.Family, Math.Max(result.Missed, result.Exclusions.Count > 0 ? 1 : 0), missed?.Name ?? "an exclusion", missed?.Reason ?? string.Join(", ", result.Exclusions))
+                {
+                    Misses = WatchWords.Misses(result.Family, gates, result.Exclusions),
+                });
         }
 
         return answers

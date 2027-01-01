@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using EquityBrief.Core.Bars;
 using EquityBrief.Core.Chart;
 
@@ -104,7 +105,23 @@ public static class DataCheck
 
     static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    static string Money(decimal price) => price.ToString("#,##0.00", CultureInfo.InvariantCulture);
+    // A price in dollars and cents, and one under a cent to the figures it has, since in cents it would read nothing.
+    public static string Money(decimal price) => price.ToString(price is > 0m and < 0.01m ? "0.00####" : "#,##0.00", CultureInfo.InvariantCulture);
+
+    // Where a price moved from and to, in cents, and to the figures it has where the two would read alike.
+    static string Moved(decimal from, decimal to) => Money(from) == Money(to)
+        ? Invariant($"from ${from:0.00####} to ${to:0.00####}")
+        : Invariant($"from ${Money(from)} to ${Money(to)}");
+
+    // A finding in the words the check says it in now: one stored before spoke of the operator, of a price under a cent as nothing, and
+    // of a move within a cent as from a price to itself.
+    public static string Said(string stored) =>
+        Regex.Replace(
+                Regex.Replace(stored, @"(?<![\d.,])\$?0\.00(?!\d)", "under a cent", RegexOptions.CultureInvariant),
+                @"\bfrom (?<close>\$?[\d,]+\.\d+) to \k<close>(?!\d)", "both closes ${close} to the nearest cent", RegexOptions.CultureInvariant)
+            .Replace("from under a cent to under a cent", "both closes under a cent", StringComparison.Ordinal)
+            .Replace("no session the operator marked", "no day you marked", StringComparison.Ordinal)
+            .Replace("a session the operator marked", "a day you marked", StringComparison.Ordinal);
 
     static string Shares(double volume) => volume.ToString("#,##0", CultureInfo.InvariantCulture);
 
@@ -265,7 +282,7 @@ public static class DataCheck
             var (kind, says) = IsThin(stretch)
                 ? (Thin, Invariant($"On {Day(session.Session)} the candle has no volume in a thin stretch, whose median volume is {Shares(stretch.Median)} shares."))
                 : at > 0 && CopiedCandle.Is(0, session.Open, session.High, session.Low, session.Close, sessions[at - 1].Close)
-                    ? (Copied, Invariant($"On {Day(session.Session)} the candle has no volume and every price the close before, {Money(session.Close)}, in a liquid stretch."))
+                    ? (Copied, Invariant($"On {Day(session.Session)} the candle has no volume and every price the close before, ${Money(session.Close)}, in a liquid stretch."))
                     : (Liquid, Invariant($"On {Day(session.Session)} the candle has no volume in a liquid stretch, whose median volume is {Shares(stretch.Median)} shares."));
 
             findings.Add(new(stock.Ticker, session.Session, NoVolume, kind, says));
@@ -287,7 +304,7 @@ public static class DataCheck
             }
 
             var change = (session.Close / before.Close) - 1;
-            var moved = Invariant($"On {Day(session.Session)} the close {(change > 0 ? "rose" : "fell")} {Percent(Math.Abs(change))} in a day, from {Money(before.Close)} to {Money(session.Close)}");
+            var moved = Invariant($"On {Day(session.Session)} the close {(change > 0 ? "rose" : "fell")} {Percent(Math.Abs(change))} in a day, {Moved(before.Close, session.Close)}");
             var fall = before.RawClose is { } rawBefore && session.RawClose is { } raw ? rawBefore - raw : before.Close - session.Close;
             var stretch = StretchAt(sessions, at);
             var heavy = stretch.Median > 0 && session.Volume >= HeavyMultiple * stretch.Median;
@@ -297,9 +314,9 @@ public static class DataCheck
                 stock.Splits.FirstOrDefault(split => Between(split.ExDate) && SplitCarry.Reads(session.Close / before.Close, split.NewShares, split.OldShares)) is { } split
                     ? (ByAnAction, Invariant($"{moved}, matching a split the provider records of {split.NewShares:0.####} for {split.OldShares:0.####} that the closes still carry."))
                 : fall > 0 && stock.Dividends.FirstOrDefault(dividend => before.Session <= dividend.ExDate && dividend.ExDate <= session.Session && dividend.Amount >= fall / 2) is { } dividend
-                    ? (ByAnAction, Invariant($"{moved}, on a dividend of {Money(dividend.Amount)}."))
+                    ? (ByAnAction, Invariant($"{moved}, on a dividend of ${Money(dividend.Amount)}."))
                 : stock.Marks?.FirstOrDefault(mark => mark.Session == session.Session || mark.Session == before.Session) is { } mark
-                    ? (Marked, Invariant($"{moved}, on a session the operator marked {mark.Kind}."))
+                    ? (Marked, Invariant($"{moved}, on a day you marked {mark.Kind}."))
                 : IsThin(stretch)
                     ? (Thin, Invariant($"{moved}, in a thin stretch whose median volume is {Shares(stretch.Median)} shares."))
                 : heavy
@@ -307,8 +324,8 @@ public static class DataCheck
                 : jumpsEachSession.GetValueOrDefault(session.Session) >= WideStocks
                     ? (Wide, Invariant($"{moved}, one of {jumpsEachSession[session.Session]} stocks jumping that session."))
                 : BackAt(sessions, at) is { } back
-                    ? (SpikeBack, Invariant($"{moved}, back to {Money(sessions[back].Close)} on {Day(sessions[back].Session)} on no more than usual volume."))
-                    : (Unexplained, Invariant($"{moved}, on no more than usual volume, with no stored action and no session the operator marked."));
+                    ? (SpikeBack, Invariant($"{moved}, back to ${Money(sessions[back].Close)} on {Day(sessions[back].Session)} on no more than usual volume."))
+                    : (Unexplained, Invariant($"{moved}, on no more than usual volume, with no stored action and no day you marked."));
 
             findings.Add(new(stock.Ticker, session.Session, Jump, kind, says));
         }
@@ -354,7 +371,7 @@ public static class DataCheck
 
             if (DividendCarry.NotCarried(DividendCarry.Gap(paid, across.Before.Close, across.Before.RawClose!.Value, across.After.Close, across.After.RawClose!.Value)))
             {
-                findings.Add(new(stock.Ticker, dividend.ExDate, NotCarried, Dividend, Invariant($"The provider records a dividend of {Money(dividend.Amount)} on {Day(dividend.ExDate)} that the closes do not carry.")));
+                findings.Add(new(stock.Ticker, dividend.ExDate, NotCarried, Dividend, Invariant($"The provider records a dividend of ${Money(dividend.Amount)} on {Day(dividend.ExDate)} that the closes do not carry.")));
             }
         }
     }

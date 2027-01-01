@@ -60,7 +60,7 @@ public partial class FixtureExpectations
         var closed = MarkRenderer.ReviewedPart(new PickReviewView(48, 24, 0.5, ["rsi", "return_quarter"], plan, 1.25, new DateOnly(2026, 12, 14)) { Stands = PickStands.Closed }, "S&P 600");
 
         Assert.Contains("<p class=\"card-review\" data-cases=\"48\" data-real=\"1.25\">", closed, StringComparison.Ordinal);
-        Assert.Contains("of the 48 most like it under a 2-week plan taking profit at 2 times the risk, 24 (50%) reached the take-profit before the stop; on average $0.50 made or lost per $1 risked after trading costs.", closed, StringComparison.Ordinal);
+        Assert.Contains("of the 48 most like it under a 2-week plan taking profit at 2 times the risk, 24 (50%) reached the take-profit before the stop; on average they made $0.50 per $1 risked after trading costs.", closed, StringComparison.Ordinal);
         Assert.Contains("This pick closed on 14 Dec 2026: it came to $1.25 per $1 risked before trading costs, against the $0.50 the past cases like it made on average after them.", closed, StringComparison.Ordinal);
         Assert.Contains("<details class=\"fold card-push\"><summary>The readings the past cases were matched on</summary>", closed, StringComparison.Ordinal);
         Assert.Contains("Matched on 2 readings", closed, StringComparison.Ordinal);

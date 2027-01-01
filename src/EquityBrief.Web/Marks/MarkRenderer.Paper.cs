@@ -66,6 +66,13 @@ public sealed record PaperBoughtView(
     // The instant a trade you took was recorded, which its exit press names; none for a trade a rule's account bought.
     public string? TakenAt { get; init; }
 
+    // How many shares you recorded for a trade of yours, none where you recorded it without them and none for a trade a rule's account
+    // bought.
+    public decimal? OwnShares { get; init; }
+
+    // Whether you recorded selling a trade of yours, where no rule's stop, take-profit or last day ended it.
+    public bool SoldByYou { get; init; }
+
     // What the day's checks saw of its take-profit or its stop, in Reached today's words, until the night records the day; its
     // row states it in place of where it stands.
     // see: A take-profit or stop a check saw is stated on the stock's page and on Accounts as on Reached today until the night records it
@@ -1418,12 +1425,12 @@ public sealed partial class MarkRenderer
     }
 
     // Your own trades on the index, as their account: its count in one line, its return, its worst drop and its return less
-    // the fund's, the day it starts and its trade log; or that you have taken none.
+    // the fund's, the day it starts and its trade log; or that you have taken none and where a trade is recorded.
     public string PaperYours(PaperAccountView? you, string universe)
     {
         if (you is null || you.Trades == 0)
         {
-            return "<p class=\"degraded\" data-yours=\"none\">You have recorded no trade of your own on this index. Press \"I bought this\" on a stock's page to follow a trade you placed; your trades stand here apart from the system's, and no test reads them.</p>";
+            return Formatted($"<p class=\"degraded\" data-yours=\"none\">To follow a trade you placed, open the stock's plan on <a href=\"{App.SinglePageApp.TonightRoute}?universe={Uri.EscapeDataString(universe)}\">Plans</a> and press \"I bought this\" in it. Your trades stand here apart from the system's, and no test reads them.</p>");
         }
 
         var walk = you.Walk;
@@ -1434,7 +1441,7 @@ public sealed partial class MarkRenderer
 
         if (walk is { } shown)
         {
-            html.Append(Invariant, $" · return {(shown.Return is { } r ? PaperPercent(r) : "<span class=\"degraded\">not read</span>")} · worst drop {(shown.WorstDrop is { } w ? Formatted($"{w * 100:0.0}%") : "<span class=\"degraded\">not read</span>")} · against the fund {(shown.Difference is { } d ? PaperPercent(d) : shown.FundFrom is { } from ? Formatted($"<span class=\"degraded\">not stored before {DayOf(from)}</span>") : "<span class=\"degraded\">not read</span>")}");
+            html.Append(Invariant, $" · sized by your account's settings and not by the shares you recorded: return {(shown.Return is { } r ? PaperPercent(r) : "<span class=\"degraded\">not read</span>")} · worst drop {(shown.WorstDrop is { } w ? Formatted($"{w * 100:0.0}%") : "<span class=\"degraded\">not read</span>")} · against the fund {(shown.Difference is { } d ? PaperPercent(d) : shown.FundFrom is { } from ? Formatted($"<span class=\"degraded\">not stored before {DayOf(from)}</span>") : "<span class=\"degraded\">not read</span>")}");
         }
 
         html.Append(Invariant, $"{(you.Since is { } since ? Formatted($" · from <span class=\"day\">{DayOf(since)}</span>") : string.Empty)} · <a class=\"paper-log\" href=\"{LogHref(universe, you)}\">your trades</a></p>");

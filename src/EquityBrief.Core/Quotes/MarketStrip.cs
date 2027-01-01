@@ -25,16 +25,15 @@ public static class MarketStrip
     // How long the read surface keeps Yahoo's answer before it asks again.
     public const int CacheMinutes = 5;
 
-    public const string Breadth = "above-average";
-
     public const string TenYear = "ten-year";
 
     public const string ThreeMonth = "three-month";
 
     public const string Vix = "vix";
 
-    // Each tile: its key, its label, the series the store keeps its closes under, none for the breadth and the yields, which
-    // the night stores elsewhere, and the symbol Yahoo answers it under, none where Yahoo answers nothing for it.
+    // Each tile: its key, its label, the series the store keeps its closes under, none for the yields, which the night stores
+    // elsewhere, and the symbol Yahoo answers it under, none where Yahoo answers nothing for it. The share of stocks above their
+    // 200-day average is the market check's and stands in its box alone.
     public static IReadOnlyList<(string Key, string Label, string? Series, string? Yahoo)> Tiles { get; } =
     [
         ("index", "S&P 500", MarketCloses.Index, "^GSPC"),
@@ -42,7 +41,6 @@ public static class MarketStrip
         ("small", "S&P 600 (IJR)", "IJR", "IJR"),
         ("nasdaq", "QQQ", Nasdaq, "QQQ"),
         ("dow", "DIA", Dow, "DIA"),
-        (Breadth, "Breadth", null, null),
         (Vix, "VIX", MarketCloses.Vix, "^VIX"),
         (TenYear, "US 10Y", null, null),
         (ThreeMonth, "US 3M", null, null),

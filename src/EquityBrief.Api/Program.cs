@@ -2438,36 +2438,43 @@ static bool Traded(DateOnly day)
 // `/screens/tonight/<date>` to an earlier one, which is the pair 15.3's routes
 // name. From 22.16 `/screens/home` is Home, drawn from the newest night by the same reads Tonight is drawn from.
 // see: Home is the landing page for a reader new to investing, drawn by code from the newest night's figures in plain words
-// Tonight draws the rules alone, with one line beneath its tiles saying how many the AI stock picker picked on the index on its
-// newest night and the way to them.
+// Tonight draws the rules alone, with one box in its row saying how many the AI stock picker picked on the index on the night, which
+// presses to them. The read-only copy, which holds no page of the picker's, draws none.
 // see: The AI stock picker has a menu of its own, and Tonight and Paper trading show the rules alone
+// see: The top of Plans says each fact once, and its market box counts the strategies whose own check lets them buy
 app.MapGet("/screens/tonight/{night?}", async (string? night, HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, SpendCaps caps, IClock clock, StoreLocation store, StripQuotes stripQuotes) =>
 {
     var screen = await TonightScreenAsync(night, request, read, marks, page, caps, clock, store, stripQuotes, false);
     var within = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
-
-    // On the newest night, the morning the picker failed for it, the failure in place of its count; and once it has stored the
-    // night's picks on the index, the open they are for.
-    // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
-    var newest = night is not { Length: > 0 };
-    var failed = !newest || copying ? null : await read.PickerFailedAsync();
-    var open = newest ? await PickerOpenLineAsync(read, within) : string.Empty;
 
     if (screen is not Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult drawn)
     {
         return screen;
     }
 
+    return Results.Content(SinglePageApp.WithPickerBox(drawn.ResponseContent ?? string.Empty, copying ? string.Empty : await PickerBoxAsync(read, within, night)), drawn.ContentType);
+});
+
+// The AI stock picker's box on Plans for the night the page draws. On the newest night, the morning the picker failed for it, the
+// failure in place of its count; and once it has stored the night's picks on the index, those and the open they are for, whatever a
+// later run of the night came to. An earlier night says what it picked that night.
+// see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
+// see: An earlier night's Plans says how many the AI stock picker picked that night and never that it has yet to pick
+async Task<string> PickerBoxAsync(ReadApi read, UniverseChoice within, string? night)
+{
     var (runs, picks, newestNight) = (await read.JudgeRunsAsync(), await read.JudgePicksAsync(), await read.NewestNightAsync());
 
-    // see: An earlier night's Plans says how many the AI stock picker picked that night and never that it has yet to pick
-    var line = failed is not null ? SinglePageApp.PickerNotRunLine(MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.PickerKey), within)
-        : !newest && DateOnly.TryParseExact(night, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var past) && past < newestNight
-            ? SinglePageApp.PickerNightLine(PickedOn(runs, picks, within.Code, past), past, within)
-            : SinglePageApp.PickerTonightLine(PickedTonight(runs, picks, within.Code, newestNight), within);
+    if (DateOnly.TryParseExact(night, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var past) && past < newestNight)
+    {
+        return SinglePageApp.PickerNightBox(PickedOn(runs, picks, within.Code, past), past, within);
+    }
 
-    return Results.Content(SinglePageApp.AfterGlance(drawn.ResponseContent ?? string.Empty, line + open), drawn.ContentType);
-});
+    var stored = newestNight is { } latest && runs.Any(run => run.Index == within.Code && ReadApi.HasPicked(run, latest));
+
+    return !stored && await read.PickerFailedAsync() is not null
+        ? SinglePageApp.PickerNotRunBox(MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.PickerKey), within)
+        : SinglePageApp.PickerTonightBox(PickedTonight(runs, picks, within.Code, newestNight), (await read.PickerOpenAsync(within.Code))?.Open, within);
+}
 
 // How many the AI stock picker picked on an index on an earlier night, off the newest run of the version running that night;
 // none where it did not pick that night.
@@ -2519,6 +2526,10 @@ async Task<IResult> TonightScreenAsync(
     var aboutNight = NightFrom(await read.RunLogAsync(about), about, clock, store);
     var notice = page.NightNotice(marks, aboutNight);
 
+    // A page of cards says when its own night finished beside what ran, and draws the notice of a night in any other state.
+    var finished = aboutNight.State == NightStates.Finished && aboutNight.Session == dated ? aboutNight.LastWritten : null;
+    var overCards = finished is null ? notice : string.Empty;
+
     // A night not yet run draws no notice, and the date line says when it starts.
     // see: The date line names tonight's night by the start the most of the newest seven nights share
     var due = SinglePageApp.NightDue(aboutNight, EquityBrief.Core.Time.NightTime.Usual(await read.NightRunIdsAsync()), clock.SessionZone);
@@ -2532,13 +2543,16 @@ async Task<IResult> TonightScreenAsync(
     // regular session is open Yahoo's quotes, asked at most once every five minutes.
     // see: The market strip draws each market's close and its change on the day from the night's store, and Yahoo's delayed quote in the session
     var (quoted, quotedAt) = !copying && await read.NewestNightAsync() == dated ? await stripQuotes.AskAsync(clock.UtcNow, clock.SessionZone) : (null, null);
-    var strip = await MarketStripScreen.DrawAsync(read, marks, reading, dated, quoted, quotedAt);
+    var strip = SinglePageApp.MarketsBox(await MarketStripScreen.DrawAsync(read, marks, dated, quoted, quotedAt));
 
     // The live alarm's flag on each family of the index chosen, as its newest period stands, drawn on the newest night.
     // see: The live alarm flags a rule whose edge stood under its reference's fifth percentile two periods running
     if (night is not { Length: > 0 })
     {
-        notice += SinglePageApp.LoopAlarmNotice(reading, await read.LoopFlagsAsync(reading.Code));
+        var alarm = SinglePageApp.LoopAlarmNotice(reading, await read.LoopFlagsAsync(reading.Code));
+
+        notice += alarm;
+        overCards += alarm;
     }
 
     if (reading != Universes.Large)
@@ -2550,7 +2564,7 @@ async Task<IResult> TonightScreenAsync(
         {
             if (home)
             {
-                return await HomeAsync(read, page, marks, store, reading, dated, aboutNight, null, [], null, new Dictionary<string, UniverseCell>(StringComparer.Ordinal), (_, _) => null);
+                return await HomeAsync(read, page, marks, store, reading, dated, aboutNight, null, [], null, new Dictionary<string, UniverseCell>(StringComparer.Ordinal), (_, _) => null, beforeStrategies: indexHeld.Count > 0 && dated < indexHeld.Min());
             }
 
             return Results.Content(
@@ -2792,6 +2806,8 @@ async Task<IResult> TonightScreenAsync(
         var indexMoves = await read.TypicalMovesAsync(dated);
         var indexExtras = new SinglePageApp.TonightExtras(strip, await PlacedCardsAsync(read, reading.Code, dated, indexLine.Groups, indexCardContext), request.Query["plan"].FirstOrDefault(), request.Query[SinglePageApp.HomeSetupKey].FirstOrDefault())
         {
+            Watching = (await read.WatchedAsync()).Count,
+            Finished = finished,
             Asked = PlansAskedOf(request, dated, await read.NewestNightAsync()),
             Accounts = indexAccounts,
             OddsOf = buy => indexCardContext.Odds.For(reading.Code, dated, buy),
@@ -2804,7 +2820,7 @@ async Task<IResult> TonightScreenAsync(
         };
 
         return Results.Content(
-            notice + page.IndexTonightRegion(
+            overCards + page.IndexTonightRegion(
                 marks,
                 dated,
                 reading,
@@ -2838,7 +2854,7 @@ async Task<IResult> TonightScreenAsync(
 
     if (home && ((first is { } begins && dated < begins) || (await read.ListingsAsync(dated)).Count == 0))
     {
-        return await HomeAsync(read, page, marks, store, reading, dated, aboutNight, null, [], null, new Dictionary<string, UniverseCell>(StringComparer.Ordinal), (_, _) => null);
+        return await HomeAsync(read, page, marks, store, reading, dated, aboutNight, null, [], null, new Dictionary<string, UniverseCell>(StringComparer.Ordinal), (_, _) => null, beforeStrategies: first is { } started && dated < started);
     }
 
     if (first is { } start && dated < start)
@@ -3204,7 +3220,8 @@ async Task<IResult> TonightScreenAsync(
                     .Concat(familyResults.Where(result => result.Passed).Select(result => result.Ticker))
                     .Concat(largeIndexResults.Where(result => result.Passed).Select(result => result.Ticker)),
                 dipResults),
-            universe.Count) with
+            universe.Count,
+            TonightScreen.LargeChecks(ruleView, familyResults)) with
         {
             Dip = dipNight is null ? null : TonightScreen.DipSettingWords(dipNight),
             DipOpen = dipNight?.MarketOpen ?? false,
@@ -3235,7 +3252,7 @@ async Task<IResult> TonightScreenAsync(
             homeGates.TryAdd((result.Family, result.Ticker), result.Gates);
         }
 
-        return await HomeAsync(read, page, marks, store, reading, dated, aboutNight, line, cards ?? [], cards is null ? null : await ImprovingCardAsync(read, reading.Code, dated, cells), cells, (family, ticker) => homeGates.GetValueOrDefault((family, ticker)), heavyweights: heavyweights, quality: cards is null ? null : await QualityCardAsync(read, reading.Code, dated, cells), odds: cardContext.Odds);
+        return await HomeAsync(read, page, marks, store, reading, dated, aboutNight, line, cards ?? [], cards is null ? null : await ImprovingCardAsync(read, reading.Code, dated, cells), cells, (family, ticker) => homeGates.GetValueOrDefault((family, ticker)), heavyweights: heavyweights, quality: cards is null ? null : await QualityCardAsync(read, reading.Code, dated, cells), odds: cardContext.Odds, beforeStrategies: line is null, earlyShare: market?.Breadth);
     }
 
     // From the operator's order of 2026-11-26, on a night the families drew the page, the strip beneath the tiles and each
@@ -3247,6 +3264,7 @@ async Task<IResult> TonightScreenAsync(
         ? null
         : new SinglePageApp.TonightExtras(strip, await PlacedCardsAsync(read, reading.Code, dated, largeGroups, cardContext), request.Query["plan"].FirstOrDefault(), request.Query[SinglePageApp.HomeSetupKey].FirstOrDefault())
         {
+            Finished = finished,
             Asked = PlansAskedOf(request, dated, await read.NewestNightAsync()),
             OddsOf = buy => cardContext.Odds.For(reading.Code, dated, buy),
             TypicalOf = ticker => largeMoves.TryGetValue(ticker, out var move) ? move : null,
@@ -3259,7 +3277,7 @@ async Task<IResult> TonightScreenAsync(
         };
 
     return Results.Content(
-        notice + (largeExtras is null ? strip : string.Empty) + page.TonightRegion(
+        (largeExtras is null ? notice + strip : overCards) + page.TonightRegion(
             marks,
             dated,
             universe.Count,
@@ -3294,14 +3312,14 @@ async Task<IResult> TonightScreenAsync(
         "text/html; charset=utf-8");
 }
 
-// Each order still waiting for its price with the card the night it was placed stored for it, matched by its setup and stock,
-// none where that night stored no card; its plan and its checks are that night's, and the close its price is held to is the one of
-// the night drawn.
+// Each order Plans draws, still waiting, bought that day or reached that day, with the card the night it was placed stored for it,
+// matched by its setup and stock, none where that night stored no card; its plan and its checks are that night's, and the close its
+// price is held to is the one of the night drawn.
 // see: A waiting order's plan is the one stored on the night it was placed, its checks said as that night's
 static async Task<IReadOnlyDictionary<string, DecisionCardView>> PlacedCardsAsync(ReadApi read, string index, DateOnly drawn, TradeGroupsView? groups, CardContext context)
 {
     var placed = new Dictionary<string, DecisionCardView>(StringComparer.Ordinal);
-    var orders = groups?.StillWaitingOrders ?? [];
+    IReadOnlyList<WaitingOrderView> orders = groups is null ? [] : [.. groups.StillWaitingOrders, .. groups.BoughtTodayOrders, .. groups.ReachedTodayOrders];
 
     foreach (var night in orders.Select(order => order.Listed).Distinct())
     {
@@ -3839,8 +3857,8 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
         LongPooled = await read.PooledAsync(history: EquityBrief.Core.Loop.LongTest.Long),
     };
 
-    // Your trades name the rule whose card each was taken from, its take-profit, its trailing stop and its time limit, as the
-    // trade you took stores them.
+    // Your trades name the rule whose card each was taken from, its take-profit, its trailing stop, its time limit and the shares you
+    // recorded, as the trade you took stores them.
     if (drawn.Yours.Count > 0)
     {
         var taken = (await read.TakenTradesAsync()).Where(trade => trade.Index == reading.Code).ToArray();
@@ -3848,7 +3866,7 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
         drawn = drawn with
         {
             Yours = [.. drawn.Yours.Select(trade => taken.FirstOrDefault(one => one.Ticker == trade.Ticker && one.FillDate == trade.Bought && one.Fill == trade.Buy) is { } own
-                ? trade with { Family = own.Family, Listed = own.Night, Target = own.Target, Trails = own.Trail is not null, Cap = own.Cap, TakenAt = own.TakenAt }
+                ? trade with { Family = own.Family, Listed = own.Night, Target = own.Target, Trails = own.Trail is not null, Cap = own.Cap, TakenAt = own.TakenAt, OwnShares = own.Shares, SoldByYou = own is { EndedOn: null, ExitDate: not null } }
                 : trade)],
         };
     }
@@ -4051,7 +4069,9 @@ async Task<IResult> HomeAsync(
     int? highSessions = null,
     HeavyweightCardView? heavyweights = null,
     QualityCardView? quality = null,
-    PlanOddsHeld? odds = null)
+    PlanOddsHeld? odds = null,
+    bool beforeStrategies = false,
+    double? earlyShare = null)
 {
     var running = aboutNight.Session > dated && aboutNight.State is NightStates.Running or NightStates.Waiting or NightStates.Unfinished;
     var stored = await read.StripAsync(dated, MarketStripScreen.Series, MarketStripScreen.VixSessions);
@@ -4243,8 +4263,10 @@ async Task<IResult> HomeAsync(
             [.. standings.Strategies.Select(one => (Stands: one, Head: heads.FirstOrDefault(head => head.Family == one.Family))).Select(one => new HomeRuleRow(one.Stands.Family, one.Head?.Revision?.Name ?? "its starting settings", one.Stands.Since, one.Stands.Account) { NewFrom = one.Head?.NewFrom })]);
     }
 
-    // On the S&P 400 and 600 each rule checks its own market level, a rule reading none counted open.
-    var checks = ownShare is null ? null : line?.Checks;
+    // The strategies' own market checks, the ones Plans' box counts; each with a level of its own where the night's line draws none
+    // for them all.
+    // see: Home and Plans and the Run page name a night's market by one rule, and never as healthy while a strategy's own check is closed
+    IReadOnlyList<EquityBrief.Core.Paper.StrategyCheck> checks = line is null ? [] : MarkRenderer.ChecksOf(line);
 
     // From 24.15 Home drawn for a past night: its picks as they were listed, each with what has happened since, read off the
     // live rules' trades as the newest night stores them and the newest close of each stock still held.
@@ -4272,9 +4294,8 @@ async Task<IResult> HomeAsync(
         reading,
         dated,
         running,
-        ownShare ?? line?.Breadth,
-        checks is { Count: > 0 } ? null : line?.Floor,
-        line?.Open ?? false,
+        ownShare ?? line?.Breadth ?? (beforeStrategies ? earlyShare : null),
+        line?.Checks is null ? line?.Floor : null,
         Moved(SeriesOf(reading)),
         [.. Universes.Offered.Where(choice => choice != reading).Select(choice => (choice.Name, Moved(SeriesOf(choice))))],
         Moved(EquityBrief.Core.Families.MarketCloses.Vix),
@@ -4282,12 +4303,12 @@ async Task<IResult> HomeAsync(
         carded,
         carded.Length + heldAgain.Count(card => card.HeldAgain is { Ordered: true }),
         opens.EndsWith("'s", StringComparison.Ordinal) ? opens[..^2] : opens,
-        (checks is { Count: > 0 } ? checks.All(check => !check.Open) : line is { Open: false }) ? "The market was too weak for the rules to buy tonight." : "No stock met every rule tonight.",
-        past,
-        checks is { Count: > 0 } ? checks.Count(check => check.Open) : null,
-        checks is { Count: > 0 } ? checks.Count : null)
+        checks.Count > 0 && checks.All(check => !check.CanBuy) ? "The market was too weak for the rules to buy tonight." : "No stock met every rule tonight.",
+        past)
     {
+        Checks = checks,
         Watching = watched,
+        BeforeStrategies = beforeStrategies,
 
         // The monthly books' holdings bought at tonight's reshuffle, named apart from the new picks.
         // see: On a night the monthly books reshuffle Home names their buys apart from the new picks and says they come from the reshuffle
@@ -4401,7 +4422,10 @@ async Task<IResult> ReplayPageAsync(HttpRequest request, ReadApi read, MarkRende
     var night = await read.NewestNightAsync();
     var asked = request.Query[SinglePageApp.TradeKey].FirstOrDefault();
     var state = night is { } on
-        ? (await read.OrderStatusesAsync(reading.Code, on, StatusSettings())).States.FirstOrDefault(one => one.Kind == EquityBrief.Core.Paper.OrderStatus.Sold && SinglePageApp.IsTrade(one, asked))
+        ? SinglePageApp.TradeAt(
+            (await read.OrderStatusesAsync(reading.Code, on, StatusSettings())).States.Where(one => one.Kind == EquityBrief.Core.Paper.OrderStatus.Sold),
+            asked,
+            request.Query[SinglePageApp.RevisionKey].FirstOrDefault())
         : null;
     var replay = state is null ? null : await read.ReplayAsync(state);
     var picker = state is not null && state.Family is null;
@@ -4489,17 +4513,30 @@ async Task<NightChangesView?> ChangedAsync(ReadApi read, StoreLocation store, Un
         && (await read.StripAsync(night, MarketStripScreen.Series, MarketStripScreen.VixSessions)).Closes.GetValueOrDefault(series) is { Before: > 0 } index
             ? EquityBrief.Core.Prices.Statistic.FromRatio((index.Close - index.Before!.Value) / index.Before.Value)
             : null;
-    string[] held = [.. walks.SelectMany(walk => walk.Trades).Select(taken => taken.Trade.Ticker).Distinct(StringComparer.Ordinal)];
+
+    // The operator's own trades as their account holds them, each with the shares they recorded.
+    // see: The operator's own trades are counted in money from the shares they record, and one with no shares recorded stands in no total
+    (EquityBrief.Core.Cards.PaperTrade Trade, decimal? Shares)[] owned =
+    [
+        .. (accounts?.Sources.FirstOrDefault(source => source.Key == PaperScreen.YouKey)?.Trades ?? [])
+            .Select(one => (one.Trade, yours.FirstOrDefault(row => row.Index == reading.Code && row.Ticker == one.Trade.Ticker && row.FillDate == one.Trade.Bought && row.Fill == one.Trade.Buy)?.Shares)),
+    ];
+    string[] held = [.. walks.SelectMany(walk => walk.Trades).Select(taken => taken.Trade.Ticker).Concat(owned.Select(one => one.Trade.Ticker)).Distinct(StringComparer.Ordinal)];
     var closes = new Dictionary<DateOnly, IReadOnlyDictionary<string, decimal>> { [previous] = await read.ClosesOnAsync(held, previous), [night] = await read.ClosesOnAsync(held, night) };
+
+    decimal? CloseOn(string ticker, DateOnly on) => closes.TryGetValue(on, out var day) && day.TryGetValue(ticker, out var close) ? close : null;
 
     return new NightChangesView(
         reading.Code,
         night,
         previous,
         NightChangesScreen.Lines(changes, Account, companies, Result, standing),
-        walks.Length == 0 ? null : EquityBrief.Core.Paper.NightChanges.Day(walks, (ticker, on) => closes.TryGetValue(on, out var day) && day.TryGetValue(ticker, out var close) ? close : null, previous, night),
+        walks.Length == 0 ? null : EquityBrief.Core.Paper.NightChanges.Day(walks, CloseOn, previous, night),
         moves,
-        pickers);
+        pickers)
+    {
+        Own = EquityBrief.Core.Paper.OwnTrades.Day(owned, CloseOn, previous, night),
+    };
 }
 
 // Each family's live or provisional rule's record so far on an index as of a night, as Paper trading counts it off the
@@ -4724,6 +4761,7 @@ async Task<PaperAccounts> WorkPaperAccountsAsync(ReadApi read, UniverseChoice re
     IReadOnlyList<WaitingOrderView> reshuffled = [.. ofBooks.Where(order => order.Listed == night && order.Family != EquityBrief.Core.Families.ImprovingRule.Name)];
 
     stillWaiting = [.. stillWaiting, .. ofBooks.Where(order => order.Listed < night)];
+    boughtToday = [.. boughtToday, .. await BookOrders.BoughtAsync(read.Paper, statuses, night)];
 
     // From the operator's order of 2026-11-14 each waiting order named with its company and the night's stored close, which
     // its row states with how far above its price it stands; and each bought on the night named and given its placing card.
@@ -4765,7 +4803,7 @@ async Task<PaperAccounts> WorkPaperAccountsAsync(ReadApi read, UniverseChoice re
         }
 
         stillWaiting = [.. stillWaiting.Where(order => !order.IsBook).Select(Named), .. await BookOrders.WithPlansAsync(read, reading, [.. stillWaiting.Where(order => order.IsBook).Select(Named)], rows)];
-        boughtToday = [.. boughtToday.Select(Named)];
+        boughtToday = [.. boughtToday.Where(order => !order.IsBook).Select(Named), .. await BookOrders.WithPlansAsync(read, reading, [.. boughtToday.Where(order => order.IsBook).Select(Named)], rows)];
         reachedToday = [.. reachedToday.Select(Named)];
         reshuffled = await BookOrders.WithPlansAsync(read, reading, [.. reshuffled.Select(Named)], rows);
 
@@ -4963,13 +5001,40 @@ app.MapPost(SinglePageApp.TakenPostRoute + "{index}/{night}/{family}/{ticker}", 
     var form = request.HasFormContentType ? await request.ReadFormAsync() : null;
     var price = form?["price"].ToString() is { Length: > 0 } typed ? Amount(typed) : null;
     var date = form?["date"].ToString() is { Length: > 0 } dated ? Day(dated) : null;
+    var shares = form?["shares"].ToString() is { Length: > 0 } counted ? Amount(counted) : null;
 
     if ((form?["price"].ToString() is { Length: > 0 } && price is null) || (form?["date"].ToString() is { Length: > 0 } && date is null))
     {
         return Said(false, "Nothing was taken: a fill must be a number and its date a day.");
     }
 
-    var written = await read.TakeAsync(index, on, family, ticker, price, date);
+    if (form?["shares"].ToString() is { Length: > 0 } && shares is null)
+    {
+        return Said(false, "Nothing was taken: the shares must be a number, or left empty.");
+    }
+
+    var written = await read.TakeAsync(index, on, family, ticker, price, date, shares);
+
+    return Said(written.Written, written.Line);
+});
+
+// How many shares a recorded trade is of, added or put right later, whether the trade is held or has ended.
+// see: The operator's own trades are counted in money from the shares they record, and one with no shares recorded stands in no total
+app.MapPost(SinglePageApp.SharesPostRoute + "{ticker}/{takenAt}", async (string ticker, string takenAt, HttpRequest request, ReadApi read) =>
+{
+    if (!FromAPage(request))
+    {
+        return Refused("no shares were recorded");
+    }
+
+    var form = request.HasFormContentType ? await request.ReadFormAsync() : null;
+
+    if (Amount(form?["shares"].ToString()) is not { } shares)
+    {
+        return Said(false, "No shares were recorded: how many you bought must be a number.");
+    }
+
+    var written = await read.SharesAsync(ticker, takenAt, shares);
 
     return Said(written.Written, written.Line);
 });
@@ -5322,8 +5387,8 @@ app.MapGet("/screens/judge/{night?}", async (string? night, HttpRequest request,
     return Results.Content(page.JudgeRegion(await JudgeViewAsync(read, store, within, drawnNight: chosen, tiles: true), selector + open), "text/html; charset=utf-8");
 });
 
-// The line Plans and the picker's pages draw once the picker has stored the newest night's picks on the index: the open they
-// are for, none before then.
+// The line the picker's pages draw once the picker has stored the newest night's picks on the index: the open they are for, none
+// before then.
 // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
 async Task<string> PickerOpenLineAsync(ReadApi read, UniverseChoice within) =>
     await read.PickerOpenAsync(within.Code) is { } open ? SinglePageApp.PickerOpenLine(open.Night, open.Open) : string.Empty;
@@ -6339,7 +6404,7 @@ app.MapGet("/screens/run/{night?}", async (
         dated,
         market,
         funnel is { } ran ? await read.FilterSettingsAsync(ran.Version) : null,
-        await read.BreadthLineAsync(dated, MarkRenderer.BreadthLineSessions));
+        await read.BreadthLineAsync(dated, MarkRenderer.BreadthLineSessions)) with { Checks = (await read.StrategyChecksAsync(Universes.Large.Code, dated))?.Checks };
 
     // The versions running beside the live list and tonight's picks beside the one the link names, read
     // off the shadow column: picks only, a version's outcomes waiting for its look.
@@ -6858,7 +6923,8 @@ if (copyServer is not null && sweeping)
             indexOf: async (ticker, on) => await read.IndexOfAsync(ticker, on is { } asked ? await read.NewestNightAsync(asked) ?? asked : swept),
             rules: RunningRule.Of(await read.RegisteredCandidatesAsync(), swept),
             older: SiteSweep.OlderRule.Of(await read.RegisteredCandidatesAsync(), clock.UtcNow),
-            onPaper: await read.RunningHeldAsync(swept));
+            onPaper: await read.RunningHeldAsync(swept),
+            marketChecks: read.StrategyChecksAsync);
 
         // Each main screen past the limit as first drawn, Run and the Homes aside and each night's page opened by its date, drawn
         // again once nothing else runs and held to the limit by that drawing, as every other page is by its second answer.

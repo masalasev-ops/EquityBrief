@@ -54,6 +54,28 @@ public partial class ReadSurface
         };
 
         Assert.Equal((1, 1, 1), carded.HeldApart);
+
+        // DOCU, which the strategy ordered for itself while another strategy's order of it waited, and one it ordered beside another's
+        // order that ended, are held back by nothing and count among none of them.
+        Assert.Equal(
+            (1, 1, 1),
+            (carded with
+            {
+                HeldAgain = [.. carded.HeldAgain, Again("DOCU", order with { Ordered = true, OrderedAt = 74.05m }), Again("ALSO", order with { Ordered = true, OrderedAt = 20m, Ended = "no cash" })],
+            }).HeldApart);
+        Assert.Equal((2, 0, 1), (carded with { HeldAgain = [.. carded.HeldAgain.Take(2), Again("DOCU", order with { Ordered = true, OrderedAt = 74.05m })] }).HeldApart);
+
+        // The other strategy's waiting order says nothing of it either, where a stock the strategy met again and did not order says so.
+        static bool SaysMetAgain(WaitingOrderView waits, DecisionCardView again) =>
+            EquityBrief.Web.App.SinglePageApp.PlanEntries(
+                [new FamilyCardView("pullback", "Bounce", "h", "e", "r", 1, 1, null, 0, [], [], null) { HeldAgain = [again] }], [], [],
+                new TradeGroupsView(null, null, new TradeCountView(0, 0, 0, 0, 0, 0, null), new TradeCountView(0, 0, 0, 0, 0, 0, null), 0) { StillWaitingOrders = [waits] }, null)
+                .Single(entry => entry.Group == PlanEntryView.Waiting).MetAgain;
+
+        var docu = new WaitingOrderView("breakout", "DOCU", new DateOnly(2026, 10, 20), 70m, new DateOnly(2026, 11, 17));
+
+        Assert.False(SaysMetAgain(docu, Again("DOCU", order with { Ordered = true, OrderedAt = 74.05m })));
+        Assert.True(SaysMetAgain(docu, Again("DOCU", order)));
         Assert.Equal(["GONE bought nothing" + Pointer, "HELD is open" + Pointer, "WAIT waits" + Pointer], NotesIn(new MarkRenderer().FamilyCard(carded)));
         Assert.Contains(
             "No picks tonight. 1 stock qualified but was already bought on an earlier night and its trade is still open, and 1 stock qualified but its order from an earlier night has not been filled, and 1 stock qualified but its order from an earlier night ended with nothing bought, named beneath.",
@@ -72,6 +94,9 @@ public partial class ReadSurface
 
         Assert.Equal((3, 0, 0), bare.WithWaiting([Waits("drift")]).HeldApart);
         Assert.Equal((2, 1, 0), bare.WithWaiting([Waits("pullback")]).HeldApart);
+
+        // WAIT's own card already says its order waits, so the night's list of orders counts it no second time.
+        Assert.Equal((1, 1, 1), carded.WithWaiting([Waits("pullback")]).HeldApart);
         Assert.Equal(["GONE is open.", "HELD is open.", "WAIT waits."], NotesIn(new MarkRenderer().SetupPanel(bare.WithWaiting([Waits("pullback")]), "500")));
     }
 
@@ -154,9 +179,9 @@ public partial class ReadSurface
 
         var home = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/home?universe=400"));
 
-        Assert.Contains("Most stocks are in long-term uptrends. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this.", home, StringComparison.Ordinal);
-        Assert.DoesNotContain("No share of stocks in long-term uptrends is stored", home, StringComparison.Ordinal);
-        Assert.Matches("data-line=\"market\">.*?45%", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/tonight?universe=400")));
+        Assert.Contains("52% of stocks are above their average price of the last 200 days. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this.", home, StringComparison.Ordinal);
+        Assert.DoesNotContain("is not stored for today", home, StringComparison.Ordinal);
+        Assert.Contains("45%", MarketBoxOf(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/tonight?universe=400"))), StringComparison.Ordinal);
     }
 
     // Worked by hand: Sector heavyweights' account held 100 RPL bought at $50.00 with its own exit's stop at $46.00 and sold them
@@ -256,7 +281,7 @@ public partial class ReadSurface
             var said = PlainText(page);
 
             Assert.Contains($"5 changes tested, 1 put to you, 6 strategies looked at. {Apart} The next check-up is on ", said, StringComparison.Ordinal);
-            Assert.Contains($" looked at 6 strategies and tested 5 changes; one beat luck and waits for your word. {Apart}", said, StringComparison.Ordinal);
+            Assert.Contains($" looked at 6 strategies and tested 5 changes; one passed every check and waits for your word. {Apart}", said, StringComparison.Ordinal);
             Assert.Contains("16 searches across 6 strategies 11 found nothing better than today's rule, so tested no change 5 changes tested ", said, StringComparison.Ordinal);
             Assert.DoesNotMatch("1[67] changes|changes tried|changes were tried|(searches|changes) across 7 strategies|looked at 7 strategies|7 strategies looked at", said);
 
@@ -273,7 +298,7 @@ public partial class ReadSurface
             // tried for.
             var breakout = PlainText(await client.GetStringAsync($"/screens/loop?universe={word}&strategy=breakout"));
 
-            Assert.Contains("1 change was tested for this strategy this month; it did not beat luck. Another 7 searches found nothing better than today's rule, so they tested no change.", breakout, StringComparison.Ordinal);
+            Assert.Contains("1 change was tested for this strategy this month; it did not pass every check. Another 7 searches found nothing better than today's rule, so they tested no change.", breakout, StringComparison.Ordinal);
             Assert.Contains($"Ahead of today's rule, {LeavesOut}", breakout, StringComparison.Ordinal);
             Assert.Contains("Nothing was tried for this strategy this month.", PlainText(await client.GetStringAsync($"/screens/loop?universe={word}&strategy=improving")), StringComparison.Ordinal);
         }
@@ -295,7 +320,7 @@ public partial class ReadSurface
         var plans = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400"));
         var tile = Assert.Single(Blocks(plans, "<a class=\"g-tile\"[^>]*data-glance=\"recent\".*?</a>"));
 
-        Assert.Contains("2 trades are open on the S&P 400, 2 of them bought before their rules' first registration.", plans, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"g-k\">Open trades</span><span class=\"g-v\">2</span><span class=\"g-s\">None ended tonight. 2 of them bought before their rules' first registration.</span>", plans, StringComparison.Ordinal);
         Assert.DoesNotContain("under the current rules", plans, StringComparison.Ordinal);
 
         var tab = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper?universe=400&tab=" + MarkRenderer.RecentTab));

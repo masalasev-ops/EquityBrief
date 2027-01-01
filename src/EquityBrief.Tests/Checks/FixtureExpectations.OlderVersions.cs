@@ -164,7 +164,7 @@ public partial class FixtureExpectations
         [
             .. said.Distinct(StringComparer.Ordinal).Select(line =>
                 OwnWords.Match(line) is { Success: true } own ? $"\"{own.Value}\" is no word a reader new to the tool knows: {line}"
-                : !Regex.IsMatch(line, "^[A-Z][\\x20-\\x7e]*\\.$") || line.Contains("  ", StringComparison.Ordinal) ? "no whole sentence: " + line
+                : !Regex.IsMatch(line, "^[A-Z0-9][\\x20-\\x7e]*\\.$") || line.Contains("  ", StringComparison.Ordinal) ? "no whole sentence: " + line
                 : null).OfType<string>(),
         ];
 

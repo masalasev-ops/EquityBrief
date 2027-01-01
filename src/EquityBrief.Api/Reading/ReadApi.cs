@@ -1308,15 +1308,17 @@ public sealed partial class ReadApi : IComponent
     // Two rather than one, because the session before a Monday is the Friday and
     // no table here holds that relation. A name whose series starts on the night
     // has one row here and no change to draw.
+    //
+    // Each name and its two sessions are found in the key alone, so two bars a name are read and not every bar of its year.
     const string ClosesToTheNight = @"
-        SELECT ticker, session_date, close
-        FROM (
-            SELECT ticker, session_date, close,
-                   ROW_NUMBER() OVER (PARTITION BY ticker ORDER BY session_date DESC) AS seen
-            FROM bar
-            WHERE session_date <= $session)
-        WHERE seen <= 2
-        ORDER BY ticker, session_date DESC;
+        WITH RECURSIVE names(ticker) AS (
+            SELECT MIN(ticker) FROM bar
+            UNION ALL
+            SELECT (SELECT MIN(o.ticker) FROM bar o WHERE o.ticker > n.ticker) FROM names n WHERE n.ticker IS NOT NULL)
+        SELECT b.ticker, b.session_date, b.close
+        FROM names n JOIN bar b ON b.ticker = n.ticker AND b.session_date IN (
+            SELECT s.session_date FROM bar s WHERE s.ticker = n.ticker AND s.session_date <= $session ORDER BY s.session_date DESC LIMIT 2)
+        ORDER BY b.ticker, b.session_date DESC;
     ";
 
     const string LadderForName = @"
@@ -4185,8 +4187,8 @@ public sealed partial class ReadApi : IComponent
     const string OpenOfStock = "SELECT COUNT(*) FROM taken_trade WHERE ticker = $ticker AND exit_date IS NULL AND ended_on IS NULL;";
 
     const string InsertTaken = @"
-        INSERT INTO taken_trade (ticker, taken_at, index_code, family, night, sector, fill, fill_date, provisional, entered, stop, target, trail, cap, exit_price, exit_date, followed_through)
-        VALUES ($ticker, $taken_at, $index, $family, $night, $sector, $fill, $fill_date, $provisional, $entered, $stop, $target, $trail, $cap, NULL, NULL, NULL);
+        INSERT INTO taken_trade (ticker, taken_at, index_code, family, night, sector, fill, fill_date, provisional, entered, stop, target, trail, cap, exit_price, exit_date, followed_through, shares)
+        VALUES ($ticker, $taken_at, $index, $family, $night, $sector, $fill, $fill_date, $provisional, $entered, $stop, $target, $trail, $cap, NULL, NULL, NULL, $shares);
     ";
 
     // From the 23.4 correction the operator's confirm on the marking page, one mark a row, a session marked already keeping
@@ -4239,6 +4241,10 @@ public sealed partial class ReadApi : IComponent
         UPDATE taken_trade SET exit_price = $exit_price, exit_date = $exit_date
         WHERE ticker = $ticker AND taken_at = $taken_at AND exit_date IS NULL AND ended_on IS NULL AND fill_date <= $exit_date;
     ";
+
+    // How many shares a trade is of, added or corrected whether it is held or has ended; no other figure of it moves.
+    // see: The operator's own trades are counted in money from the shares they record, and one with no shares recorded stands in no total
+    const string RecordShares = "UPDATE taken_trade SET shares = $shares WHERE ticker = $ticker AND taken_at = $taken_at;";
 
     const string TakenOne = "SELECT " + TakenColumns + " FROM taken_trade WHERE ticker = $ticker AND taken_at = $taken_at;";
 
@@ -4295,11 +4301,17 @@ public sealed partial class ReadApi : IComponent
     // operator entered or, where none was, the plan's buy marked provisional until the next session's open replaces it,
     // dated the session after the pick's night unless the operator entered another. Refused for a card the store does
     // not hold, a card stating no buy, a fill at or under the stop, a fill dated before the session after the pick's
-    // night or on a day that is no session on the exchange's calendar, and a stock already holding an open taken trade,
-    // since the follower reads a trade only from its fill's own session after the night.
+    // night or on a day that is no session on the exchange's calendar, a number of shares of nothing or less, and a stock
+    // already holding an open taken trade, since the follower reads a trade only from its fill's own session after the night.
     // see: A taken trade's fill is the next session's open once its bar is stored, and the plan's buy marked provisional until then
-    public async Task<RequestWritten> TakeAsync(string index, DateOnly night, string family, string ticker, decimal? price, DateOnly? date)
+    // see: The operator's own trades are counted in money from the shares they record, and one with no shares recorded stands in no total
+    public async Task<RequestWritten> TakeAsync(string index, DateOnly night, string family, string ticker, decimal? price, DateOnly? date, decimal? shares = null)
     {
+        if (shares is <= 0m)
+        {
+            return new RequestWritten(false, $"{ticker} was not taken: the number of shares must be above nothing, or left empty.");
+        }
+
         var cards = await CardsAsync(CardTaken, [("$index", index), ("$night", night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), ("$family", family), ("$ticker", ticker)]);
 
         if (cards.Count == 0)
@@ -4362,13 +4374,29 @@ public sealed partial class ReadApi : IComponent
         command.Parameters.AddWithValue("$target", (object?)card.Target?.ToString(CultureInfo.InvariantCulture) ?? DBNull.Value);
         command.Parameters.AddWithValue("$trail", (object?)card.Trail?.ToString(CultureInfo.InvariantCulture) ?? DBNull.Value);
         command.Parameters.AddWithValue("$cap", (object?)card.Cap ?? DBNull.Value);
+        command.Parameters.AddWithValue("$shares", (object?)shares?.ToString(CultureInfo.InvariantCulture) ?? DBNull.Value);
 
         await command.ExecuteNonQueryAsync();
         await transaction.CommitAsync();
 
+        var of = shares is { } bought ? $", {EquityBrief.Core.Paper.OwnTrades.SharesSaid(bought)}" : string.Empty;
+
         return new RequestWritten(true, price is null
-            ? $"{ticker} is taken at the plan's buy of {fill.ToString(CultureInfo.InvariantCulture)}, provisional until the next session's open is stored."
-            : $"{ticker} is taken at {fill.ToString(CultureInfo.InvariantCulture)}.");
+            ? $"{ticker} is taken at the plan's buy of {fill.ToString(CultureInfo.InvariantCulture)}{of}, provisional until the next session's open is stored."
+            : $"{ticker} is taken at {fill.ToString(CultureInfo.InvariantCulture)}{of}.");
+    }
+
+    // The shares of a trade recorded already, added where it was recorded without them or put right where they were wrong.
+    public async Task<RequestWritten> SharesAsync(string ticker, string takenAt, decimal shares)
+    {
+        if (shares <= 0m)
+        {
+            return new RequestWritten(false, $"{ticker}'s shares were not recorded: the number of shares must be above nothing.");
+        }
+
+        return await ExecuteAsync(RecordShares, [("$ticker", ticker), ("$taken_at", takenAt), ("$shares", shares.ToString(CultureInfo.InvariantCulture))]) == 1
+            ? new RequestWritten(true, $"{ticker}'s trade is recorded as {EquityBrief.Core.Paper.OwnTrades.SharesSaid(shares)}.")
+            : new RequestWritten(false, $"{ticker}'s shares were not recorded: no trade of that time is recorded.");
     }
 
     // "Not taken": a taken trade removed, only before its first night has followed it and while it holds no exit.

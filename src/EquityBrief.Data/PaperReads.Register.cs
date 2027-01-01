@@ -26,7 +26,7 @@ public sealed partial class PaperReads
     const string NewestCutoff = "SELECT cutoff FROM reading_pin WHERE history_completed_at IS NOT NULL ORDER BY id DESC LIMIT 1;";
 
     // The operator's taken trades' columns, in the order every reader of them reads.
-    public const string TakenColumns = "ticker, taken_at, index_code, family, night, sector, fill, fill_date, provisional, entered, stop, target, trail, cap, exit_price, exit_date, followed_through, ended_on, end_price, end_reason, result";
+    public const string TakenColumns = "ticker, taken_at, index_code, family, night, sector, fill, fill_date, provisional, entered, stop, target, trail, cap, exit_price, exit_date, followed_through, ended_on, end_price, end_reason, result, shares";
 
     const string EveryTaken = "SELECT " + TakenColumns + " FROM taken_trade ORDER BY taken_at, ticker;";
 
@@ -182,7 +182,7 @@ public sealed partial class PaperReads
                 reader.IsDBNull(17) ? null : Day(17),
                 Price(18),
                 reader.IsDBNull(19) ? null : reader.GetString(19),
-                reader.IsDBNull(20) ? null : reader.GetDouble(20)));
+                reader.IsDBNull(20) ? null : reader.GetDouble(20)) { Shares = Price(21) });
         }
 
         return rows;

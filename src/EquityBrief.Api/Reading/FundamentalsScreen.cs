@@ -76,6 +76,11 @@ public static class FundamentalsScreen
             return new(check.Number, answer, $"{name}: not scored, as its {check.Missing ?? "figure"} is not stored for the periods it reads.");
         }
 
+        var (share, shareBefore) = check is { Now: { } of, YearBefore: { } then } ? Figures.SharesApart(of, then) : (Share(check.Now), Share(check.YearBefore));
+        var (times, timesBefore) = check is { Now: { } ratio, YearBefore: { } earlier } && Figures.RatiosApart(ratio, earlier) is var (now, before)
+            ? (now + " times", before + " times")
+            : (Times(check.Now), Times(check.YearBefore));
+
         return new(check.Number, answer, check.Number switch
         {
             1 => check.Amount is { } income && income > 0m
@@ -84,13 +89,13 @@ public static class FundamentalsScreen
             2 => check.Amount is { } cash && cash > 0m
                 ? $"Cash from operations over the last four quarters, {Figures.Money(cash)}, was above zero."
                 : $"Cash from operations over the last four quarters was {Figures.Money(check.Amount ?? 0m)}, not above zero.",
-            3 => $"Return on assets was {Share(check.Now)}, {Compared(check.Now, check.YearBefore)} a year ago's {Share(check.YearBefore)}.",
+            3 => $"Return on assets was {share}, {Compared(check.Now, check.YearBefore)} a year ago's {shareBefore}.",
             4 => $"Cash from operations, {Figures.Money(check.Amount ?? 0m)}, was {(check.Answer == CheckAnswer.Passed ? "above" : "not above")} net income, {Figures.Money(check.Against ?? 0m)}.",
-            5 => $"Long-term debt was {Share(check.Now)} of its average assets, {Compared(check.Now, check.YearBefore)} a year ago's {Share(check.YearBefore)}.",
-            6 => $"Current assets were {Times(check.Now)} current liabilities, {Compared(check.Now, check.YearBefore)} a year ago's {Times(check.YearBefore)}.",
+            5 => $"Long-term debt was {share} of its average assets, {Compared(check.Now, check.YearBefore)} a year ago's {shareBefore}.",
+            6 => $"Current assets were {times} current liabilities, {Compared(check.Now, check.YearBefore)} a year ago's {timesBefore}.",
             7 => Shares(check),
-            8 => $"Gross margin was {Share(check.Now)}, {Compared(check.Now, check.YearBefore)} a year ago's {Share(check.YearBefore)}.",
-            _ => $"Sales were {Times(check.Now)} assets, {Compared(check.Now, check.YearBefore)} a year ago's {Times(check.YearBefore)}.",
+            8 => $"Gross margin was {share}, {Compared(check.Now, check.YearBefore)} a year ago's {shareBefore}.",
+            _ => $"Sales were {times} assets, {Compared(check.Now, check.YearBefore)} a year ago's {timesBefore}.",
         });
     }
 

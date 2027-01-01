@@ -390,7 +390,10 @@ public partial class ReadSurface
         Assert.Equal(new NearestSetup("pullback", 0, null, null), TonightScreen.Nearest("AAA", Gate(true, true, true), [Family("breakout", false, 1)]));
 
         // The pullback missing two gates and the breakout one: the breakout, with its first missed gate in its own words.
-        Assert.Equal(new NearestSetup("breakout", 1, "volume", "volume under 1.5 times its average"), TonightScreen.Nearest("AAA", Gate(false, false, false), [Family("breakout", false, 1), Family("drift", false, 2)]));
+        var near = TonightScreen.Nearest("AAA", Gate(false, false, false), [Family("breakout", false, 1), Family("drift", false, 2)])!;
+
+        Assert.Equal(new NearestSetup("breakout", 1, "volume", "volume under 1.5 times its average") { Misses = near.Misses }, near);
+        Assert.Equal([new WatchMiss("Volume too light", "Volume under 1.5 times its average")], near.Misses);
 
         // The breakout and the drift each one short: the breakout, first in the one order.
         Assert.Equal("breakout", TonightScreen.Nearest("AAA", null, [Family("drift", false, 1), Family("breakout", false, 1)])!.Family);
@@ -399,12 +402,12 @@ public partial class ReadSurface
         Assert.Equal("drift", TonightScreen.Nearest("AAA", Gate(false, false, true), [Family("drift", true, 0)])!.Family);
         Assert.Null(TonightScreen.Nearest("AAA", null, [Family("drift", false, 1) with { Ticker = "BBB" }]));
 
-        // Drawn as a tag in its tint with its gate's chip, the words under the pointer.
-        var cell = new WatchCell(new ListingCell("AAA", night, 0, 0, 10m, []), "Alpha", night, "stopped", false, new NearestSetup("breakout", 1, "volume", "volume under 1.5 times its average"), null);
+        // Drawn as a tag in its tint with how many checks the stock misses, each named beneath with what it found under the pointer.
+        var cell = new WatchCell(new ListingCell("AAA", night, 0, 0, 10m, []), "Alpha", night, "stopped", false, near, null);
         var region = WebUtility.HtmlDecode(new SinglePageApp().WatchRegion(night, [cell], 20, new MarkRenderer()));
 
         Assert.Contains("data-nearest=\"breakout\" data-missed=\"1\"", region, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"chip\" data-gate=\"volume\" title=\"volume under 1.5 times its average\">1 short: volume</span>", region, StringComparison.Ordinal);
+        Assert.Contains($"<p>Closest to {MarkRenderer.FamilyMark("breakout")}. It misses 1 check.</p><ul class=\"w-misses\"><li title=\"Volume under 1.5 times its average\">Volume too light</li></ul></td>", region, StringComparison.Ordinal);
         Assert.Contains("<span class=\"degraded\">no date</span>", region, StringComparison.Ordinal);
         Assert.Contains("Search a name in the bar above to add it here; 19 places left.", region, StringComparison.Ordinal);
         Assert.DoesNotContain("watch-add\"", region, StringComparison.Ordinal);
@@ -467,7 +470,7 @@ public partial class ReadSurface
         WrittenRequestRow Request(string from, bool refresh, int day) => new("AAA", from, refresh, new DateTimeOffset(2026, 9, day, 23, 0, 0, TimeSpan.Zero));
 
         // Settled the day written or the day after reads its asker; two days after reads none of them.
-        Assert.Equal(ResearchedScreen.TonightsList, ResearchedScreen.Why(written, [Request("night", false, 10)]));
+        Assert.Equal("that night's list",ResearchedScreen.Why(written, [Request("night", false, 10)]));
         Assert.Equal(ResearchedScreen.AskedByYou, ResearchedScreen.Why(written, [Request("name", false, 11)]));
         Assert.Equal(ResearchedScreen.Regenerated, ResearchedScreen.Why(written, [Request("name", true, 10)]));
         Assert.Equal(ResearchedScreen.ByHand, ResearchedScreen.Why(written, [Request("name", false, 12)]));

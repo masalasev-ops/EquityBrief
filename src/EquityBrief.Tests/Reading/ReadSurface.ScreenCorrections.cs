@@ -27,12 +27,14 @@ public partial class ReadSurface
             new[] { (0.4497, 0.45), (0.44999, 0.45), (0.4495, 0.45), (0.448, 0.45), (0.45, 0.45), (0.4504, 0.45), (0.55, 0.45) }
                 .Select(pair => FloorShare.Percent(pair.Item1, pair.Item2)));
 
-        var closed = WebUtility.HtmlDecode(new MarkRenderer().MarketLine(new MarketLineView(false, 0.4497, 0.45, 0, 0, 4, 32, 0, "S&P 600", 1, 600, true, "600")));
-        var open = WebUtility.HtmlDecode(new MarkRenderer().MarketLine(new MarketLineView(true, 0.45, 0.45, 0, 0, 4, 32, 0, "S&P 600", 1, 600, true, "600")));
+        var closed = MarketBoxOf(new MarketLineView(false, 0.4497, 0.45, 0, 0, 4, 32, 0, "S&P 600", 1, 600, true, "600"));
+        var open = MarketBoxOf(new MarketLineView(true, 0.45, 0.45, 0, 0, 4, 32, 0, "S&P 600", 1, 600, true, "600"));
 
-        Assert.Contains("<b class=\"market-closed\">The market check is closed: no new buys tonight.</b> 44.9% of S&P 600 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this.", closed, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"g-v weak\">Weak: none of the 3 strategies that check can buy</span>", closed, StringComparison.Ordinal);
+        Assert.Contains("44.9% of S&P 600 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings need at least 45%, so they wait. The other three don't check this and can still buy.", closed, StringComparison.Ordinal);
         Assert.DoesNotContain("45.0%", closed, StringComparison.Ordinal);
-        Assert.Contains("<b class=\"market-open\">The market is healthy enough to buy.</b> 45.0% of S&P 600 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this.", open, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"g-v mixed\">Mixed: all 3 strategies that check can buy</span>", open, StringComparison.Ordinal);
+        Assert.Contains("45.0% of S&P 600 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings need at least 45%. The other three don't check this.", open, StringComparison.Ordinal);
         Assert.Contains(
             "S&P 600's breadth is 44.9% against its floor of 45%",
             CardLines.Market(new MarketReading(0.4497, 0.45, true), null, "S&P 600", CardSettings.Defaults).Words,
@@ -51,12 +53,15 @@ public partial class ReadSurface
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{TheSwitch}"));
 
-        // From 22.6 neither card the night drew before the families stands; the page opens on what ran tonight and the
-        // watch list with how many it holds, above tonight in one minute.
+        // Neither card the night drew before the families stands; what ran tonight and the watch list with how many it holds
+        // stand at the right of the page's date line, above the row of boxes.
         Assert.DoesNotContain("data-card=\"night\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain("data-card=\"watch\"", page, StringComparison.Ordinal);
-        Assert.Contains($"<p class=\"tonight-links\"><a class=\"market-run\" href=\"{SinglePageApp.RunRoute}{TheSwitch}\">What ran tonight</a> · <a class=\"market-watch\" data-watching=\"2\" href=\"{SinglePageApp.WatchRoute}\">Your watch list (2)</a></p>", page, StringComparison.Ordinal);
-        Assert.True(page.IndexOf("<p class=\"tonight-links\">", StringComparison.Ordinal) < page.IndexOf("data-card=\"one-minute\"", StringComparison.Ordinal));
+        var links = Assert.Single(Blocks(page, "<span class=\"m-links\">.*?<span data-drawn-here></span></span>"));
+
+        Assert.StartsWith($"<span class=\"m-links\"><span><a class=\"market-run\" href=\"{SinglePageApp.RunRoute}{TheSwitch}\">What ran tonight</a>", links, StringComparison.Ordinal);
+        Assert.EndsWith($"<a class=\"market-watch\" data-watching=\"2\" href=\"{SinglePageApp.WatchRoute}\">Your watch list (2)</a><span data-drawn-here></span></span>", links, StringComparison.Ordinal);
+        Assert.True(page.IndexOf(links, StringComparison.Ordinal) < page.IndexOf("data-card=\"one-minute\"", StringComparison.Ordinal));
 
         // The night drew buy points, so from 24.46 the list of every plan holds them beneath the sentence counting them.
         Assert.Matches("<p class=\"card-summary\" data-summary>[0-9]+ plans: 7 new,", page);
@@ -80,7 +85,7 @@ public partial class ReadSurface
         Assert.Contains("<b>32 stocks are one step from qualifying.</b>", region, StringComparison.Ordinal);
 
         // The S&P 600's page links what ran on its own Run page and draws no watch list, which is the S&P 500's.
-        Assert.Contains($"<p class=\"tonight-links\"><a class=\"market-run\" href=\"{SinglePageApp.RunRoute}2026-10-12?universe=600\">What ran tonight</a></p>", region, StringComparison.Ordinal);
+        Assert.Contains($"<span class=\"m-links\"><span><a class=\"market-run\" href=\"{SinglePageApp.RunRoute}2026-10-12?universe=600\">What ran tonight</a></span><span data-drawn-here></span></span>", region, StringComparison.Ordinal);
 
         // A night whose stocks one step short were not read says so.
         var unread = new SinglePageApp().IndexTonightRegion(new MarkRenderer(), night, Universes.Small, string.Empty, [night], line with { CloseRead = false }, [], null);
@@ -152,8 +157,7 @@ public partial class ReadSurface
         var css = Stylesheet.Css;
 
         Assert.Contains(".picks-table td.num:first-child,.watch-table td.num,.researched-table td.num{white-space:nowrap}", css, StringComparison.Ordinal);
-        Assert.Contains(".watch-table{min-width:1040px}", css, StringComparison.Ordinal);
-        Assert.Contains(".watch-table .chip{white-space:nowrap}", css, StringComparison.Ordinal);
+        Assert.Contains(".watch-table{min-width:1240px}", css, StringComparison.Ordinal);
         Assert.Contains(".researched-table{min-width:900px}", css, StringComparison.Ordinal);
         Assert.Contains(".tbl-wrap{overflow-x:auto}", css, StringComparison.Ordinal);
 
@@ -162,7 +166,7 @@ public partial class ReadSurface
         var watch = new SinglePageApp().WatchRegion(night, [new WatchCell(new ListingCell("AAA", night, 0, 0, 10m, []), "Alpha", night, "stopped", false, new NearestSetup("breakout", 1, "volume", "volume under 1.5 times its average"), null)], 20, new MarkRenderer());
         var researched = new SinglePageApp().ResearchedRegion([new ResearchedCell("AAA", "Alpha", "Industrials", night, 8, true, ["a filing arrived after it was written"], 0.052, 10)]);
 
-        Assert.Contains("<div class=\"tbl-wrap\"><table class=\"watch-table\">", watch, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"tbl-wrap\"><table class=\"watch-table stack\">", watch, StringComparison.Ordinal);
         Assert.Contains("<div class=\"tbl-wrap\"><table class=\"researched-table\">", researched, StringComparison.Ordinal);
 
         // The first cell of a Past picks table, with the stock's column and without, is the night listed as a figure.

@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Paper;
 
@@ -80,7 +81,7 @@ public sealed partial class MarkRenderer
             return html.Append("</div></div>").ToString();
         }
 
-        html.Append(table).Append("<tbody>");
+        html.Append(NamedOnAPhone(table)).Append("<tbody>");
 
         var at = 0;
 
@@ -101,6 +102,18 @@ public sealed partial class MarkRenderer
 
         return html.Append("</tbody></table></div></div>").ToString();
     }
+
+    // A list's table with each column's heading, in the page's words, kept on it once: on a phone its trades stand one beneath the
+    // other with no heads above them, and the stylesheet writes each heading before that column's figure.
+    internal static string NamedOnAPhone(string table)
+    {
+        var names = ColumnHead().Matches(table).Select((head, at) => FormattableString.Invariant($"--h{at + 1}:'{PageWords.Said(head.Groups["said"].Value)}: '"));
+
+        return table.Insert(table.IndexOf('>', StringComparison.Ordinal), " style=\"" + string.Join(';', names) + "\"");
+    }
+
+    [GeneratedRegex("<th(?=[ >])[^>]*>(?:<span class=\"th-t\">)?(?<said>[^<]*)")]
+    private static partial Regex ColumnHead();
 
     // A list's row with the tab it stands under and the names its tabs count it by, hidden off the page shown.
     static string TabbedMarkup(string list, TabbedRow row, bool drawn)

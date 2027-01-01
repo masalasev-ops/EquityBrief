@@ -42,7 +42,7 @@ public partial class ReadSurface
         store.Execute(FormattableString.Invariant($@"
             INSERT INTO data_check (ticker, session_date, class, kind, era, says, run_id) VALUES
                 ('JMP', '{jumpDay:yyyy-MM-dd}', 'jump', 'unexplained', '2005 to 2009', 'a jump of 50% nothing stored explains', 'data-check-long-1'),
-                ('KEP', '{jumpDay:yyyy-MM-dd}', 'jump', 'unexplained', '2005 to 2009', 'a jump of 50% nothing stored explains', 'data-check-long-1');
+                ('KEP', '{jumpDay:yyyy-MM-dd}', 'jump', 'unexplained', '2005 to 2009', 'a jump of 50% with no action beside it and no session the operator marked', 'data-check-long-1');
             INSERT INTO long_filing (ticker, cik, accession, form, items, reported, filed, run_id) VALUES
                 ('KEP', '1', '0000000001-08-000001', '8-K', '2.02', NULL, '{jumpDay.AddDays(2):yyyy-MM-dd}', 'long-prices-1');
             INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES
@@ -55,8 +55,12 @@ public partial class ReadSurface
 
         Assert.Contains("data-card=\"marking\"", page, StringComparison.Ordinal);
         Assert.Contains("2 unexplained jumps and 1 unsettled ends, 3 not yet marked", page, StringComparison.Ordinal);
+
+        // A line stored before it spoke to its reader is said as it is said now.
+        Assert.Contains("a jump of 50% with no action beside it and no day you marked", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("the operator marked", page, StringComparison.Ordinal);
         Assert.Contains(FormattableString.Invariant($"<tr data-mark=\"JMP|{jumpDay:yyyy-MM-dd}\">"), page, StringComparison.Ordinal);
-        Assert.Contains("<b>15.00 (500)</b>", page, StringComparison.Ordinal);
+        Assert.Contains("<b>$15.00 (500)</b>", page, StringComparison.Ordinal);
         Assert.Contains("median 1K", page, StringComparison.Ordinal);
         Assert.Contains("a bad print: the move came on 500 shares, under its median of 1,000, with no filing beside it", page, StringComparison.Ordinal);
         Assert.Contains(FormattableString.Invariant($"8-K 2.02 {jumpDay.AddDays(2):yyyy-MM-dd}"), page, StringComparison.Ordinal);

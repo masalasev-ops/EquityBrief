@@ -27,6 +27,9 @@ public sealed record CardMoneyView(long Shares, decimal AtRisk, decimal Value, d
 public sealed record CardTakenView(string TakenAt, decimal Fill, DateOnly FillDate, bool Provisional, decimal? ExitPrice, DateOnly? ExitDate, bool Followed, DateOnly? EndedOn = null, string? EndReason = null, decimal? EndPrice = null)
 {
     public bool Ended => ExitPrice is not null || EndedOn is not null;
+
+    // How many shares were bought, none where the trade was recorded without them.
+    public decimal? Shares { get; init; }
 }
 
 // What could hit the trade as the night stored it: the hold's last session, the stock's reactions, the next ex-dividend
@@ -1396,7 +1399,8 @@ public sealed partial class MarkRenderer
     public const string TakenSays =
         "Bought this stock? Record it here, and each night follows your trade by the setup's own exits above and adds it to " +
         "your record. Leave Fill empty to use the next trading day's opening price once it is stored, and the date empty for " +
-        "the trading day after this pick's night.";
+        "the trading day after this pick's night. Shares may be parts of a share, or left empty and added later: without them " +
+        "no dollars are worked.";
 
     // The trades taken from the card and, where the page draws its presses, the control taking one, each taken trade
     // removable before a night has followed it and its exit recordable after.
@@ -1419,14 +1423,20 @@ public sealed partial class MarkRenderer
         foreach (var trade in taken)
         {
             body.Append(Invariant, $"<p class=\"card-taken-line\" data-taken-at=\"{Escaped(trade.TakenAt)}\" data-provisional=\"{(trade.Provisional ? "yes" : "no")}\">");
-            body.Append(Invariant, $"You bought at {trade.Fill.ToString("0.00", Invariant)} for {DayOf(trade.FillDate)}");
+            body.Append(Invariant, $"You bought {(trade.Shares is { } shares ? OwnShares(shares) + " " : string.Empty)}at {trade.Fill.ToString("0.00", Invariant)} for {DayOf(trade.FillDate)}");
             body.Append(trade.Provisional ? ", the plan's buy price until the next trading day's open is stored" : string.Empty);
             body.Append(trade.ExitPrice is { } exit && trade.ExitDate is { } on
                 ? Formatted($"; you sold at {exit.ToString("0.00", Invariant)} on {DayOf(on)}.")
                 : trade.EndedOn is { } ended && trade.EndPrice is { } sold
                     ? Formatted($"; the setup's own exit, its {Escaped(ReaderWords.Plain(trade.EndReason ?? "end"))}, ended it on {DayOf(ended)} at {sold.ToString("0.00", Invariant)}.")
                     : ".");
+            body.Append(trade.Shares is null ? " " + SharesNotRecorded + "." : string.Empty);
             body.Append("</p>");
+
+            if (card.Pressable)
+            {
+                body.Append(SharesPress(card.Ticker, trade.TakenAt, trade.Shares));
+            }
 
             if (card.Pressable && !trade.Ended)
             {
@@ -1445,7 +1455,7 @@ public sealed partial class MarkRenderer
         {
             body.Append(Formatted($"<p class=\"card-taken-says\">{TakenSays}</p>"));
             body.Append(Invariant, $"<form class=\"card-press\" method=\"post\" action=\"/taken/{Escaped(card.Index)}/{DayOf(card.Night)}/{Escaped(card.Family)}/{Escaped(card.Ticker)}\">");
-            body.Append("<label>Fill <input name=\"price\" inputmode=\"decimal\" placeholder=\"the next open\"></label> <label>on <input name=\"date\" type=\"date\"></label> <button type=\"submit\">I bought this</button></form>");
+            body.Append("<label>Fill <input name=\"price\" inputmode=\"decimal\" placeholder=\"the next open\"></label> <label>on <input name=\"date\" type=\"date\"></label> <label>Shares <input name=\"shares\" inputmode=\"decimal\"></label> <button type=\"submit\">I bought this</button></form>");
         }
 
         return body.Append("<p class=\"card-said\" aria-live=\"polite\"></p></section>").ToString();
@@ -1681,7 +1691,7 @@ public sealed partial class MarkRenderer
             ? Formatted($"On average they returned {Points(mean)} of their buying price after costs, and nine times in ten that average falls between {Points(low)} and {Points(high)}.")
             : Formatted($"On average they {(mean < 0 ? "lost" : "made")} {Dollars(Math.Abs(mean))} per $1 risked after costs, and nine times in ten that average falls between {Dollars(low)} and {Dollars(high)}.");
 
-        return Formatted($"<p class=\"card-chance\" data-form=\"{Escaped(similar.Form ?? "target")}\" data-with-result=\"{count}\" data-won=\"{won}\" data-result-mean=\"{mean.ToString("R", Invariant)}\" data-result-low=\"{low.ToString("R", Invariant)}\" data-result-high=\"{high.ToString("R", Invariant)}\">Of the {count:N0} past setups most like this one under this setup, {won:N0} ({share}%) {reached}. {made} This is those setups' record, not this stock's chance.</p>");
+        return Formatted($"<p class=\"card-chance\" data-form=\"{Escaped(similar.Form ?? "target")}\" data-with-result=\"{count}\" data-won=\"{won}\" data-result-mean=\"{mean.ToString("R", Invariant)}\" data-result-low=\"{low.ToString("R", Invariant)}\" data-result-high=\"{high.ToString("R", Invariant)}\">Of the {count:N0} past setups most like this one under this setup since {EquityBrief.Core.History.LongLedger.StandingFrom.Year}, {won:N0} ({share}%) {reached}. {made} This is those setups' record, not this stock's chance.</p>");
     }
 
     // What a card says in place of the record of a rule standing at a change an approval set.

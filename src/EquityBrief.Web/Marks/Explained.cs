@@ -69,7 +69,7 @@ public static partial class Explained
         new("When it sells", "It sells at the next open after a close under its stop, or at or above its take profit", 2),
         new("When it sells", "No price is set in advance: it sells when "),
         new("No stored card", "Its night stored no card for it"),
-        new("How to record it", "Record it here, and each night follows your trade", 2),
+        new("How to record it", "Record it here, and each night follows your trade", 3),
 
         // What a strategy looks for, and what its part of the page holds.
         new("What Bounce in an uptrend looks for", "A strong stock dips to a price where it has bounced before."),
@@ -158,7 +158,7 @@ public static partial class Explained
         "Past cases like it reached the take-profit", "Past cases like it were stopped", "On average, past cases like it made", "A move of this size usually takes this stock about",
         "past cases most like this one under this strategy", "Past cases most like this one: of the", "Too few past cases like this one to count",
         "This pick's order ended without a buy", "Random picks, 100 of", "No past holdings of this strategy are stored", "Past orders this far away with this long left", "Too few past orders to say how often they filled", "no new results yet",
-        "It is worth taking if it reaches its", "the whole position, bought at once", "The whole position is at risk", "trading days are left", "rading day is left",
+        "the whole position, bought at once", "The whole position is at risk", "trading days are left", "rading day is left",
         "Cancelled if not filled by", "The give-up price stays where it is", "The give-up price rises as the stock climbs", "it is near its highs for the past year", ", picks like this were ",
 
         // How it sells.

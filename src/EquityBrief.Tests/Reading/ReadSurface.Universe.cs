@@ -323,6 +323,13 @@ public partial class ReadSurface
         var drawn = WebUtility.HtmlDecode(new MarkRenderer().SectorTiles(tiles, null, null, "400", new UniverseState(), 1, 126));
 
         Assert.Equal(2, Regex.Matches(drawn, "<span class=\"tile-trend degraded\">the trend is not read on this index</span>").Count);
+        Assert.DoesNotContain("data-uptrend-test", drawn, StringComparison.Ordinal);
+
+        // Where the trend is read, one sentence beneath the tiles says how it differs from Home's share of stocks.
+        Assert.Contains(
+            "</p><p class=\"oneline\" data-uptrend-test>In an uptrend is a stricter test than Home's: the price must also be above its 50-day average, that average above the 200-day one, and the stock's latest low above the low before it, so fewer stocks pass.</p>",
+            WebUtility.HtmlDecode(new MarkRenderer().SectorTiles(UniverseScreen.Tiles(cells, true, new HashSet<string>(StringComparer.Ordinal), _ => null), null, null, "500", new UniverseState(), 1, 126)),
+            StringComparison.Ordinal);
         Assert.Contains("XLE <span class=\"loss\">-5.0%</span> over 126 sessions", drawn, StringComparison.Ordinal);
         Assert.Contains("<span class=\"tile-fund degraded\">no sector fund</span>", drawn, StringComparison.Ordinal);
         Assert.Contains("<p class=\"oneline\" data-not-filed=\"1\">1 member files no sector and is counted in none.</p>", drawn, StringComparison.Ordinal);

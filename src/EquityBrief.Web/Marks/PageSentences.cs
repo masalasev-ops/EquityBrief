@@ -147,8 +147,9 @@ public static partial class PageSentences
     private static partial Regex NoSentence();
 
     // Words someone else wrote: a filer's or a provider's, a quote of a page, a report's written section and a model's headline.
-    // A hover's words, and the few words that open one, are the explanation its list says once.
-    [GeneratedRegex("\\s(?:" + ReaderText.AsFiled + "|" + ReaderText.AsQuoted + "|" + Explained.AtMark + ")(?=[\\s=/>])|\\bclass=\"[^\"]*\\bwritten-section\\b|\\bdata-written=\"model\"|\\brole=\"tooltip\"", RegexOptions.CultureInvariant)]
+    // A hover's words, and the few words that open one, are the explanation its list says once. What the watch list says of one stock
+    // is that stock's own answer, which another stock's row may share.
+    [GeneratedRegex("\\s(?:" + ReaderText.AsFiled + "|" + ReaderText.AsQuoted + "|" + Explained.AtMark + "|" + WatchWords.OfStock + ")(?=[\\s=/>])|\\bclass=\"[^\"]*\\bwritten-section\\b|\\bdata-written=\"model\"|\\brole=\"tooltip\"", RegexOptions.CultureInvariant)]
     private static partial Regex Others();
 
     [GeneratedRegex("^(?:p|li|ul|ol|dl|tr|td|table|thead|tbody|section|article|aside|header|footer|nav|figure|figcaption|blockquote|details|h[1-6]|dt|dd|div|br|svg|text)$", RegexOptions.CultureInvariant)]

@@ -72,7 +72,7 @@ public partial class FixtureExpectations
                     ("home?universe=600", "| Latest ideas: 1 stock to buy at Wednesday's open |"),
                     ("tonight?universe=400", "| Strong earnings | Buys at up to $56.00 | last close $55.00 |"),
                     ("tonight?universe=400", "is at or below its buy price of $56.00. | Stop |"),
-                    ("tonight?universe=600", "| 1 new pick to buy at tomorrow's open, all from Strong earnings. |"),
+                    ("tonight?universe=600", "| From Strong earnings. Bought at tomorrow's open."),
                     ("tonight?universe=600", "| DRIC | buys at up to $50.00, at the next open or within 2 days |"),
                 ],
                 [
@@ -96,7 +96,7 @@ public partial class FixtureExpectations
             using (var unwritten = store.Copy())
             {
                 unwritten.Execute($"DELETE FROM decision_card WHERE ticker = 'DRIB' AND session_date = '{Day(OrderReadDay)}';");
-                await Says(unwritten, InNewYork(OrderReadDay, 21, 50), [("tonight?universe=400", "| 1 new pick to buy at tomorrow's open, all from Strong earnings. |")]);
+                await Says(unwritten, InNewYork(OrderReadDay, 21, 50), [("tonight?universe=400", "| From Strong earnings. Bought at tomorrow's open.")]);
             }
 
             using var other = store.Copy();

@@ -147,6 +147,10 @@ rm -f "$data/night.refused"
 export EquityBrief__StartedBy=scheduler
 if [ -f "$root/tools/schedule" ]; then
     EquityBrief__DataRoot="$data" bash "$root/tools/schedule" started nightly > /dev/null 2>&1 < /dev/null &
+
+    # However this script ends from here, that it ended and with what, its own code kept.
+    began="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    trap 'ended=$?; EquityBrief__DataRoot="$data" bash "$root/tools/schedule" ended "$began" "$ended" nightly > /dev/null 2>&1 < /dev/null || true; exit "$ended"' EXIT
 fi
 
 . "$root/tools/nights-keep"

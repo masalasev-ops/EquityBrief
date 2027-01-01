@@ -136,7 +136,7 @@ public partial class ReadSurface
 
         Assert.Contains(Sentence, Regex.Match(Rule(new PaperLink("500", Rule: "breakout") { Tab = MarkRenderer.ClosedTab }), "<tr data-ticker=\"NOW\".*?</tr>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
 
-        var yours = WebUtility.HtmlDecode(MarkRenderer.YourRows([Trade("breakout", "MIN", trailed), Trade("quality", "BKS", booked)]));
+        var yours = WebUtility.HtmlDecode(MarkRenderer.YourRows([Trade("breakout", "MIN", trailed), Trade("quality", "BKS", booked)], night));
 
         Assert.Contains(Sentence, yours, StringComparison.Ordinal);
         Assert.Contains(ABooks, yours, StringComparison.Ordinal);

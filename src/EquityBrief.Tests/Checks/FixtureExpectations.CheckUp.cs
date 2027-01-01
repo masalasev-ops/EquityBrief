@@ -123,15 +123,15 @@ public partial class FixtureExpectations
         // The changes tested are counted, and the searches that found nothing to test are said after them.
         var tested = new LoopTries(17, 0, 1);
 
-        Assert.Equal("17 changes were tested for this strategy this month; none beat luck.", MarkRenderer.LoopTriedSaid(tested, 0, false, false));
-        Assert.Equal("1 change was tested for this strategy this month; it did not beat luck.", MarkRenderer.LoopTriedSaid(new LoopTries(1, 0, 1), 0, false, false));
+        Assert.Equal("17 changes were tested for this strategy this month; none passed every check.", MarkRenderer.LoopTriedSaid(tested, 0, false, false));
+        Assert.Equal("1 change was tested for this strategy this month; it did not pass every check.",MarkRenderer.LoopTriedSaid(new LoopTries(1, 0, 1), 0, false, false));
         Assert.Equal("17 changes were tested for this strategy this month; one passed, and waits for your word.", MarkRenderer.LoopTriedSaid(tested, 1, true, true));
         Assert.Equal("17 changes were tested for this strategy this month; 2 passed, and the strongest waits for your word.", MarkRenderer.LoopTriedSaid(tested, 2, true, true));
         Assert.Equal("17 changes were tested for this strategy this month; one passed, and you have decided on it.", MarkRenderer.LoopTriedSaid(tested, 1, true, false));
         Assert.Equal("17 changes were tested for this strategy this month; 2 passed, and you have decided on the strongest.", MarkRenderer.LoopTriedSaid(tested, 2, true, false));
         Assert.Equal("17 changes were tested for this strategy this month; one passed, and none is put to you this month.", MarkRenderer.LoopTriedSaid(tested, 1, false, false));
-        Assert.Equal("9 changes were tested for this strategy this month; none beat luck. Another 12 searches found nothing better than today's rule, so they tested no change.", MarkRenderer.LoopTriedSaid(new LoopTries(9, 12, 1), 0, false, false));
-        Assert.Equal("9 changes were tested for this strategy this month; none beat luck. Another search found nothing better than today's rule, so it tested no change.", MarkRenderer.LoopTriedSaid(new LoopTries(9, 1, 1), 0, false, false));
+        Assert.Equal("9 changes were tested for this strategy this month; none passed every check. Another 12 searches found nothing better than today's rule, so they tested no change.", MarkRenderer.LoopTriedSaid(new LoopTries(9, 12, 1), 0, false, false));
+        Assert.Equal("9 changes were tested for this strategy this month; none passed every check. Another search found nothing better than today's rule, so it tested no change.", MarkRenderer.LoopTriedSaid(new LoopTries(9, 1, 1), 0, false, false));
         Assert.Equal("No change was tested for this strategy this month. All 12 searches found nothing better than today's rule, so they tested no change.", MarkRenderer.LoopTriedSaid(new LoopTries(0, 12, 1), 0, false, false));
         Assert.Equal("No change was tested for this strategy this month. Its one search found nothing better than today's rule, so it tested no change.", MarkRenderer.LoopTriedSaid(new LoopTries(0, 1, 1), 0, false, false));
         Assert.Equal("Nothing was tried for this strategy this month.", MarkRenderer.LoopTriedSaid(new LoopTries(0, 0, 0), 0, false, false));

@@ -545,9 +545,6 @@ public static partial class TonightScreen
             return null;
         }
 
-        static double? Figure(IReadOnlyDictionary<string, string> values, string key) =>
-            values.TryGetValue(key, out var stored) && double.TryParse(stored, NumberStyles.Float, CultureInfo.InvariantCulture, out var figure) ? figure : null;
-
         var checks = new List<MarketCheckView>();
 
         foreach (var family in SetupFamilies.OnEveryIndex)
@@ -555,7 +552,7 @@ public static partial class TonightScreen
             if (results.FirstOrDefault(result => result.Family == family.Name) is { Gates: { } gates }
                 && FamilyRule.GatesOf(gates).FirstOrDefault(gate => gate.Name == EquityBrief.Core.Cards.RuleRows.Market) is { } market)
             {
-                checks.Add(new MarketCheckView(family.Name, family.Label, market.Passed, market.Reason, Figure(market.Values, "breadth"), Figure(market.Values, "floor")));
+                checks.Add(new MarketCheckView(family.Name, family.Label, market.Passed, market.Reason, FigureOf(market.Values, "breadth"), FigureOf(market.Values, "floor")));
             }
         }
 

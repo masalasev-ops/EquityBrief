@@ -98,7 +98,8 @@ public partial class ReadSurface
         Assert.Empty(SiteSweep.StatusApart(key));
     }
 
-    // Home and Plans on a night the market check closed say what still buys, and on a night it left open neither does.
+    // Home and Plans on a night the market check closed say what still buys, and on a night it left open neither does: Home in a line of
+    // its own, and Plans in its boxes, the strategies that don't check in the market check's and the waiting orders in their own.
     [Fact]
     public void HomeAndPlansSayWhatStillBuysOnANightTheMarketCheckClosedAndNotOnOneItLeftOpen()
     {
@@ -110,12 +111,19 @@ public partial class ReadSurface
         Assert.DoesNotContain("data-still-buys", app.HomeRegion(marks, Day(share: 0.40, moved: 0.3) with { Running = true }, string.Empty), StringComparison.Ordinal);
 
         var groups = RestartGroups();
+        PlanEntryView[] orders = [new(PlanEntryView.Waiting, BreakoutRule.Name, "WAIT"), new(PlanEntryView.Waiting, DriftRule.Name, "WAIT2")];
 
-        Assert.Contains("data-still-buys data-ideas=\"2\" data-waiting=\"0\"", marks.Glance(new OneMinuteView(TheMarketLine(groups) with { Open = false }, [], null, RestartNight, groups), 2, [], "#/paper"), StringComparison.Ordinal);
-        Assert.DoesNotContain("data-still-buys", marks.Glance(new OneMinuteView(TheMarketLine(groups), [], null, RestartNight, groups), 2, [], "#/paper"), StringComparison.Ordinal);
+        string Boxes(bool open, int waiting) =>
+            WebUtility.HtmlDecode(marks.Glance(new OneMinuteView(TheMarketLine(groups) with { Open = open, Breadth = open ? 0.62 : 0.41 }, [], null, RestartNight, groups), 2, [.. orders.Take(waiting)], "#/paper"));
+
+        Assert.Contains("The other three don't check this and can still buy.", Boxes(open: false, 2), StringComparison.Ordinal);
+        Assert.Contains("<span class=\"g-v\">2</span><span class=\"g-s\">From earlier nights. They still fill if the price comes to them.</span>", Boxes(open: false, 2), StringComparison.Ordinal);
+        Assert.Contains("<span class=\"g-v\">1</span><span class=\"g-s\">From earlier nights. It still fills if the price comes to it.</span>", Boxes(open: false, 1), StringComparison.Ordinal);
+        Assert.Contains("The other three don't check this. ", Boxes(open: true, 2), StringComparison.Ordinal);
+        Assert.DoesNotContain("still", Boxes(open: true, 2), StringComparison.Ordinal);
     }
 
-    // What still buys on a night the market check closed, as Home and Plans both say it, worked by hand.
+    // What still buys on a night the market check closed, as Home says it, worked by hand.
     [Theory]
     [InlineData(0, 0, "Nothing still buys tonight: no strategy whose own check let it buy found a new idea, and no order from an earlier night is waiting. Not buying: a new pick of any strategy the market check closed.")]
     [InlineData(2, 1, "Still buying tonight: 2 new ideas from strategies whose own market check let them buy, and 1 order placed on earlier nights, which still fill if the price comes to its. Not buying: a new pick of any strategy the market check closed.")]

@@ -163,15 +163,21 @@ public partial class ReadSurface
     static string HomeClosedLine(int closed, int won, int lost, decimal together) =>
         $"<p>{SinglePageApp.SystemLine(new HomePast(new DateOnly(2026, 10, 2), closed, won, lost, together, true, "SPY", []), Universes.Large.Code)} <a href=\"#/paper/closed?universe=500\">Closed trades</a> lists each.</p>";
 
-    const string TonightAfterTheRestart = "<p>1 new pick to buy at tomorrow's open, all from Strong earnings.</p><p>2 trades are open on the S&P 500, 1 of them bought under the current rules since 3 Nov.</p><p>1 plan: 1 new, 0 waiting to buy, 0 bought today and 0 already held that met the rules again.</p>";
-    const string PaperAfterTheRestart = "<p>This version's trades: 1 open and 0 have closed, the newest bought on 4 Nov.</p><p>The system has bought 4 trades since 2 Oct: 2 open, 1 reached their target, 1 hit their stop, +8.8% overall. 3 of them are the same trades before this version, kept apart under each account below and in none of its figures.</p>";
+    // Plans' row of boxes as its words read one after the other, and the count over its list of plans.
+    static string PlansRead(int newIdeas, int open, string bought, string from = "Bought at tomorrow's open.") =>
+        $"<p>New ideas {newIdeas} From Strong earnings. {from} The monthly books' reshuffle adds 2 more. Waiting to buy 0 No order from an earlier night waits for its price.</p>"
+        + $"<p>Open trades {open} None ended tonight.{(bought.Length == 0 ? string.Empty : " " + bought)} See them on Paper trading</p><p>Last 5 trading days 3 bought, 2 sold 1 cancelled, 0 not placed.</p>"
+        + "<p>1 plan: 1 new, 0 waiting to buy, 0 bought today and 0 already held that met the rules again.</p>";
+
+    static readonly string TonightAfterTheRestart = PlansRead(3, 2, "1 of them bought under the current rules since 3 Nov.");
+    const string PaperAfterTheRestart = "<p>The system has bought 4 trades since 2 Oct: 2 open, 1 reached their target, 1 hit their stop, +8.8% overall. 3 of them are the same trades before this version, kept apart under each account below and in none of its figures.</p>";
 
     [Fact]
     public void TheProofPassesEachPageDrawingItsGroupsCountAfterARestart()
     {
         var verdicts = CountsProof.Check(RestartGroups(), HomeAfterTheRestart, TonightAfterTheRestart, PaperAfterTheRestart);
 
-        // Home's and Tonight's orders still waiting are two of them, none of an earlier night after this restart. Tonight's open line
+        // Home's and Plans' orders still waiting are three of them, none of an earlier night after this restart. The open trades' box
         // names no same trades before this version, so it has no count of them to prove.
         Assert.Equal(19, verdicts.Count);
         Assert.All(verdicts, verdict => Assert.Equal("pass", verdict.Verdict));
@@ -183,15 +189,16 @@ public partial class ReadSurface
     [InlineData(", 1 made money", ", 0 made money", "home", "Home's closed trades that made money are those Closed trades lists")]
     [InlineData("ideas: 1 stock", "ideas: 3 stock", "home", "Home's ideas to buy and picks watched are the new picks")]
     [InlineData("Waiting to buy (2)", "Waiting to buy (0)", "home", "Home's orders waiting are those earlier nights placed and tonight's reshuffle's")]
-    [InlineData("2 trades are open", "1 trades are open", "tonight", "Tonight's open trades are the system's")]
+    [InlineData("Open trades 2", "Open trades 1", "tonight", "Tonight's open trades are the system's")]
     [InlineData("1 of them bought", "2 of them bought", "tonight", "Tonight's open trades bought under the current rules are this version's")]
-    [InlineData("1 new pick to", "3 new picks to", "tonight", "Tonight's new picks are those to buy less the reshuffle")]
+    [InlineData("New ideas 3", "New ideas 5", "tonight", "Tonight's new picks are those to buy less the reshuffle")]
+    [InlineData("reshuffle adds 2 more", "reshuffle adds 1 more", "tonight", "Tonight's new picks are those to buy less the reshuffle")]
+    [InlineData("Waiting to buy 0", "Waiting to buy 4", "tonight", "Tonight's box of waiting orders counts the same")]
     [InlineData("plan: 1 new", "plan: 3 new", "tonight", "Tonight's plans count the same new picks")]
     [InlineData("bought 4 trades", "bought 1 trades", "paper", "Paper trading's bought are the system's")]
     [InlineData(": 2 open,", ": 1 open,", "paper", "Paper trading's open are the system's")]
     [InlineData("1 reached", "0 reached", "paper", "Paper trading's reached target are the system's")]
     [InlineData("1 hit their", "0 hit their", "paper", "Paper trading's hit their stop are the system's")]
-    [InlineData("trades: 1 open", "trades: 2 open", "paper", "Paper trading's open of this version are this version's")]
     [InlineData("3 of them are", "2 of them are", "paper", "Paper trading's same trades before this version are that group's")]
     [InlineData("of its figures.", "of its figures. Earlier versions: 1 trade a rule's earlier versions listed", "paper", "Paper trading counts no trade of an earlier version")]
     public void TheProofFailsAPageCountingAnotherGroupAfterARestart(string right, string wrong, string which, string rule)
@@ -236,20 +243,21 @@ public partial class ReadSurface
             CountsProof.Check(
                 groups,
                 $"<h2>Latest ideas: 1 stock to buy Thursday morning</h2>{HomeClosedLine(0, 0, 0, 0m)}<p class=\"list-count wo-title\" data-wo-title>Waiting to buy (2)</p>",
-                $"<p>1 new pick to buy at Thursday's open, all from Strong earnings.</p><p>{open} None ended tonight.</p><p>1 plan: 1 new, 0 waiting to buy, 0 bought today and 0 already held that met the rules again.</p>",
-                $"<p>This version's trades: {groups.ThisVersion.Open} open and 0 have closed, the newest bought on 4 Nov.</p><p>{groups.SystemLine}</p>{fold}");
-        (string[] Bought, string Open)[] cases =
+                open,
+                $"<p>{groups.SystemLine}</p>{fold}");
+        (string[] Bought, string Said)[] cases =
         [
-            (["NEW1", "NEW2"], "2 trades are open on the S&P 500, all bought under the current rules since 1 Nov."),
-            (["NEW1"], "1 trade is open on the S&P 500, bought under the current rules since 1 Nov."),
-            ([], "0 trades are open on the S&P 500, 0 of them bought under the current rules since 1 Nov."),
+            (["NEW1", "NEW2"], "All bought under the current rules since 1 Nov."),
+            (["NEW1"], "Bought under the current rules since 1 Nov."),
+            ([], string.Empty),
         ];
 
-        foreach (var (bought, open) in cases)
+        foreach (var (bought, said) in cases)
         {
             var groups = Groups(bought);
+            var open = PlansRead(3, bought.Length, said);
 
-            Assert.Equal(open, groups.OpenLine("S&P 500"));
+            Assert.Equal(said, groups.BoughtUnderWords);
             Assert.All(Checked(groups, open), verdict => Assert.Equal("pass", verdict.Verdict));
             Assert.Equal(
                 "Paper trading counts no trade of an earlier version",
@@ -259,7 +267,7 @@ public partial class ReadSurface
         Assert.Equal("The system has bought 2 trades since 1 Nov: 2 open, 0 reached their target, 0 hit their stop, +10.0% overall.", Groups("NEW1", "NEW2").SystemLine);
         Assert.Equal(
             ["Tonight's open trades are the system's", "Tonight's open trades bought under the current rules are this version's"],
-            Checked(Groups("NEW1", "NEW2"), cases[0].Open.Replace("2 trades", "3 trades", StringComparison.Ordinal)).Where(verdict => verdict.Verdict == "fail").Select(verdict => verdict.Rule));
+            Checked(Groups("NEW1", "NEW2"), PlansRead(3, 3, cases[0].Said)).Where(verdict => verdict.Verdict == "fail").Select(verdict => verdict.Rule));
     }
 
     // A close at the target sells at the next open, which can fall back under it, and a trailing stop rises past the stop it
@@ -394,10 +402,10 @@ public partial class ReadSurface
         $"<h2>Latest ideas: 1 stock to buy Thursday morning</h2>{HomeClosedLine(3, 1, 2, -40m)}<p class=\"list-count wo-title\" data-wo-title>Waiting to buy (2)</p>";
 
     static string TonightWithTheSame(TradeGroupsView groups) =>
-        $"<p>1 new pick to buy at Thursday's open, all from Strong earnings.</p><p>{groups.OpenLine("S&P 500")} None ended tonight.</p><p>1 plan: 1 new, 0 waiting to buy, 0 bought today and 0 already held that met the rules again.</p>";
+        PlansRead(3, groups.System.Open, groups.BoughtUnderWords);
 
     static string PaperWithTheSame(TradeGroupsView groups) =>
-        $"<p>This version's trades: 1 open and 0 have closed, the newest bought on 4 Nov.</p><p>{groups.SystemLine} {groups.SameLine}</p>";
+        $"<p>{groups.SystemLine} {groups.SameLine}</p>";
 
     [Fact]
     public void TheSameTradesBeforeAVersionAreAGroupOfTheirOwnAndTheSystemsAreTheTwoAdded()
@@ -413,14 +421,14 @@ public partial class ReadSurface
         Assert.Equal((1, 1, 2), (groups.System.MadeMoney, groups.System.AtTarget, groups.System.AtStop));
         Assert.Equal(0.066667, groups.System.MeanReturn!.Value, 6);
 
-        // From the operator's order of 2026-11-14 Tonight's line, worked by hand: the system's three open on the index, this
-        // version's NEW1 among them, since 1 Nov, the earlier of the two live accounts' starts, the drift's 4 Nov and the
-        // quality book's 1 Nov.
-        Assert.Equal("3 trades are open on the S&P 500, 1 of them bought under the current rules since 1 Nov.", groups.OpenLine("S&P 500"));
+        // From the operator's order of 2026-11-14 the words beneath Plans' count, worked by hand: of the system's three open on the
+        // index this version's NEW1, since 1 Nov, the earlier of the two live accounts' starts, the drift's 4 Nov and the quality
+        // book's 1 Nov.
+        Assert.Equal("1 of them bought under the current rules since 1 Nov.", groups.BoughtUnderWords);
         Assert.Equal("5 of them are the same trades before this version, kept apart under each account below and in none of its figures.", groups.SameLine);
 
-        // Without the two its open line counts NEW1 and HELD, and with none of them it draws no such line.
-        Assert.Equal("2 trades are open on the S&P 500, 1 of them bought under the current rules since 1 Nov.", RestartGroups().OpenLine("S&P 500"));
+        // Without the two the open trades are NEW1 and HELD, and with none of them it draws no such line.
+        Assert.Equal((2, "1 of them bought under the current rules since 1 Nov."), (RestartGroups().System.Open, RestartGroups().BoughtUnderWords));
         Assert.Empty((groups with { SameTrades = new TradeCountView(0, 0, 0, 0, 0, 0, null) }).SameLine);
     }
 
@@ -487,13 +495,10 @@ public partial class ReadSurface
             "This version's trades: 1 open and 0 have closed, the newest bought on 4 Nov. Beside them, 4 picks its accounts never bought, 3 for want of free cash and 1 as its plan sized no shares.",
             MarkRenderer.PaperBoughtSaid(built));
 
-        // An account short of cash alone, and the proof reading the line's count.
+        // An account short of cash alone.
         var short8 = built with { Skipped = [.. Enumerable.Repeat((PaperAccount.UnderTheCash, true), 8)], Groups = groups with { ThisVersion = groups.ThisVersion with { Open = 33, Closed = 3 } } };
 
         Assert.Equal("This version's trades: 33 open and 3 have closed, the newest bought on 4 Nov. Beside them, 8 picks its accounts never bought, for want of free cash.", MarkRenderer.PaperBoughtSaid(short8));
-        Assert.Equal(
-            "pass",
-            CountsProof.Check(groups, string.Empty, string.Empty, $"<p>{MarkRenderer.PaperBoughtSaid(built)}</p>").Single(verdict => verdict.Rule == "Paper trading's open of this version are this version's").Verdict);
     }
 
     // The 22.25 correction of 2026-11-11: since the 22.16 correction of 2026-11-09 Home's heading counts the ideas to buy and

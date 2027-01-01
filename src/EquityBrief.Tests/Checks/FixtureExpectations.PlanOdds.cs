@@ -152,9 +152,9 @@ public partial class FixtureExpectations
 
         Assert.Contains("<div class=\"oh\">Out of 10 trades with this plan</div>", block, StringComparison.Ordinal);
         Assert.Contains("<div data-bar=\"past\"><span data-past-label>Past setups like this one (the 250 most like it, shown per 10)</span>", block, StringComparison.Ordinal);
-        Assert.Contains("<b>4 in 10 took profit</b>", block, StringComparison.Ordinal);
-        Assert.Contains("<b>4 in 10 ran out of time</b>", block, StringComparison.Ordinal);
-        Assert.Contains("<b>2 in 10 stopped</b>", block, StringComparison.Ordinal);
+
+        // No piece holds words of its own, since one of 2 in 10 is narrower than what it would say: each says it once, beneath the bar.
+        Assert.Contains("<i class=\"bw\" style=\"width:40%\" data-piece=\"bw\"></i><i class=\"bt\" style=\"width:40%\" data-piece=\"bt\"></i><i class=\"bl\" style=\"width:20%\" data-piece=\"bl\"></i></span><span class=\"mcap\">", block, StringComparison.Ordinal);
         Assert.Contains("<span class=\"bw\">4 in 10 took profit</span> · <span class=\"bt\">4 in 10 ran out of time</span> · <span class=\"bl\">2 in 10 stopped</span>", block, StringComparison.Ordinal);
         Assert.Contains("data-timed-note>Ran out of time means still open after 20 days, above the stop and below the take-profit.</p>", block, StringComparison.Ordinal);
         Assert.True(block.IndexOf("data-timed-note", StringComparison.Ordinal) > block.IndexOf("data-bar=\"random\"", StringComparison.Ordinal));

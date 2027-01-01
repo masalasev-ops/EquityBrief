@@ -244,11 +244,13 @@ public partial class ReadSurface
         Assert.DoesNotContain("as your local model wrote it", partner + partnerNights, StringComparison.Ordinal);
     }
 
-    // The read-only copy, which holds no page of the AI stock picker's, draws neither line to its pages.
+    // The read-only copy, which holds no page of the AI stock picker's, draws neither its box nor a line to its pages.
     [Fact]
     public void TheReadOnlyCopyDrawsNoLineToThePickersPages()
     {
-        foreach (var line in new[] { SinglePageApp.PickerTonightLine(3, Universes.Large), SinglePageApp.PickerNotRunLine("#/run/?row=proof", Universes.Large), SinglePageApp.PickerPaperLine(Universes.Large) })
+        var open = new DateOnly(2026, 11, 18);
+
+        foreach (var line in new[] { SinglePageApp.PickerTonightBox(3, open, Universes.Large), SinglePageApp.PickerTonightBox(null, null, Universes.Large), SinglePageApp.PickerNightBox(2, open, Universes.Large), SinglePageApp.PickerNotRunBox("#/run/?row=proof", Universes.Large), SinglePageApp.PickerPaperLine(Universes.Large) })
         {
             Assert.Equal("<p>the page</p>", EquityBrief.Web.Cloudflare.SiteCopy.Clean(line + "<p>the page</p>"));
         }
@@ -309,8 +311,8 @@ public partial class ReadSurface
         Assert.Contains("} else if (path === '#/picker/learns') { view = 'picker-learns'; const learns = await fetch('/screens/picker-learns' + (query ? '?' + query : ''));", script, StringComparison.Ordinal);
         Assert.True(script.IndexOf("path = '#/picker/trades';", StringComparison.Ordinal) < script.IndexOf("if (path === '#/picker') {", StringComparison.Ordinal), "The old addresses are sent on before the routes are read.");
 
-        // Tonight and Paper trading draw no AI tab: Tonight's line says the picker picked the newest night's two, and Paper
-        // trading's says where its trades are.
+        // Plans and Paper trading draw no AI tab: Plans' box says the picker picked the newest night's two, and Paper trading's line says
+        // where its trades are.
         var tonight = await client.GetStringAsync("/screens/tonight");
         var paper = await client.GetStringAsync("/screens/paper");
 
@@ -321,7 +323,8 @@ public partial class ReadSurface
             Assert.DoesNotContain("The AI stock picker's picks", drawn, StringComparison.Ordinal);
         }
 
-        Assert.Contains("<p class=\"picker-line\" data-picker-line=\"tonight\" data-picked=\"2\">The AI stock picker picked 2 tonight. <a href=\"#/picker?universe=500\">See its picks</a></p>", tonight, StringComparison.Ordinal);
+        // The night's run stored no time it finished, so the box names no open.
+        Assert.Contains("<a class=\"g-tile g-ai\" href=\"#/picker?universe=500\" data-glance=\"picker\" data-picker-box=\"tonight\" data-picked=\"2\"><span class=\"g-k\">AI stock picker</span><span class=\"g-v small\">2 picks</span><span class=\"g-s\">Picked tonight. See its picks.</span></a>", tonight, StringComparison.Ordinal);
         Assert.Contains("<p class=\"picker-line\" data-picker-line=\"paper\">The AI stock picker's trades are on <a href=\"#/picker/trades?universe=500\">its own page</a>.</p>", paper, StringComparison.Ordinal);
     }
 }

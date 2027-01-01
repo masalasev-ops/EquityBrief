@@ -160,7 +160,8 @@ public sealed partial class MarkRenderer
 
             return ("Nothing", CardSummary(version.Strategy == OlderVersions.FixedFive
                 ? $"You stopped this account{when}: {sold}. The AI stock picker itself goes on, on its own page."
-                : $"You stopped {OlderName(version.Strategy)} on all three indexes{when}: {sold}."));
+                : $"You stopped {OlderName(version.Strategy)} on all three indexes{when}: {sold}.")
+                + (version.Story is { WhyStopped: { } why } ? $"<div class=\"plan-box\" data-why-stopped><div class=\"k\">Why it was stopped</div><div class=\"v\">{Escaped(why)}</div></div>{OlderStoryBelow()}" : string.Empty));
         }
 
         var title = $"Revision {next.Number.ToString(Invariant)}, from {LongDay(next.From)}";
@@ -184,7 +185,7 @@ public sealed partial class MarkRenderer
             html.Append($"<div class=\"k\">{Escaped(label)}</div><div class=\"v\">{Escaped(said)}</div>");
         }
 
-        return (title, html.Append("</div>").Append(OlderExplained(words)).ToString());
+        return (title, html.Append("</div>").Append(version.Story is null ? string.Empty : OlderStoryBelow()).Append(OlderExplained(words)).ToString());
     }
 
     // What two of its words mean, beneath the first card that says either.

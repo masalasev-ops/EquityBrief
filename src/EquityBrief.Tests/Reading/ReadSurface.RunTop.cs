@@ -295,6 +295,23 @@ public partial class ReadSurface
         Assert.Equal(MarketLabel.Weak, MarketLabel.For(0.55, 0.60));
         Assert.Equal(MarketLabel.NotRead, MarketLabel.For(null, 0.45));
         Assert.Equal(0.60, MarketLabel.HealthyFrom);
+
+        // By the strategies' own checks: one closed is never healthy however many stocks are up, all closed is weak however many are,
+        // all open is healthy at the point and mixed a hair below it, and an unread share is no word whatever they say.
+        Assert.Equal(MarketLabel.Mixed, MarketLabel.Of(0.75, 2, 3));
+        Assert.Equal(MarketLabel.Weak, MarketLabel.Of(0.75, 0, 3));
+        Assert.Equal(MarketLabel.Healthy, MarketLabel.Of(0.60, 3, 3));
+        Assert.Equal(MarketLabel.Mixed, MarketLabel.Of(0.5999, 3, 3));
+        Assert.Equal(MarketLabel.Mixed, MarketLabel.Of(0.323, 3, 3));
+        Assert.Equal(MarketLabel.NotRead, MarketLabel.Of(null, 3, 3));
+        Assert.Equal(MarketLabel.NotRead, MarketLabel.Of(null, 0, 3));
+
+        // The Run page's picture takes the strategies' own where the night stored them, and its floor alone where it stored none.
+        var night = new DateOnly(2026, 12, 31);
+        var picture = new MarketPicture(night, new MarketView(night, 500, 500, 375, 0.75, 500, 300, 0.6, 500, 1.1), 0.45, []);
+
+        Assert.Contains("<p class=\"mp-label\">A healthy market</p>", new MarkRenderer().MarketRegion(picture), StringComparison.Ordinal);
+        Assert.Contains("<p class=\"mp-label\">A mixed market</p>", new MarkRenderer().MarketRegion(picture with { Checks = [Checked("pullback", true, 0.45), Checked("drift", false, 0.80)] }), StringComparison.Ordinal);
     }
 
     // A night over five members with a version open at a 45% floor, its run log finished and its market read at
@@ -409,7 +426,7 @@ public partial class ReadSurface
         Assert.Contains("<p class=\"mp-label\">A weak market</p>", market, StringComparison.Ordinal);
         Assert.Contains("<p data-part=\"context\"><b>60%</b> above their 50-day average</p>", market, StringComparison.Ordinal);
         Assert.Contains("<p data-part=\"volume\"><b>1.25×</b> the index's usual volume", market, StringComparison.Ordinal);
-        Assert.Contains("Weak below 45%, the market gate's floor, where the list lists nobody; healthy from 60%; mixed between.", market, StringComparison.Ordinal);
+        Assert.Contains("Weak below 45%, the market gate's floor, where the list lists nobody; healthy from 60% where every strategy that checks the market can buy; mixed between.", market, StringComparison.Ordinal);
 
         var line = await new ReadApi(store.DatabaseFile, FixedClock.At(Instant, EquityBrief.Core.Time.SessionZones.UnitedStates)).BreadthLineAsync(TenthOfSeptember, MarkRenderer.BreadthLineSessions);
 
@@ -491,8 +508,9 @@ public partial class ReadSurface
             // and never a level; and the dots of an open trade's price now
             // and of what is coming up, which are no levels either; and a finished trade's replay, its buy, the day stepped to and
             // its account's numbered facts, where its stop and its take-profit take the colours of a loss and a gain; and the tag of
-            // the orders a morning's news holds back, a status and never a level.
-            Assert.All(users, rule => Assert.Contains(pictures.Append(".oc-tag-back").Append(".rpl-").Append(".ot-").Append(".cg-").Append(".m-light").Append(".op-steps").Append(".run-").Append(".ns-").Append(".status-pill.provisional").Append(".status-pill.failed").Append(".stt").Append(".tl-stop").Append(".wo-").Append(".ft-rules").Append(".ap-st").Append(".grp.warnline").Append(".oc-n-sold"), picture => rule.Selector.Contains(picture, StringComparison.Ordinal)));
+            // the orders a morning's news holds back, a status and never a level; and the market's word on Plans and the gauge beneath
+            // it, in the waiting colour while it is mixed.
+            Assert.All(users, rule => Assert.Contains(pictures.Append(".g-v.mixed").Append(".g-gauge i.mixed").Append(".oc-tag-back").Append(".rpl-").Append(".ot-").Append(".cg-").Append(".m-light").Append(".op-steps").Append(".run-").Append(".ns-").Append(".status-pill.provisional").Append(".status-pill.failed").Append(".stt").Append(".tl-stop").Append(".wo-").Append(".ft-rules").Append(".ap-st").Append(".grp.warnline").Append(".oc-n-sold"), picture => rule.Selector.Contains(picture, StringComparison.Ordinal)));
         }
     }
 }

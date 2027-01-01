@@ -148,7 +148,7 @@ public partial class ReadSurface
         HomeIdea Idea(int at, bool dip) => new("drift", "I" + at.ToString(CultureInfo.InvariantCulture), null, "why", 10m, 9m, 12m, false, null) { Zone = dip ? new ZoneBuy(9.5m, 20, 10m) : null };
 
         var view = new EquityBrief.Web.App.HomeView(
-            Universes.Of("400"), CarouselNight, false, null, null, true, null, [], null, null,
+            Universes.Of("400"), CarouselNight, false, null, null, null, [], null, null,
             [.. Enumerable.Range(0, atOpen).Select(at => Idea(at, false)), .. Enumerable.Range(atOpen, onDip).Select(at => Idea(at, true))],
             atOpen + onDip, "tomorrow", null, null);
 

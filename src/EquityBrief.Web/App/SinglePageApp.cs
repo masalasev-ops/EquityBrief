@@ -235,6 +235,7 @@ public sealed partial class SinglePageApp : IComponent
     public const string TakenPostRoute = "/taken/";
     public const string NotTakenPostRoute = "/taken/remove/";
     public const string ExitPostRoute = "/taken/exit/";
+    public const string SharesPostRoute = "/taken/shares/";
 
     // The three states a request is settled in, spelled here because the page draws a
     // region per state and the surface's own constants sit in a project the page does
@@ -777,7 +778,7 @@ public sealed partial class SinglePageApp : IComponent
             beside.innerHTML = said;
             control.after(beside);
           }
-          const line = screen.querySelector('.page-earlier');
+          const line = document.querySelector('.page-earlier');
           if (line) { line.textContent = 'Drawing this page again after your press.'; line.setAttribute('data-stands', 'false'); }
           await show();
         }
@@ -838,8 +839,8 @@ public sealed partial class SinglePageApp : IComponent
           closeMenu();
           loopBadge();
           readLight();
-          // The line saying when a page was drawn stands in the page's own strip where it has one.
-          const drawnSlot = screen.querySelector('[data-drawn-slot]');
+          // The line saying when a page was drawn stands on the page's date line or in its own strip, where it has either.
+          const drawnSlot = identity.querySelector('[data-drawn-here]') || screen.querySelector('[data-drawn-slot]');
           const drawnLine = screen.querySelector('.page-earlier');
           if (drawnSlot && drawnLine) { drawnSlot.replaceChildren(drawnLine); }
           const named = head ? head.getAttribute('data-title') : null;
@@ -2093,7 +2094,9 @@ public sealed partial class SinglePageApp : IComponent
             ? Fold(
                 "why",
                 passed is { } through
-                    ? Invariant($"On the list on {through.Evening:yyyy-MM-dd} because the swing filter passed it")
+                    ? through.LeftOut is null
+                        ? Invariant($"On the list on {through.Evening:yyyy-MM-dd} because the swing filter passed it")
+                        : Invariant($"Not on the list on {through.Evening:yyyy-MM-dd}, though the swing filter passed it")
                     : missed is { } near
                     ? Invariant($"Close to a buy point on {near.Evening:yyyy-MM-dd}: one gate short")
                     : night is { } listed ? Invariant($"On the list on {listed:yyyy-MM-dd} for these reasons") : "On tonight's list for these reasons",
@@ -3455,7 +3458,8 @@ public sealed partial class SinglePageApp : IComponent
         region.Append(Cards.Masthead(
             heading,
             $"<span class=\"m-screen\">{Escaped(heading)}</span>",
-            Invariant($"<span class=\"asof-words\">Night of {night:yyyy-MM-dd}, computed after the close{due}</span>") + Cards.NightPicker(night, held ?? [], NightRoute, TonightRoute)));
+            Invariant($"<span class=\"asof-words\">Night of {night:yyyy-MM-dd}, computed after the close{due}</span>") + Cards.NightPicker(night, held ?? [], NightRoute, TonightRoute),
+            links: families is not null && line is not null ? HeadLinks(Invariant($"{RunRoute}{night:yyyy-MM-dd}"), watching, extras?.Finished) : string.Empty));
 
         region.Append(selector);
         region.Append(older ? MarkRenderer.NewSettingsLine(Universes.Large.Code, night) : string.Empty);
@@ -3494,8 +3498,6 @@ public sealed partial class SinglePageApp : IComponent
             region.Append(TonightCards(
                 marks,
                 night,
-                Invariant($"{RunRoute}{night:yyyy-MM-dd}"),
-                watching,
                 line with { CloseHref = closeHref, Universe = line.Universe },
                 families,
                 heavyweights,
@@ -3646,7 +3648,8 @@ public sealed partial class SinglePageApp : IComponent
         region.Append(Cards.Masthead(
             heading,
             $"<span class=\"m-screen\">{Escaped(heading)}</span>",
-            Invariant($"<span class=\"asof-words\">Night of {night:yyyy-MM-dd}, computed after the close{due}</span>") + Cards.NightPicker(night, held, NightRoute, TonightRoute + query, query)));
+            Invariant($"<span class=\"asof-words\">Night of {night:yyyy-MM-dd}, computed after the close{due}</span>") + Cards.NightPicker(night, held, NightRoute, TonightRoute + query, query),
+            links: line is null ? string.Empty : HeadLinks(Invariant($"{RunRoute}{night:yyyy-MM-dd}{query}"), extras?.Watching, extras?.Finished)));
 
         region.Append(selector);
 
@@ -3664,13 +3667,13 @@ public sealed partial class SinglePageApp : IComponent
             region.Append($"<p class=\"degraded\" data-index-night=\"not-computed\">{Escaped(said)}</p>");
         }
 
-        // From 22.6 the page redesigned as the S&P 500's, with no watch list, which holds the S&P 500's names alone, and no
-        // Watch press on the stocks one step from qualifying; read from 20.11 off every part's answer the night stored, a
-        // night storing only the first part each member failed saying it reads none.
+        // The page as the S&P 500's, with no Watch press on the stocks one step from qualifying, since the watch list holds the S&P 500's
+        // names alone; those stocks are read off every part's answer the night stored, a night storing only the first part each member
+        // failed saying it reads none.
         // see: The S&P 400's and 600's nights store every part's answer for every member, the market check its own
         var open = families.SelectMany(card => card.Picks).Any(pick => pick.Row.Ticker == selectedTicker) ? selectedTicker : null;
 
-        region.Append(TonightCards(marks, night, Invariant($"{RunRoute}{night:yyyy-MM-dd}{query}"), null, line, families, heavyweights, closeToBuy, closeOpen, false, universe.Word, open, quality: quality, improving: improving, longRecords: longRecords, extras: extras));
+        region.Append(TonightCards(marks, night, line, families, heavyweights, closeToBuy, closeOpen, false, universe.Word, open, quality: quality, improving: improving, longRecords: longRecords, extras: extras));
         region.Append("</section>");
 
         return OnItsNight(ReaderText.Revisions(region.ToString()), extras);
@@ -4058,30 +4061,31 @@ public sealed partial class SinglePageApp : IComponent
         }
         else
         {
-            body.Append("<div class=\"tbl-wrap\"><table class=\"watch-table\"><thead><tr><th>#</th><th>Name</th><th>Nearest setup</th><th>Distance to its bands</th><th class=\"r\">Report in</th><th class=\"r\">Close</th><th class=\"r\">Day</th><th>Trend</th>");
-            body.Append("<th class=\"r\">Reward to risk</th><th>The swing filter</th><th>Added</th><th></th></tr></thead><tbody>");
+            body.Append("<div class=\"tbl-wrap\"><table class=\"watch-table stack\"><thead><tr><th>#</th><th>Stock</th><th>Closest strategy</th><th>Nearest turning prices</th><th class=\"r\">Next results in</th><th class=\"r\">Close</th><th class=\"r\">Day</th><th>Trend</th>");
+            body.Append("<th>Reward to risk</th><th>Price checks</th><th>Added</th><th></th></tr></thead><tbody>");
 
             for (var at = 0; at < watched.Count; at++)
             {
                 var one = watched[at];
                 var row = one.Row;
 
-                body.Append(Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-listed=\"{(one.Listed ? "true" : "false")}\" data-nearest=\"{Escaped(one.Nearest?.Family ?? "none")}\" data-missed=\"{(one.Nearest is { } near ? near.Missed.ToString(CultureInfo.InvariantCulture) : "none")}\"><td class=\"num\">{at + 1}</td>"));
-                body.Append(Invariant($"<td><a href=\"{ChartRoute}{Escaped(row.Ticker)}\"><b>{Escaped(row.Ticker)}</b></a>{Marks.CompanyName.Drawn(one.Company, "co")}</td>"));
+                var checks = one.Nearest is { } near ? (near.Misses.Count > 0 ? near.Misses.Count : near.Missed) : (int?)null;
+
+                body.Append(Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-listed=\"{(one.Listed ? "true" : "false")}\" data-nearest=\"{Escaped(one.Nearest?.Family ?? "none")}\" data-missed=\"{(checks is { } missed ? missed.ToString(CultureInfo.InvariantCulture) : "none")}\"><td class=\"num w-at\">{at + 1}</td>"));
+                body.Append(Invariant($"<td class=\"w-named\"><a href=\"{ChartRoute}{Escaped(row.Ticker)}\"><b>{Escaped(row.Ticker)}</b></a>{Marks.CompanyName.Drawn(one.Company, "co")}</td>"));
                 body.Append(one.Nearest is { } nearest
-                    ? Invariant($"<td>{MarkRenderer.FamilyMark(nearest.Family)} ")
-                        + (nearest.Missed == 0
-                            ? "<span class=\"chip\" data-gate=\"passed\">passed tonight</span></td>"
-                            : Invariant($"<span class=\"chip\" data-gate=\"{Escaped(nearest.Gate ?? string.Empty)}\" title=\"{Escaped(nearest.Words ?? string.Empty)}\">{nearest.Missed} short: {Escaped(nearest.Gate ?? string.Empty)}</span></td>"))
-                    : "<td><span class=\"degraded\">no answer stored</span></td>");
-                body.Append(one.Cell is { } cell && marks is not null ? Invariant($"<td>{marks.DistanceRow(cell)}</td>") : "<td><span class=\"degraded\">none</span></td>");
-                body.Append(one.Cell?.SessionsUntilEarnings is { } sessions ? Invariant($"<td class=\"r num\" data-sessions=\"{sessions}\">{sessions} session(s)</td>") : "<td class=\"r\"><span class=\"degraded\">no date</span></td>");
-                body.Append(row.Close is { } close ? Invariant($"<td class=\"r num\">{close:0.00}</td>") : "<td class=\"r\"><span class=\"degraded\">none</span></td>");
-                body.Append(row.DayChangePct is { } change ? Invariant($"<td class=\"r num {MarkRenderer.Hue(change)}\">{(Math.Round(change, 2) == 0 ? 0 : change):+0.00;-0.00;0.00}%</td>") : "<td class=\"r\"><span class=\"degraded\">none</span></td>");
-                body.Append(Invariant($"<td>{Escaped(row.TrendState ?? "none")}</td>"));
-                body.Append(row.RewardToRisk is { } ratio ? Invariant($"<td class=\"r num\">{ratio:0.00}</td>") : "<td class=\"r\"><span class=\"degraded\">none</span></td>");
-                body.Append(Invariant($"<td class=\"{(one.Listed ? "listed" : "stopped")}\" data-filter=\"{Escaped(one.Filter)}\">{Escaped(one.Filter)}</td>"));
-                body.Append(Invariant($"<td class=\"num\">{one.Added:yyyy-MM-dd}</td>"));
+                    ? Invariant($"<td class=\"w-says\" data-l=\"Closest strategy\" {WatchWords.OfStock}><p>Closest to {MarkRenderer.FamilyMark(nearest.Family)}. {WatchWords.Missed(checks ?? 0)}</p>{WatchMisses(nearest.Misses)}</td>")
+                    : Invariant($"<td class=\"w-says\" data-l=\"Closest strategy\" {WatchWords.OfStock}><span class=\"degraded\">{WatchWords.NoAnswer}</span></td>"));
+                body.Append(one.Cell is { } cell && marks is not null && WatchWords.Distance(cell.ToSupport, cell.ToResistance) is var turned
+                    ? Invariant($"<td class=\"w-says\" data-l=\"Nearest turning prices\" {WatchWords.OfStock}>{marks.DistanceRow(cell, turned)}<p>{Escaped(turned)}</p></td>")
+                    : "<td data-l=\"Nearest turning prices\"><span class=\"degraded\">none</span></td>");
+                body.Append(one.Cell?.SessionsUntilEarnings is { } sessions ? Invariant($"<td class=\"r num\" data-l=\"Next results in\" data-sessions=\"{sessions}\">{WatchWords.ResultsIn(sessions)}</td>") : "<td class=\"r\" data-l=\"Next results in\"><span class=\"degraded\">no date</span></td>");
+                body.Append(row.Close is { } close ? Invariant($"<td class=\"r num\" data-l=\"Close\">{close:0.00}</td>") : "<td class=\"r\" data-l=\"Close\"><span class=\"degraded\">none</span></td>");
+                body.Append(row.DayChangePct is { } change ? Invariant($"<td class=\"r num {MarkRenderer.Hue(change)}\" data-l=\"Day\">{(Math.Round(change, 2) == 0 ? 0 : change):+0.00;-0.00;0.00}%</td>") : "<td class=\"r\" data-l=\"Day\"><span class=\"degraded\">none</span></td>");
+                body.Append(Invariant($"<td data-l=\"Trend\" data-trend=\"{Escaped(row.TrendState ?? "none")}\">{WatchWords.Trend(row.TrendState)}</td>"));
+                body.Append(Invariant($"<td class=\"w-reward\" data-l=\"Reward to risk\">{WatchWords.Reward(row.RewardToRisk)}</td>"));
+                body.Append(Invariant($"<td class=\"w-says {(one.Listed ? "listed" : "stopped")}\" data-l=\"Price checks\" data-filter=\"{Escaped(one.Filter)}\" {WatchWords.OfStock}>{Escaped(one.Said)}</td>"));
+                body.Append(Invariant($"<td class=\"num\" data-l=\"Added\">{one.Added:yyyy-MM-dd}</td>"));
                 body.Append(Invariant($"<td><form class=\"watch-control\" method=\"post\" action=\"{UnwatchPostRoute}\" data-ticker=\"{Escaped(row.Ticker)}\"><button type=\"submit\" class=\"btn-2\" aria-label=\"Stop watching {Escaped(row.Ticker)}\">&#215;</button></form></td></tr>"));
             }
 
@@ -4091,13 +4095,21 @@ public sealed partial class SinglePageApp : IComponent
         region.Append(Cards.Computed(
             "Watch list",
             body.ToString(),
-            title: "Names you follow",
-            lede: Invariant($"Drawn every evening whether or not the swing filter lists them, up to {limit} names of the index."),
+            title: "Stocks you follow",
+            lede: Invariant($"Shown every evening whether or not a strategy picks them, up to {limit} stocks of the index."),
             region: "watch-list"));
         region.Append("</section>");
 
         return region.ToString();
     }
+
+    // The checks a watched stock misses, one a line, each with what the check found of it where the night stored that.
+    static string WatchMisses(IReadOnlyList<WatchMiss> misses) =>
+        misses.Count == 0
+            ? string.Empty
+            : "<ul class=\"w-misses\">" + string.Concat(misses.Select(miss => miss.Found is { Length: > 0 } found
+                ? $"<li title=\"{Escaped(found)}\">{Escaped(miss.Words)}</li>"
+                : $"<li>{Escaped(miss.Words)}</li>")) + "</ul>";
 
     // The account's page: the size of the operator's account, the risk a trade in per cent of it and the position cap,
     // each kept in a file of their own under the data root and in no store, log or export, written whole by the press.
@@ -4217,11 +4229,11 @@ public sealed partial class SinglePageApp : IComponent
 
     // How the Researched page is read, opened from its fold.
     public const string ResearchedGuide =
-        "Every name holding a section a research pass wrote and the claim checker accepted, with the day its newest section was written and why: tonight's list, asked by you, a regeneration you asked for, or a pass run by hand. A report stands until a filing, a passed earnings date or a jump in the name's news is dated after a section was written, which the stock's page judges the same way; a stale report names what made it so. The move is the stock's close tonight against its close on the day the report was written, and the sections count those accepted out of the full set. A key under each figure, which the overnight queue once wrote for every name, is not counted.";
+        "Every name holding a section a research pass wrote and the claim checker accepted, with the day its newest section was written and why: the list of that night, asked by you, a regeneration you asked for, or a pass run by hand. A report stands until a filing, a passed earnings date or a jump in the name's news is dated after a section was written, which the stock's page judges the same way; a stale report names what made it so. The move is the stock's close tonight against its close on the day the report was written, and the sections count those accepted out of the full set. A key under each figure, which the overnight queue once wrote for every name, is not counted.";
 
     // How the Watch list is read, opened from its fold.
     public const string WatchGuide =
-        "Each name you follow, drawn every evening whether or not a list holds it. Its nearest setup is the family that passed it tonight, or the one it missed by the fewest gates, a tie going to the family first in the one order, with the first gate it missed and that gate's own words under the pointer. Beside it the distance picture places the close between the nearest bands, and the report column counts the sessions to its next report. Search a name in the bar above to add it here.";
+        "These are the stocks you follow, shown every evening whether or not a strategy picks them. For each one you see the strategy it is closest to, what is still missing, how near it is to a price where it turned before, and when its next results are due.";
 
     // The two sentences above the Ledger page's table, in the operator's words.
     public const string LedgerLede =

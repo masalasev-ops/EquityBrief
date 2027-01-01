@@ -27,7 +27,12 @@ public sealed record LongYearsView(string? ReadThrough, IReadOnlyList<LongYearRo
 public sealed partial class SinglePageApp
 {
     public const string LongYearsLede =
-        "Every stock that came near a strategy's pattern, by year from 2005, whether the strategy picked it or not. These are not the strategy's own trades. Each is bought at the next open and sold by the pattern's first plan, not at the buy price, stop and take-profit today's orders use. Where a stock's prices stop while it is held, the first figure leaves it out and the figure beside it counts it at its last price.";
+        "Every stock that came near a strategy's pattern, by year from 2005, whether the strategy picked it or not. These are not the strategy's own trades. Each is bought at the next open and sold by the pattern's first plan, not at the buy price, stop and take-profit today's orders use. The last column says how much more or less they made, after costs, than the same plan on every stock they are set against. Where a stock's prices stop while it is held, the first figure leaves it out and the figure beside it counts it at its last price.";
+
+    // The heading of what the cases made over the stocks they are set against, a price strategy's for each dollar it put at risk.
+    public const string LongYearsAhead = "Against every stock";
+
+    public const string LongYearsAheadARisk = "Against every stock, per $1";
 
     // How a price pattern's first plan sells, and how a monthly or a filing-led strategy's does.
     public const string LongYearsPattern = "Its first plan sells at the pattern's own stop, target or time limit.";
@@ -84,7 +89,7 @@ public sealed partial class SinglePageApp
             body.Append($"<div class=\"tbl-wrap\"><table class=\"history-table\"{RepeatedRows.Records(RepeatedRows.Years)} data-table=\"long-years\"><thead><tr><th>Year</th>");
             body.Append(string.Concat(LongYearIndices.Select(index => $"<th class=\"r\" colspan=\"3\">{Escaped(index.Name)}</th>")));
             body.Append("</tr><tr><th></th>");
-            body.Append(string.Concat(LongYearIndices.Select(_ => "<th class=\"r\">Cases</th><th class=\"r\">At target</th><th class=\"r\">Edge after costs</th>")));
+            body.Append(string.Concat(LongYearIndices.Select(_ => "<th class=\"r\">Cases</th><th class=\"r\">At target</th><th class=\"r\">" + (book ? LongYearsAhead : LongYearsAheadARisk) + "</th>")));
             body.Append("</tr></thead><tbody>");
 
             foreach (var year in years)
@@ -164,9 +169,9 @@ public sealed partial class SinglePageApp
         return (held.Sum(row => row.Settled), held.Sum(row => row.Targets), settled == 0 ? null : weighed.Sum(row => row.Settled * row.EdgeAfterCost!.Value) / settled);
     }
 
-    // A swing family's edge in risks and a book's in per cent of its buy.
+    // A price strategy's edge as dollars for each dollar risked and a monthly or filing-led one's in per cent of its buy.
     static string Shown(double? edge, bool book) =>
         edge is not { } held ? "none"
         : book ? (held * 100).ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture) + "%"
-        : held.ToString("+0.00;-0.00;0.00", CultureInfo.InvariantCulture) + " R";
+        : EquityBrief.Core.SignedFigure.Of(held, EquityBrief.Core.SignedFigure.Cents);
 }

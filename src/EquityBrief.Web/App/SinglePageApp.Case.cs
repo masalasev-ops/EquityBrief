@@ -472,7 +472,7 @@ public sealed partial class SinglePageApp
 
                 html.Append($"<tr data-family=\"{Escaped(row.Family)}\"{(untested ? StoredFigures.Mark(StoredFigures.Row(StoredFigures.LongTest, row.Index, row.Family), ("running", row.Long?.Figure)) : string.Empty)}><td data-h=\"Setup\">{Escaped(MarkRenderer.FamilyName(row.Family))}</td><td data-h=\"Running revision\">{Escaped(RevisionView.Named(row.Revision!.Value))}</td>");
                 html.Append($"<td data-h=\"Long test, selling after a close\"{past?.Attributes}>{Escaped(untested ? LongTestAlone(row) : string.Join(" ", TakeProfitSaid.AfterAClose(account)))}</td><td data-h=\"Paper record, selling after a close\">{TakeProfitAfterAClose(account, row.Book, row.Running, on)}</td>");
-                html.Append($"<td data-h=\"Long test, selling during the day\"{TakeProfitTested(account)}{(untested ? null : past?.Attributes)}>{(untested ? OldResults.NoneYetSaid(TakeProfitDue.NotTested) : $"<b>{TakeProfitVariants.Label}.</b> {TakeProfitLong(account)}")}</td><td data-h=\"Paper record, selling during the day\"{TakeProfitTrading(account)}>{TakeProfitPaper(account, on)}</td></tr>");
+                html.Append($"<td data-h=\"Long test, selling during the day\"{TakeProfitTested(account)}{(untested ? null : past?.Attributes)}>{(untested ? OldResults.NoneYetSaid(TakeProfitDue.NotTested) : TakeProfitLong(account))}</td><td data-h=\"Paper record, selling during the day\"{TakeProfitTrading(account)}>{TakeProfitPaper(account, on)}</td></tr>");
             }
 
             var picker = AccountOf(index.Key.Index, TakeProfitVariants.Picker);
@@ -536,7 +536,7 @@ public sealed partial class SinglePageApp
             : "none yet";
 
     static string TakeProfitPaper(TakeProfitAccount account, DateOnly night) =>
-        account.Paper is null ? TakeProfitDue.NotTrading : $"<b>{TakeProfitVariants.Label}.</b> {Escaped(TakeProfitSaid.Paper(account, night))}";
+        account.Paper is null ? TakeProfitDue.NotTrading : Escaped(TakeProfitSaid.Paper(account, night));
 
     // The one press the decision takes, for every account at once: refused until the monthly run that decides it, and the word
     // given stated over it.

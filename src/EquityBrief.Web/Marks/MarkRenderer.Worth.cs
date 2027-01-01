@@ -74,8 +74,7 @@ public sealed partial class MarkRenderer
             + (finished == 0 ? "<li>None has finished yet.</li>" : Formatted($"<li>{WorthCount(caused, WorthWords.Sold, "finished")}: {WorthCount(caused, WorthLost, "sold at a loss")}, {WorthMoney(caused, WorthLost)}, and {WorthCount(caused, WorthMade, "at a gain")}, {WorthMoney(caused, WorthMade)}.</li>"))
             + (all.Count == finished ? string.Empty : Formatted($"<li>{WorthCount(caused, WorthWords.Open, "still open")}, {WorthMoney(caused, WorthWords.Open)} as {(all.Count - finished == 1 ? "it stands" : "they stand")}.</li>"))
             + (lost == 0 ? string.Empty : Formatted($"<li>Nothing was known against {WorthCount(caused, WorthAnd(WorthLost, WorthWords.Unknown))} of the {lost} that lost money, before the buy.</li>"))
-            + "<li>The paper record has too few finished trades to judge a strategy, so each verdict will rest on the past years.</li>"
-            + "<li>Still to come on this page: each strategy against its fund over the past years, which of them pass, and what to change.</li>"
+            + "<li>The paper record has too few finished trades to judge a strategy. What each made over the past years is on its own page.</li>"
             + "<li>News that came out after a buy has not been read. No rule changes from this page.</li></ul>";
     }
 

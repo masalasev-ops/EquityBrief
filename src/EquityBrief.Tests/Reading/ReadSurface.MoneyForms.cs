@@ -1,5 +1,8 @@
+using System.Net;
 using EquityBrief.Api.Reading;
+using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Moves;
+using EquityBrief.Core.Paper;
 using EquityBrief.Core.Report;
 using EquityBrief.Web.Marks;
 using Xunit;
@@ -37,6 +40,22 @@ public partial class ReadSurface
         // A unit the page's step cannot put, the figure carrying its sign already, is found as a unit written out.
         Assert.Contains(SiteSweep.WordsApart("<p>It cost $5 dollars a share</p>"), found => found.Words.EndsWith("a figure with its unit written out", StringComparison.Ordinal));
         Assert.DoesNotContain(SiteSweep.WordsApart("<p>It cost $5 a share</p>"), found => found.Words.EndsWith("a figure with its unit written out", StringComparison.Ordinal));
+    }
+
+    // A result counted in R is found on any page, and a resistance a chart labels so is none. A revision's reason quoting the decision,
+    // the entry or the approval it came from by its heading is found too, each as the store holds it, and the words alone are none.
+    [Fact]
+    public void ThePageCheckFindsAResultInRAndTheRecordQuotedByItsHeading()
+    {
+        static string[] Found(string text) => [.. SiteSweep.WordsApart($"<p>{WebUtility.HtmlEncode(text)}</p>").Where(one => one.Kind == SiteSweepResult.Words).Select(one => one.Words)];
+
+        Assert.All(["made +0.10 R", "made -2 R after costs", "+0.15R"], said => Assert.EndsWith("a result in R, which every page says as dollars for each $1 risked", Assert.Single(Found(said)), StringComparison.Ordinal));
+        Assert.All(["2.5 R", "+$0.10", "up +5 Ratings"], said => Assert.Empty(Found(said)));
+
+        Assert.All(
+            [RevisionReasons.Decision("The news stops a buy"), RevisionReasons.Entry("The second restart"), RevisionReasons.Approval("a wider stop", "S&P 400", "Dec 2026")],
+            said => Assert.EndsWith("the build's own record quoted by its heading", Assert.Single(Found("From " + said + ".")), StringComparison.Ordinal));
+        Assert.Empty(Found("Your decision is kept, and the entry price is the one it paid."));
     }
 
     // A price said after the day it was paid or closed on takes its sign as one said straight after its own word does.

@@ -27,9 +27,16 @@ public static class BookOrders
 {
     // The orders of the night and the nights before it, a past night's as they stood on it: each at the most it pays, none before its
     // book's first ranged night, and its last day.
-    public static async Task<IReadOnlyList<WaitingOrderView>> WaitingAsync(IPaperReads reads, OrderStatusBook statuses, DateOnly night)
+    public static Task<IReadOnlyList<WaitingOrderView>> WaitingAsync(IPaperReads reads, OrderStatusBook statuses, DateOnly night) => ViewedAsync(reads, statuses.WaitingOfBooks, night);
+
+    // The orders of earlier nights their accounts bought on the night, each with what it paid and the exits set on the trade, which
+    // stand beside the other strategies' buys of the day.
+    // see: A stock bought on the latest trading day leaves the waiting list on every page and stands in a group of its own above it
+    public static async Task<IReadOnlyList<WaitingOrderView>> BoughtAsync(IPaperReads reads, OrderStatusBook statuses, DateOnly night) =>
+        [.. (await ViewedAsync(reads, statuses.BoughtOfBooks, night)).Select(order => order with { Bought = order.Status!.Words, Paid = order.Status.Paid })];
+
+    static async Task<IReadOnlyList<WaitingOrderView>> ViewedAsync(IPaperReads reads, IReadOnlyList<OrderStatus> orders, DateOnly night)
     {
-        var orders = statuses.WaitingOfBooks;
         var ranges = await AccountOrderWork.RangesAsync(reads, orders.Where(order => BookRanges.RangedFamily(order.Family!, order.Listed)).Select(order => (order.Ticker, order.Listed)), night);
 
         return [.. orders.Select(order =>

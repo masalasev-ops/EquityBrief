@@ -17,6 +17,9 @@ public sealed record OlderVersion(string Strategy, string Index, int Number, Dat
 
     public PlainChange? Changed { get; init; }
 
+    // Why it was stopped, whole, which its page ends with; none for a stopped test, which was never a version of its rule.
+    public PlainStory? Story { get; init; }
+
     // The New York day its strategy was stopped on and the first open its stop sold what it held at, for a version no other took the
     // place of.
     public DateOnly? Stopped { get; init; }
@@ -156,6 +159,7 @@ public static class OlderVersions
             {
                 Next = next,
                 Changed = next is null ? null : PlainChanges.Of(lineage[0].Evaluator, next, revisions),
+                Story = next is null ? PlainStories.StopOf(lineage[0].Evaluator) : PlainStories.Of(lineage[0].Evaluator, next, revisions),
                 Stopped = next is null && stop is { } day ? SessionZones.NewYorkDay(day.At) : null,
                 ClosedAt = next is null && stop is { } closing ? ReplacedTrades.NextOpen(closing.At) : null,
                 RanOn = RanOnBeside(register, revision, until, at),
@@ -463,7 +467,7 @@ public static class OlderVersions
         }
 
         var from = walked.Picks.Min(pick => pick.Night);
-        var version = new OlderVersion(FixedFive, index, 1, from, ImprovingRule.SessionBefore(StoppedFixedFive.ClosesOn), null) { Stopped = FixedFiveStoppedOn, ClosedAt = StoppedFixedFive.ClosesOn };
+        var version = new OlderVersion(FixedFive, index, 1, from, ImprovingRule.SessionBefore(StoppedFixedFive.ClosesOn), null) { Stopped = FixedFiveStoppedOn, ClosedAt = StoppedFixedFive.ClosesOn, Story = PlainStories.StopOf(FixedFive) };
         string[] tickers = [.. walked.Walk.Trades.Select(one => one.Trade.Ticker).Distinct(StringComparer.Ordinal)];
         var closes = await reads.ClosesAsync(tickers, from);
         var fund = await reads.FundClosesAsync(PaperBooks.Fund(index), from);

@@ -135,6 +135,37 @@ public partial class ReadSurface
         Assert.Contains("class=\"paper-entry\"", beneath, StringComparison.Ordinal);
     }
 
+    // On a phone each list's trades stand one beneath the other, so its table carries a heading a cell, in the page's words, and the
+    // stylesheet has a line that writes each. The total of the first list spans the five columns before its money, so its own lines
+    // take the headings of the money.
+    [Fact]
+    public void EachListOfClosedTradesNamesEveryFigureOnAPhone()
+    {
+        var page = SoldRegion();
+
+        (string List, string[] Heads)[] lists =
+        [
+            (MarkRenderer.ClosedList, ["Stock", "Rule", "Bought", "Sold", "Shares", "Cost", "Proceeds", "Profit or loss", "Why it sold"]),
+            (MarkRenderer.TogetherList, ["Strategy", "Stock", "Bought", "Buy", "Shares", "Dollars", "Ended", "Result"]),
+            (MarkRenderer.OwnList, ["Stock", "Strategy", "Bought", "Sold", "How it ended", "Result", "Against every stock"]),
+        ];
+
+        foreach (var (name, heads) in lists)
+        {
+            var list = ClosedListOf(page, name);
+
+            Assert.Equal(heads, Regex.Matches(list, "--h(\\d+):'([^']*): '").Select((found, at) => (int.Parse(found.Groups[1].Value, CultureInfo.InvariantCulture) == at + 1 ? string.Empty : "out of place ") + found.Groups[2].Value));
+            Assert.All(ClosedRowsOf(list), row => Assert.Equal(heads.Length, Regex.Count(row.Markup, "<td[ >]")));
+            Assert.All(Enumerable.Range(1, heads.Length), at => Assert.Contains($"[data-ct-table] td:nth-child({at})::before{{content:var(--h{at})}}", Stylesheet.Css, StringComparison.Ordinal));
+        }
+
+        var total = Regex.Match(ClosedListOf(page, MarkRenderer.ClosedList), "<tr class=\"st-sub st-total\".*?</tr>", RegexOptions.Singleline).Value;
+
+        Assert.Contains("<td colspan=\"5\">", total, StringComparison.Ordinal);
+        Assert.Equal(["data-cost", "data-proceeds", "data-closed-result"], Regex.Matches(total, "<td[^>]*? (data-[a-z-]+)=").Select(found => found.Groups[1].Value).Where(mark => mark is "data-cost" or "data-proceeds" or "data-closed-result"));
+        Assert.All([(2, 6), (3, 7), (4, 8)], one => Assert.Contains($"[data-ct-table] tr[data-total] td:nth-child({one.Item1})::before{{content:var(--h{one.Item2})}}", Stylesheet.Css, StringComparison.Ordinal));
+    }
+
     // Each tab of each list with its count and its line worked from the trades by hand, and every strategy's line the statement's
     // closed results with what it left out apart. The drift has closed none, keeps its tab and says so.
     [Fact]

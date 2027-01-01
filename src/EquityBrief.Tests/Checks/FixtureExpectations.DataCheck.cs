@@ -93,6 +93,7 @@ public partial class FixtureExpectations
         var copied = HeldFlat();
         copied[31] = new(copied[31].Session, copied[30].Close, copied[30].Close, copied[30].Close, copied[30].Close, copied[30].Close, 0);
         Assert.Equal(DataCheck.Copied, KindOn(HeldFindings(copied), DataCheck.NoVolume, copied[31].Session));
+        Assert.Contains(HeldFindings(copied), finding => finding.Says.Contains($"every price the close before, ${DataCheck.Money(copied[30].Close)}, in a liquid stretch", StringComparison.Ordinal));
 
         var copiedThin = HeldFlat(99_999);
         copiedThin[31] = new(copiedThin[31].Session, copiedThin[30].Close, copiedThin[30].Close, copiedThin[30].Close, copiedThin[30].Close, copiedThin[30].Close, 0);
@@ -145,6 +146,18 @@ public partial class FixtureExpectations
         return sessions;
     }
 
+    // A move of most of a cent says both closes to the figures that tell them apart, and one of more in cents.
+    [Fact]
+    public void AMoveWithinACentIsSaidToTheFiguresThatTellItsClosesApart()
+    {
+        string Said(decimal from, decimal to) =>
+            Assert.Single(HeldFindings([.. Enumerable.Range(0, 63).Select(at => HeldAt(at, at < 31 ? from : to))]), finding => finding.Class == DataCheck.Jump).Says;
+
+        Assert.Contains(" in a day, from $0.024 to $0.017, ", Said(0.024m, 0.017m), StringComparison.Ordinal);
+        Assert.Contains(" in a day, from $0.03 to $0.02, ", Said(0.034m, 0.022m), StringComparison.Ordinal);
+        Assert.Contains(" in a day, from $0.0001 to $0.0002, ", Said(0.0001m, 0.0002m), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void AJumpIsAMovePastAQuarterNamedByTheFirstRuleThatHoldsInOrder()
     {
@@ -176,6 +189,7 @@ public partial class FixtureExpectations
         // dividend of 20 explains it and 19.99 does not.
         Assert.Equal(DataCheck.ByAnAction, KindOn(HeldFindings(JumpTo(50m), new Dictionary<DateOnly, int> { [on] = 10 }, splits: [new CheckedSplit(on, 2m, 1m)]), DataCheck.Jump, on));
         Assert.Equal(DataCheck.ByAnAction, KindOn(HeldFindings(JumpTo(60m), dividends: [new CheckedDividend(on, 20m)]), DataCheck.Jump, on));
+        Assert.Contains(HeldFindings(JumpTo(60m), dividends: [new CheckedDividend(on, 20m)]), finding => finding.Says.EndsWith(", on a dividend of $20.00.", StringComparison.Ordinal));
         Assert.Equal(DataCheck.Unexplained, KindOn(HeldFindings(JumpTo(60m), dividends: [new CheckedDividend(on, 19.99m)]), DataCheck.Jump, on));
     }
 
@@ -232,6 +246,7 @@ public partial class FixtureExpectations
 
         Assert.DoesNotContain(HeldFindings(paid, dividends: dividend), finding => finding.Class == DataCheck.NotCarried);
         Assert.Equal(DataCheck.Dividend, KindOn(HeldFindings(unpaid, dividends: dividend), DataCheck.NotCarried, on));
+        Assert.Contains(HeldFindings(unpaid, dividends: dividend), finding => finding.Says.StartsWith("The provider records a dividend of $1.00 on ", StringComparison.Ordinal));
     }
 
     [Fact]

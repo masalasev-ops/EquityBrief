@@ -363,7 +363,7 @@ public partial class FixtureExpectations
 
     // What each order waiting would buy, and what they come to: one it holds and one under a share buy nothing and are in no sum; two that
     // cost more than its cash say which is first in line and what it rose, unless its rise is not known; and one in a range says both its
-    // prices.
+    // prices, or the one price where the two read alike.
     [Fact]
     public void TheSharedAccountsWaitingOrdersSayWhatTheyWouldBuyAndWhetherItsCashIsEnough()
     {
@@ -387,6 +387,7 @@ public partial class FixtureExpectations
         Assert.Contains(MarkRenderer.SignedFigure(0.4, 1, "+0.4%"), Waits(SharedWaitOf("AAA", 200, 1m) with { Rise = 0.004 }), StringComparison.Ordinal);
         Assert.NotEqual(MarkRenderer.SignedFigure(0.4, 1, "+0.4%"), MarkRenderer.SignedFigure(0.004, 1, "+0.4%"));
         Assert.Equal("between $48.00 and $50.00", Assert.Single(SharedRowsOf(Waits(SharedWaitOf("AAA", 200, 10_000m, QualityRule.Name, floor: 48m)), "waiting")).Split(" | ")[3]);
+        Assert.Equal("at $50.00", Assert.Single(SharedRowsOf(Waits(SharedWaitOf("AAA", 200, 10_000m, QualityRule.Name, floor: 49.996m)), "waiting")).Split(" | ")[3]);
     }
 
     // Seven orders it had no cash for over seven days, five a page and the newest first; an address past the last page draws the last.

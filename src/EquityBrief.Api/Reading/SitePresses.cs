@@ -54,6 +54,7 @@ public static class SitePresses
             new("taking a trade", SinglePageApp.TakenPostRoute + $"{index}/{day}/{NoRule}/{NoStock}", Form()),
             new("removing a taken trade", SinglePageApp.NotTakenPostRoute + $"{NoStock}/{instant}", Form()),
             new("recording a trade's exit", SinglePageApp.ExitPostRoute + $"{NoStock}/{instant}", Form(("price", "1"), ("date", day))),
+            new("recording a trade's shares", SinglePageApp.SharesPostRoute + $"{NoStock}/{instant}", Form(("shares", "1"))),
             new("approving a rule's change", SinglePageApp.LoopDecidePostRoute + $"{index}/{NoRule}/{NoRule}", Form(("proposal", NoRule), ("decision", "approve"))),
             new("approving a rule's restore", SinglePageApp.LoopRestorePostRoute + $"{index}/{NoRule}/0", Form()),
             new("promoting a variant", SinglePageApp.CasePostRoute + $"{index}/{NoRule}", Form(("variant", NoRule))),

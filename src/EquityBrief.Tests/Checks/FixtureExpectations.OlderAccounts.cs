@@ -263,6 +263,7 @@ public partial class FixtureExpectations
 
         Assert.NotNull(account);
         Assert.Equal((new DateOnly(2026, 12, 30), new DateOnly(2026, 12, 31), new DateOnly(2026, 12, 29), new DateOnly(2027, 1, 4)), (account.Version.From, account.Version.Until, account.Version.Stopped, account.Version.ClosedAt));
+        Assert.Equal("You stopped it because its trades were the same as the AI stock picker's own, and not because it lost money.", account.Version.Story?.WhyStopped);
         Assert.Equal([("KEPT", 100, false, true)], HeldBy(account));
         Assert.Equal((new DateOnly(2027, 1, 4), 300m, 1_000m), (account.Through, account.Statement.Made, account.FundMade));
         Assert.Equal(["WAIT"], account.Cancelled);

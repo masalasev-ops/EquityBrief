@@ -67,7 +67,7 @@ public partial class ReadSurface
         using var client = host.CreateClient();
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400"));
-        var line = Assert.Single(Blocks(page, "<p class=\"market-line\".*?</p>"));
+        var line = MarketLineOf(page);
 
         // The line counts every member a setup passed, the three the dip passed among them, beside its buy points.
         Assert.Contains("data-passed=\"3\" data-members=\"3\"", line, StringComparison.Ordinal);
@@ -79,11 +79,10 @@ public partial class ReadSurface
         Assert.Contains("Otherwise sell at the close 10 trading days after the buy.", page, StringComparison.Ordinal);
         Assert.DoesNotContain("Sell at the close of a day that closes below 44.00.", page, StringComparison.Ordinal);
 
-        // The line names the check that closed the swing lists and says the dip read its own setting, which left its list
-        // open.
+        // The box says the three strategies that check wait and that the dip read its own setting, which left its list open.
         Assert.Contains("data-dip=\"open\"", line, StringComparison.Ordinal);
-        Assert.Contains(
-            "<b class=\"market-closed\">The market check is closed: no new buys tonight but the short-term dip's own.</b> 42.0% of S&P 400 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this. Buying when most stocks are falling has lost money in the past. The short-term dip uses no market check while it is not yet tested, so it could buy tonight.",
+        Assert.EndsWith(
+            ">42.0% of S&P 400 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings need at least 45%, so they wait. The other three don't check this and can still buy. Buying when most stocks are falling has lost money in the past. The short-term dip uses no market check while it is not yet tested, so it could buy tonight.</span>",
             line,
             StringComparison.Ordinal);
 

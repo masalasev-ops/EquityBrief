@@ -99,24 +99,25 @@ public partial class ReadSurface
         // The line: the S&P 400's own breadth against the floor, the members a setup passed, M1 and M3, of the three,
         // the one buy point across the three setups, the fundamentals-first family's drawn no more from 22.13, and no open
         // trade before the night, the trades' link keeping the index.
-        var line = Assert.Single(Blocks(page, "<p class=\"market-line\".*?</p>"));
+        var line = MarketLineOf(page);
 
-        Assert.StartsWith("<p class=\"market-line\" data-index=\"S&P 400\" data-open=\"true\" data-breadth=\"0.52\" data-floor=\"0.45\" data-passed=\"2\" data-members=\"3\" data-buy-points=\"1\" data-setups-listing=\"1\" data-setups=\"3\" data-close=\"none\" data-open-trades=\"0\">", line, StringComparison.Ordinal);
-        Assert.Contains("<b class=\"market-open\">The market is healthy enough to buy.</b> 52.0% of S&P 400 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this. Buying when most stocks are falling has lost money in the past.", line, StringComparison.Ordinal);
+        Assert.StartsWith("<span class=\"g-s market-line\" data-index=\"S&P 400\" data-open=\"true\" data-breadth=\"0.52\" data-floor=\"0.45\" data-passed=\"2\" data-members=\"3\" data-buy-points=\"1\" data-setups-listing=\"1\" data-setups=\"3\" data-close=\"none\" data-open-trades=\"0\">", line, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"g-v mixed\">Mixed: all 3 strategies that check can buy</span>", MarketBoxOf(page), StringComparison.Ordinal);
+        Assert.EndsWith(">52.0% of S&P 400 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings need at least 45%. The other three don't check this. Buying when most stocks are falling has lost money in the past.</span>", line, StringComparison.Ordinal);
 
         // From 22.6 Tonight in one minute, worked by hand: one pick, the breakout's, the three other setups finding none, 2 of
         // the 3 members qualifying under some setup; no trade open from an earlier night and none ended tonight, the trades'
         // link keeping the index; and the stocks one step short not read on an index whose night stores only the first step
         // each stock missed.
-        // From 24.46 the tiles at a glance: the new ideas' tile says the picks, the setups' table the setups that found nothing,
-        // the line beneath the tiles the open trades with the way to them, and the setups' table the stocks one step short.
+        // The boxes at a glance: the new ideas' box says where the picks came from, the setups' table the setups that found nothing and the
+        // stocks one step short, and the open trades' box what they were bought under with the way to them.
         var glance = Assert.Single(Blocks(page, "<section class=\"tn-glance\".*?</section>"));
         var setups = Assert.Single(Blocks(page, "<section class=\"card tn-setups\".*?</thead>"));
 
-        Assert.Contains("<span class=\"g-s\">1 new pick to buy at Monday's open, all from Breakout.</span>", glance, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"g-k\">New ideas</span><span class=\"g-v\">1</span><span class=\"g-s\">From Breakout. Bought at Monday's open.</span>", glance, StringComparison.Ordinal);
         Assert.Contains("Bounce in an uptrend and Strong earnings found nothing tonight.", setups, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"g-s\">None ended tonight.</span>", glance, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"tn-open\" data-line=\"open\">2 trades are open on the S&P 400, 2 of them bought before their rules' first registration. See them on <a href=\"#/paper/accounts?universe=400\">Paper trading's Accounts</a></p>", page, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"g-k\">Open trades</span><span class=\"g-v\">2</span><span class=\"g-s\">None ended tonight. 2 of them bought before their rules' first registration.</span>", glance, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"g-more\" href=\"#/paper/accounts?universe=400\">See them on Paper trading</a>", glance, StringComparison.Ordinal);
         Assert.Contains("<div class=\"minute-line\" data-line=\"one-step\"><p class=\"minute-head\"><b>Which stocks are one step from qualifying is not read tonight.</b></p><p class=\"minute-said\">This index's night stores only the first step each stock missed.</p></div>", setups, StringComparison.Ordinal);
         Assert.DoesNotContain("S&P 500 members", page, StringComparison.Ordinal);
 

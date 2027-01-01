@@ -1947,6 +1947,13 @@ public static partial class NameScreen
             reportView?.Valuation?.Multiple,
             sharesFiledOn);
 
+        // What the night's list says of the stock, and a stock every gate passed that no strategy of it lists is said to be left out
+        // of it, for the reason that list gives.
+        var onTheList = TonightScreen.ListedUnder(indexCode ?? Universes.Large.Code, ticker, familyPicks ?? [], [.. (decisionCards ?? []).Select(card => (card.Family, HeldAgainView.Of(card.HeldAgain) is { Ordered: true }))]);
+        var passedAll = Passed(listing, gates) is { } every && onTheList is { Family: null, HeldBack.Count: > 0 }
+            ? every with { LeftOut = onTheList.HeldBack[0] }
+            : Passed(listing, gates);
+
         return page.NameRegion(
             marks,
             ticker,
@@ -2009,13 +2016,13 @@ public static partial class NameScreen
             reactions is null ? null : Reactions(reactions),
             swing is null ? null : Swing(swing),
             gates is null ? null : Gates(gates, versionPlan) with { Rule = listing is { } held && held.SessionDate == gates.SessionDate ? held.ListedBy : ListRules.Reasons },
-            Passed(listing, gates),
+            passedAll,
             watched,
             earlier,
             gates is not null && missed is not null ? (gates.SessionDate, missed) : null,
             says,
             news,
-            TonightScreen.ListedUnder(indexCode ?? Universes.Large.Code, ticker, familyPicks ?? [], [.. (decisionCards ?? []).Select(card => (card.Family, HeldAgainView.Of(card.HeldAgain) is { Ordered: true }))]),
+            onTheList,
             heavyweight,
             memberReading is null ? null : Member(memberReading, ratings) with { SharesFiledOn = sharesFiledOn },
             cards,
@@ -2025,7 +2032,7 @@ public static partial class NameScreen
             // A written headline the stored directions contradict gives way to the one code writes.
             // see: A written sentence the stored latest quarter contradicts is withheld where it is drawn, and two sources disagreeing on a beat or a miss are named in one sentence in its place
             headline: (WrittenHeadline(accepted) is { } writtenHeadline && EquityBrief.Core.Research.Directions.Clashes(writtenHeadline.Sentence, EquityBrief.Core.Research.Directions.For(reportView?.Quarter, writtenHeadline.WrittenOn)).Count == 0 ? writtenHeadline : null)
-                ?? Headline(member?.Name ?? ticker, cards, Passed(listing, gates), missed, reading?.State, ladder?.TrendState, waitingOrder, heldTrade, newer),
+                ?? Headline(member?.Name ?? ticker, cards, passedAll, missed, reading?.State, ladder?.TrendState, waitingOrder, heldTrade, newer),
             tiles: tiles,
             asksForQuotes: asksForQuotes,
             report: reportView,

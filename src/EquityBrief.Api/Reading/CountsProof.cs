@@ -25,9 +25,11 @@ public static partial class CountsProof
     // only on a dip apart: the first number, and the second where both are drawn.
     const string MoreOnADip = @"(?:[^,.]*?, (\d+) more bought only on a dip)?";
 
-    // Tonight's line on the open trades, in the operator's words of 2026-11-14, and the open its sales are made at, named
-    // from the trading calendar.
-    const string TonightOpen = @"(\d+) trades? (?:is|are) open on the";
+    // The counts of the boxes at the top of Plans as a reader reads them, each after its box's name and never read past the next box;
+    // and the open a sale is made at, named from the trading calendar.
+    // see: The top of Plans says each fact once, and its market box counts the strategies whose own check lets them buy
+    const string TonightOpen = @"Open trades (\d+)";
+    const string TonightWaiting = @"Waiting to buy (\d+)";
     const string NextOpen = @"(?:tomorrow's|the next trading day's|[A-Z][a-z]+day's)";
 
     // Home's two rows read its line on every strategy, held to the
@@ -44,17 +46,16 @@ public static partial class CountsProof
             Same("Home's closed trades that made money are those Closed trades lists", Read(onHome, @"Every strategy since [^:]+: \d+ closed ?, (\d+) made money"), madeMoney),
             Same("Home's ideas to buy and picks watched are the new picks", HomeIdeas(onHome) is { } ideas && Read(onHome, @"Watching, not buying: (\d+) picks?", "Latest ideas:") is { } watched ? ideas + watched : null, groups.NewPicks),
             Same("Tonight's open trades are the system's", Read(onTonight, TonightOpen), groups.System.Open),
-            Same("Tonight's open trades bought under the current rules are this version's", Read(onTonight, @"(\d+) of them " + TradeGroupsView.CurrentWords) ?? Read(onTonight, TonightOpen + "[^.]*?, (?:all )?" + TradeGroupsView.CurrentWords) ?? (groups.Unregistered > 0 ? 0 : null), groups.Registered),
+            Same("Tonight's open trades bought under the current rules are this version's", Read(onTonight, @"(\d+) of them " + TradeGroupsView.CurrentWords) ?? Read(onTonight, TonightOpen + @"(?:(?!Last \d+ trading days).)*?(?:All b|B)" + TradeGroupsView.CurrentWords[1..]) ?? (groups.Unregistered > 0 || Read(onTonight, TonightOpen) == 0 ? 0 : null), groups.Registered),
             Same("Tonight's open trades selling at the next open are the system's", Sum(onTonight, @"(\d+) (?:reached|hit|ran|ended|sells?)[^.:]*? at " + NextOpen + " open", TonightOpen), groups.System.Selling),
             Same("Paper trading's open trades selling at the next open are the system's", Read(onPaper, @"The system has bought [^:]*: \d+ open, (\d+) of them sells? at " + NextOpen + " open", "The system has bought"), groups.System.Selling),
-            Same("Tonight's new picks are those to buy less the reshuffle", Split(onTonight, @"(\d+) new picks?(?: to buy|, each bought only if)" + MoreOnADip, "No new picks to buy"), groups.NewPicks),
+            Same("Tonight's new picks are those to buy less the reshuffle", NewIdeas(onTonight), groups.NewPicks),
             // From 24.46 the list of every plan counts tonight's new ideas, the monthly books' reshuffle named apart.
             Same("Tonight's plans count the same new picks", NewPlans(onTonight), groups.NewPicks),
             Same("Paper trading's bought are the system's", Read(onPaper, @"The system has bought (\d+)"), groups.System.Bought),
             Same("Paper trading's open are the system's", Read(onPaper, @"The system has bought [^:]*: (\d+) open"), groups.System.Open),
             Same("Paper trading's reached target are the system's", Read(onPaper, @"(\d+) reached their target"), groups.System.AtTarget),
             Same("Paper trading's hit their stop are the system's", Read(onPaper, @"(\d+) hit their stop"), groups.System.AtStop),
-            Same("Paper trading's open of this version are this version's", Read(onPaper, @"This version's trades: (\d+) open", "No live setup has bought a trade under its current version"), groups.ThisVersion.Open),
             // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
             Same("Paper trading counts no trade of an earlier version", Read(onPaper, @"Earlier versions: (\d+) trades?", "The system has bought"), 0),
             Same("Paper trading's same trades before this version are that group's", Read(onPaper, @"(\d+) of them (?:is|are) the same trades? before this version", "The system has bought"), groups.SameTrades.Bought),
@@ -68,8 +69,15 @@ public static partial class CountsProof
             // An order bought on the night waits no longer, and Plans counts it apart.
             // see: A stock bought on the night is drawn as bought on every page that night and never as waiting
             Same("Tonight's orders still waiting are those earlier nights placed", Read(onTonight, @"(\d+) waiting to buy, \d+ bought today", NoPlans), groups.StillWaiting),
+            Same("Tonight's box of waiting orders counts the same", Read(onTonight, TonightWaiting), groups.StillWaiting),
         ];
     }
+
+    // The new ideas the box at the top of Plans counts, less the monthly books' reshuffle it names apart.
+    static int? NewIdeas(string text) =>
+        Regex.Match(text, @"New ideas (\d+)((?:(?!Waiting to buy).)*)") is { Success: true } box
+            ? int.Parse(box.Groups[1].Value, CultureInfo.InvariantCulture) - (Read(box.Groups[2].Value, @"reshuffle adds (\d+) more") ?? 0)
+            : null;
 
     // Home's line on the closed trades of every strategy, its count of them.
     const string HomeClosed = @"Every strategy since [^:]+: (\d+)";

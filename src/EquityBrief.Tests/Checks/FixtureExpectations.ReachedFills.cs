@@ -47,10 +47,28 @@ public partial class FixtureExpectations
 
         // The message names the check that saw it and both prices.
         Assert.Equal(
-            "Reached its buy price: EBY (Bounce in an uptrend on the S&P 500, S&P 500, picked 1 Dec), seen by the 3 pm check. Order filled at $50.00; price at the check $49.10. Delayed quote; confirmed by tonight's run.",
+            "Reached its buy price: EBY (Bounce in an uptrend on the S&P 500, picked 1 Dec), seen by the 3 pm check. Order filled at $50.00; price at the check $49.10. Delayed quote; confirmed by tonight's run.",
             ReachChecks.Message(new Watched("GSPC", ReachChecks.Buy, "Bounce in an uptrend on the S&P 500", "EBY", day.AddDays(-1), null, 50m), "S&P 500", new TimeOnly(15, 0), new DayQuote("EBY", InNewYork(day, 14, 45), 51m, 48.6m, 51.2m, 49.1m)));
+        // One whose account's name holds no index has it named after it, and a strategy kept under its older name is sent by today's.
+        Assert.StartsWith(
+            "Reached its buy price: EBY (the trained partner, S&P 500, picked 1 Dec)",
+            ReachChecks.Message(new Watched("GSPC", ReachChecks.Buy, OrderChanges.PartnerWho, "EBY", day.AddDays(-1), null, 50m), "S&P 500", new TimeOnly(15, 0), null),
+            StringComparison.Ordinal);
+        Assert.Equal(
+            "Order changes, Wed 2 Dec\n\n== Breakout on the S&P 500 ==\n- EBY, Fundamentals on the S&P 500: buy at the open\n- AES hit a new high",
+            PhoneMessages.InTodaysNames("Order changes, Wed 2 Dec\n\n== New high on the S&P 500 ==\n- EBY, Getting stronger as a business on the S&P 500: buy at the open\n- AES hit a new high"));
         Assert.Equal("the 10 am check", ReachChecks.SeenBy(new TimeOnly(10, 0)));
         Assert.Equal("the 4:30 pm check", ReachChecks.SeenBy(new TimeOnly(16, 30)));
+    }
+
+    // Every message goes out through the one send, so none reaches the phone with a strategy under an older name.
+    [Fact]
+    public async Task EachMessageReachesThePhoneWithEveryStrategyUnderTheNameItsPageHas()
+    {
+        var phone = new KeptPhone();
+
+        Assert.Equal(PhoneMessages.Sent, await PhoneMessages.SendAsync(phone, "Order changes", "- EBY, Getting stronger as a business on the S&P 500: buy at the open"));
+        Assert.Equal([("Order changes", "- EBY, Fundamentals on the S&P 500: buy at the open")], phone.Sent);
     }
 
     // Over a constructed store, the 10 am check of the cases above and then Reached today: the ranged buys that opened over

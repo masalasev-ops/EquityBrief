@@ -190,7 +190,7 @@ public partial class ReadSurface
         Assert.Contains(Check("counts", "data-units=\"1181\"", true, EquityBrief.Core.Loop.RuleVerdict.EnoughHistory, "1,181 trades over the test years; it needed the 300 trades a swing setup is judged on"), page, StringComparison.Ordinal);
         Assert.Contains(Check("trimmed", "data-trimmed=\"0.012\"", true, EquityBrief.Core.Loop.RuleVerdict.NotAFew, "<span class=\"gain\">+1.20</span> points in all, the change's total less the rule's with the 5 largest results by size left out of each side; it needed above nothing"), page, StringComparison.Ordinal);
         Assert.Contains(Check("counts", "data-units=\"57\"", true, EquityBrief.Core.Loop.RuleVerdict.EnoughHistory, "57 months over the test years; it needed the 36 months holdings are judged on"), page, StringComparison.Ordinal);
-        Assert.Contains("data-detectable=\"0.09\">At this bar the test detects a difference of about <span class=\"gain\">+0.09</span> per $1 risked a trade. It finds a difference that size four times in five", page, StringComparison.Ordinal);
+        Assert.Contains("data-detectable=\"0.09\">At this bar the test detects a difference of about $0.09 per $1 risked a trade. It finds a difference that size four times in five", page, StringComparison.Ordinal);
         Assert.Contains("<p class=\"loop-folds\" data-stable-folds=\"3\" data-folds=\"3\">3 of the 3 years it had never seen chose within a grid step of the change tried on their own years before.</p>", page, StringComparison.Ordinal);
 
         // A proposal's test years: each with the setting its fold chose, each side's total over its units, and whether

@@ -143,7 +143,8 @@ public static partial class SiteSweep
     public const int ReachedDays = 20;
 
     // The most pages the sweep draws; past it, the addresses not drawn are said as one finding.
-    public const int Bound = 6000;
+    // see: The check of every page draws up to 12,000 pages and names as one finding what lies past them
+    public const int Bound = 12_000;
 
     // The most keys of a view's address beside its index, its page and its day that the sweep draws together.
     public const int Combined = 2;
@@ -224,7 +225,8 @@ public static partial class SiteSweep
         Func<string, DateOnly?, Task<string?>>? indexOf = null,
         IReadOnlyList<RunningRule>? rules = null,
         OlderRule? older = null,
-        RunningHeld? onPaper = null)
+        RunningHeld? onPaper = null,
+        Func<string, DateOnly, Task<StoredMarketChecks?>>? marketChecks = null)
     {
         var drawn = new Dictionary<string, Drawn>(StringComparer.Ordinal);
         var order = new List<Drawn>();
@@ -385,7 +387,7 @@ public static partial class SiteSweep
             drawn[address] = page;
             order.Add(page);
 
-            var (onPage, made) = await CheckAsync(page, drawn, statuses, away: false, sums, timed: false, figures, rules, older, onPaper);
+            var (onPage, made) = await CheckAsync(page, drawn, statuses, away: false, sums, timed: false, figures, rules, older, onPaper, marketChecks);
 
             Found(onPage);
             assertions += made;
@@ -546,6 +548,20 @@ public static partial class SiteSweep
             assertions++;
         }
 
+        // No card says it has no record yet beside its record.
+        foreach (var page in order.Where(page => page.Status == 200 && SaysNoRecord(page.Html)))
+        {
+            Found(NoRecordBesideOne(page.Html).Select(words => Finding(page, SiteSweepResult.Counts, words)));
+            assertions++;
+        }
+
+        // One night's market called by one word on every page that names it.
+        // see: Home and Plans and the Run page name a night's market by one rule, and never as healthy while a strategy's own check is closed
+        var (wordsApart, nightsNamed) = MarketWordsApart(order.Where(page => page.Status == 200));
+
+        Found(wordsApart.Select(one => Finding(one.Page, SiteSweepResult.States, one.Words)));
+        assertions += nightsNamed;
+
         // The day each test on the page of everything running began, held to the test's own page once every page is drawn.
         // see: Everything running lists each test as what its rule does and what the test does instead
         foreach (var page in order.Where(page => page.Status == 200 && IsRunningPage(page.Html)))
@@ -612,7 +628,7 @@ public static partial class SiteSweep
         if (skipped > 0)
         {
             findings.Add(new SiteSweepFinding(SiteSweepResult.Itself, string.Empty, string.Empty, SiteSweepResult.Links,
-                string.Create(CultureInfo.InvariantCulture, $"it stopped at {Bound} pages, so {skipped} more {(skipped == 1 ? "address was" : "addresses were")} not drawn")));
+                string.Create(CultureInfo.InvariantCulture, $"it stopped at {Bound:N0} pages, so {skipped} more {(skipped == 1 ? "address was" : "addresses were")} not drawn")));
         }
 
         return new Sweep(order, findings, assertions);
@@ -718,7 +734,7 @@ public static partial class SiteSweep
     }
 
     // Each rule held on one page: its answer, its time, its counts, its states and its tokens.
-    public static async Task<(IReadOnlyList<SiteSweepFinding> Found, int Made)> CheckAsync(Drawn page, IReadOnlyDictionary<string, Drawn> drawn, Func<string, Task<OrderStatusBook?>> statuses, bool away = true, Func<string, Task<Web.Marks.VerdictSumsView?>>? sums = null, bool timed = true, Func<IReadOnlyCollection<string>, Task<IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>>>? figures = null, IReadOnlyList<RunningRule>? rules = null, OlderRule? older = null, RunningHeld? onPaper = null)
+    public static async Task<(IReadOnlyList<SiteSweepFinding> Found, int Made)> CheckAsync(Drawn page, IReadOnlyDictionary<string, Drawn> drawn, Func<string, Task<OrderStatusBook?>> statuses, bool away = true, Func<string, Task<Web.Marks.VerdictSumsView?>>? sums = null, bool timed = true, Func<IReadOnlyCollection<string>, Task<IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>>>? figures = null, IReadOnlyList<RunningRule>? rules = null, OlderRule? older = null, RunningHeld? onPaper = null, Func<string, DateOnly, Task<StoredMarketChecks?>>? marketChecks = null)
     {
         var found = new List<SiteSweepFinding>();
         var made = 2;
@@ -830,6 +846,17 @@ public static partial class SiteSweep
             made++;
         }
 
+        // see: The operator's own trades are counted in money from the shares they record, and one with no shares recorded stands in no total
+        if (IsYourTradesPage(page.Html))
+        {
+            foreach (var words in YourTradesAdd(page.Html))
+            {
+                Say(SiteSweepResult.Money, words);
+            }
+
+            made += YourTradesAssertions;
+        }
+
         // see: Everything running lists each test as what its rule does and what the test does instead
         if (onPaper is not null && IsRunningPage(page.Html))
         {
@@ -845,6 +872,18 @@ public static partial class SiteSweep
             }
 
             made += RunningAssertions + RunningStatementAssertions;
+        }
+
+        // see: The top of Plans says each fact once, and its market box counts the strategies whose own check lets them buy
+        if (marketChecks is not null && DrawsTheMarketBox(page.Html) && NightOfThePage(page.Html) is { } boxed && Universes.Offered.FirstOrDefault(one => one.Name == page.Index) is { } checkedOn
+            && await marketChecks(checkedOn.Code, boxed) is { } readThatNight)
+        {
+            foreach (var words in MarketBoxFaults(page.Html, readThatNight))
+            {
+                Say(SiteSweepResult.States, words);
+            }
+
+            made += MarketBoxAssertions;
         }
 
         // see: A month's winner that was missed has one reason of six and the months run from January 2019
@@ -1397,7 +1436,11 @@ public static partial class SiteSweep
         (new Regex(@"#/", RegexOptions.CultureInvariant), "an address, not the page's name"),
         (new Regex(@"(?<![\w.\-/@=?&])[a-z][a-z0-9-]*=[A-Za-z0-9][\w-]*", RegexOptions.CultureInvariant), "a key and its value from an address, not words"),
         (new Regex(@"\{[a-z][A-Za-z0-9]*\??(?::[a-z]+)?\}", RegexOptions.CultureInvariant), "a route's blank, not the page's name"),
+        // A range from a figure to itself, and a figure said to have risen or fallen from what it is.
+        (new Regex(@"\b(?:between|from) (?<end>-?(?:\$[\d,]+(?:\.\d+)?|[\d,]+(?:\.\d+)?%)) (?:and|to) \k<end>(?![\d%]|[.,]\d)|(?<![\d.,\-−])(?<now>[-−]?\d+\.\d+%?)(?: times)?(?: [a-z ]{0,40})?, (?:up|down) from (?:a year ago's )?\k<now>(?![\d%]|\.\d)", RegexOptions.CultureInvariant), FigureBesideItself),
     ];
+
+    const string FigureBesideItself = "a figure set beside itself";
 
     // The text a reader sees: no style, no script, no tag, entities read.
     public static string Visible(string html) =>

@@ -4176,6 +4176,14 @@ public partial class FixtureExpectations
             TrendState.Range,
             TrendSeries.For(110m, 100m, 120m, [Low(40, 85m), Low(10, 80m)]).State);
 
+        // Above the 200-day average, which is all Home's share asks, and no uptrend for want of each of the other parts alone: under its
+        // 50-day average, the 50-day under the 200-day, and a latest low under the one before, which Universe's sentence names. Its latest
+        // high under the one before changes nothing, since a high is read for a downtrend alone.
+        Assert.Equal(TrendState.Range, TrendSeries.For(95m, 100m, 90m, [Low(40, 80m), Low(10, 85m)]).State);
+        Assert.Equal(TrendState.Range, TrendSeries.For(125m, 100m, 120m, [Low(40, 80m), Low(10, 85m)]).State);
+        Assert.Equal(TrendState.Range, TrendSeries.For(125m, 120m, 100m, [Low(40, 85m), Low(10, 80m)]).State);
+        Assert.Equal(TrendState.Uptrend, TrendSeries.For(125m, 120m, 100m, [Low(40, 80m), Low(10, 85m), High(40, 140m), High(10, 130m)]).State);
+
         // Not classified, once per missing input, each naming what was missing.
         var noLong = TrendSeries.For(110m, 100m, null, [Low(40, 80m), Low(10, 85m)]);
         var noShort = TrendSeries.For(110m, null, 90m, [Low(40, 80m), Low(10, 85m)]);

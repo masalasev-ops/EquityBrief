@@ -630,6 +630,15 @@ public partial class FixtureExpectations
 
                     Assert.Equal(stands == "waits" ? new DrawnOrder("waiting", false, Waits, "", "") : null, OrdersOnHome(home).GetValueOrDefault(order.Ticker));
                     Assert.Equal(stands == "waits" ? new DrawnOrder("waiting", false, Waits, "on 6 Jan, its last day", "") : null, OrdersOnPlans(plans).GetValueOrDefault(order.Ticker));
+
+                    // One the account bought that day stands among the day's buys on both, at what it paid, and no other does.
+                    // see: A stock bought on the latest trading day leaves the waiting list on every page and stands in a group of its own above it
+                    var boughtCard = Regex.Match(home, $"<article class=\"bt-card [^>]* data-ticker=\"{order.Ticker}\".*?</article>", RegexOptions.Singleline).Value;
+                    var boughtPlan = Regex.Match(plans, $"<article class=\"pl-plan [^>]* data-plan=\"{order.Ticker}\" data-g=\"bought\".*?</dl>", RegexOptions.Singleline).Value;
+
+                    Assert.Equal(stands == "bought" ? "Bought on 6 Jan at $101.00" : string.Empty, PartOf(boughtCard, "<p class=\"bt-box\".*?</p>"));
+                    Assert.Equal(stands == "bought" ? "<dt>Bought at</dt><dd class=\"buy\">$101.00</dd><small>on 6 Jan</small>" : string.Empty, Regex.Match(boughtPlan, "(?<=<div data-figure=\"buy\">).*?(?=</div>)").Value);
+                    Assert.Equal(stands == "bought" ? 1 : 0, Regex.Count(plans, $"<a class=\"pl-row[^>]* data-g=\"bought\" data-ticker=\"{order.Ticker}\""));
                     Assert.Equal(stands == "waits" ? 1 : 0, Regex.Matches(chart, "<li data-due-kind=\"last-day\" data-on=\"2027-01-06\">.*?Last day of its order to buy up to \\$101\\.00", RegexOptions.Singleline).Count);
                     read++;
                 }

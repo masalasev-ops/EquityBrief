@@ -156,7 +156,7 @@ public static class CardScreen
             [
                 .. given.Taken
                     .Where(taken => taken.Ticker == row.Ticker && taken.Index == row.Index && taken.Family == row.Family && taken.Night == row.Night)
-                    .Select(taken => new CardTakenView(taken.TakenAt, taken.Fill, taken.FillDate, taken.Provisional, taken.ExitPrice, taken.ExitDate, taken.FollowedThrough is not null, taken.EndedOn, taken.EndReason, taken.EndPrice)),
+                    .Select(taken => new CardTakenView(taken.TakenAt, taken.Fill, taken.FillDate, taken.Provisional, taken.ExitPrice, taken.ExitDate, taken.FollowedThrough is not null, taken.EndedOn, taken.EndReason, taken.EndPrice) { Shares = taken.Shares }),
             ],
             given.Pressable,
             row.Hits is { } hitsStored ? Hits(hitsStored) : null,

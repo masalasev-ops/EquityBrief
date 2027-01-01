@@ -61,7 +61,7 @@ public partial class ReadSurface
         var part = ScorePart((await ScorePagesAsync(store)).Named);
 
         Assert.Contains(
-            FormattableString.Invariant($">Of the 40 past setups most like this one under this setup, 20 (50%) ended above their buy. On average they lost {Dollars(-mean)} per $1 risked after costs, and nine times in ten that average falls between {Dollars(mean - (1.6448536269514722 * error))} and {Dollars(mean + (1.6448536269514722 * error))}. This is those setups' record, not this stock's chance.</p>"),
+            FormattableString.Invariant($">Of the 40 past setups most like this one under this setup since 2019, 20 (50%) ended above their buy. On average they lost {Dollars(-mean)} per $1 risked after costs, and nine times in ten that average falls between {Dollars(mean - (1.6448536269514722 * error))} and {Dollars(mean + (1.6448536269514722 * error))}. This is those setups' record, not this stock's chance.</p>"),
             part,
             StringComparison.Ordinal);
         Assert.True(
@@ -81,7 +81,7 @@ public partial class ReadSurface
         await new DecisionCards(clock, store.DatabaseFile).RunAsync("cards-2");
 
         Assert.Contains(
-            FormattableString.Invariant($">Of the 250 past setups most like this one under this setup, 250 (100%) ended above their buy. On average they made {Dollars(won)} per $1 risked after costs, and nine times in ten that average falls between {Dollars(won)} and {Dollars(won)}. This is those setups' record, not this stock's chance.</p>"),
+            FormattableString.Invariant($">Of the 250 past setups most like this one under this setup since 2019, 250 (100%) ended above their buy. On average they made {Dollars(won)} per $1 risked after costs, and nine times in ten that average falls between {Dollars(won)} and {Dollars(won)}. This is those setups' record, not this stock's chance.</p>"),
             ScorePart((await ScorePagesAsync(store)).Named),
             StringComparison.Ordinal);
 
