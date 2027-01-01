@@ -173,6 +173,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "picker-past-cases" => await PickerPastCasesVerb(args),
     "picker-held-dropped" => await PickerHeldDroppedVerb(args),
     "picker-lessons" => await PickerLessonsVerb(args),
+    "picker-start" => await PickerStartVerb(args),
     "long-fill" => await LongFillVerb(args),
     "order-changes" => await OrderChangesVerb(args),
     "fill-check" => await FillCheckVerb(args),
@@ -185,6 +186,9 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "writers" => await WritersVerb(args),
     "night-note" => await NightNoteVerb(args),
     "survivor-retire" => await SurvivorRetireVerb(args),
+    "survivor-start" => await SurvivorStartVerb(args),
+    "stop-tests" => await StopTests(args),
+    "tests-end" => await TestsEnd(args),
     _ => NoVerb(),
 };
 
@@ -772,6 +776,31 @@ static async Task<int> PickerHeldDroppedVerb(string[] args)
         .MakeHeldDroppedAsync(args.Contains("--word", StringComparer.Ordinal), Console.Out);
 
     return 0;
+}
+
+// A picker's version made from a month's lessons or from one of its own rules that passed: what it would make printed, and made only
+// with '--word', which is the operator's yes and the only way one starts.
+// see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
+static async Task<int> PickerStartVerb(string[] args)
+{
+    bool Given(string option, out long id) =>
+        long.TryParse(VerbArguments.Value(args, option) ?? string.Empty, NumberStyles.None, CultureInfo.InvariantCulture, out id);
+
+    var (lesson, rule) = (Given("--lesson", out var month), Given("--rule", out var line));
+
+    if (lesson == rule)
+    {
+        Console.Error.WriteLine("picker-start: give '--lesson <id>' or '--rule <id>', and '--word', which is your yes to starting it.");
+
+        return 2;
+    }
+
+    var store = new StoreLocation(Configuration()[StoreLocation.DataRootKey] ?? string.Empty);
+    var desk = new EquityBrief.Worker.Judge.JudgeVersionDesk(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile);
+
+    return lesson
+        ? await desk.StartLessonsAsync(month, VerbArguments.Has(args, "--word"), Console.Out)
+        : await desk.StartRuleAsync(line, VerbArguments.Has(args, "--word"), Console.Out);
 }
 
 // The AI stock picker's lessons for each index by hand, as the monthly run asks them; with '--measure' the model asked once over
@@ -2508,13 +2537,49 @@ static async Task<int> SurvivorRetireVerb(string[] args)
 
     var store = new StoreLocation(Configuration()[StoreLocation.DataRootKey] ?? string.Empty);
 
-    return await new EquityBrief.Worker.Loop.SurvivorDesk(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot).RetireQueuedAsync(id, why, Console.Out);
+    return await new EquityBrief.Worker.Loop.SurvivorDesk(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile).RetireQueuedAsync(id, why, Console.Out);
+}
+
+// A queued survivor started as a test of its strategy's rule, by hand on the operator's yes and in no other way.
+// see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
+static async Task<int> SurvivorStartVerb(string[] args)
+{
+    if (!long.TryParse(VerbArguments.Value(args, "--id") ?? string.Empty, NumberStyles.None, CultureInfo.InvariantCulture, out var id) || !VerbArguments.Has(args, "--word"))
+    {
+        Console.Error.WriteLine("survivor-start: give '--id <survivor>' and '--word', which is your yes to starting it.");
+
+        return 2;
+    }
+
+    var store = new StoreLocation(Configuration()[StoreLocation.DataRootKey] ?? string.Empty);
+
+    return await new EquityBrief.Worker.Loop.SurvivorDesk(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile).StartAsync(id, Console.Out);
+}
+
+// A list of tests stopped together, or read back with nothing stopped where the operator's word is not given.
+// see: A test the operator stops leaves every page but the older versions, its trades sold at the next open and every row of it kept
+static async Task<int> StopTests(string[] args)
+{
+    var store = new StoreLocation(Configuration()[StoreLocation.DataRootKey] ?? string.Empty);
+
+    return await StopTestsVerb.RunAsync(args, SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, Console.Out, Console.Error);
+}
+
+// Each strategy's test read against its rule after a night, as the off-peak run starts it, and stopped where its own rule says it is done.
+// see: A test stops by itself once it has made its rule's own trades for three months or cannot reach enough trades within a year
+static async Task<int> TestsEnd(string[] args)
+{
+    var configuration = Configuration();
+    var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+
+    return await TestEndingsRun.RunAsync(
+        SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, PhoneOf(configuration, TestEndingsRun.Stage), VerbArguments.Has(args, TestEndingsRun.Word), Console.Out);
 }
 
 static int NoVerb()
 {
     Console.Error.WriteLine(
-        "EquityBrief.Worker: no verb given. 124 are built:'migrate' applies pending migrations, " +
+        "EquityBrief.Worker: no verb given. 128 are built:'migrate' applies pending migrations, " +
         "'nightly --fixture <folder>' runs the night's steps in order, with '--resume' running the rest of the newest " +
         "night from the first step its tries have not finished, " +
         "'fundamentals --ticker <TICKER>' fetches one name's quarters and balance sheet, " +
@@ -2838,7 +2903,8 @@ static int NoVerb()
         "'review --index <code> --night <yyyy-MM-dd>' prints the night's picks on the index and the members its random draw would take, and with '--word' writes what history expected of each, the past cases like it that closed before the night, and 'review --pending' does so for every night holding a listed pick and no review, " +
         "'picker-past-cases' prints each index's picker version it would make from the past cases, and with '--word' makes it on paper, " +
         "'picker-held-dropped' prints each index's picker version it would make from the running version with its account's stocks struck out, and with '--word' makes it on paper, " +
-        "'picker-lessons' asks the local model for each index's lessons from the picker's closed picks as the monthly run does, each written month making the index's version from them on paper, and with '--measure' asks constructed months once and writes nothing, " +
+        "'picker-start --lesson <id>' or '--rule <id>' prints the picker's version it would make from a month's lessons or from one of its own rules that passed, and with '--word' starts it on paper, " +
+        "'picker-lessons' asks the local model for each index's lessons from the picker's closed picks as the monthly run does, each written month waiting for the operator's yes and starting nothing, and with '--measure' asks constructed months once and writes nothing, " +
         "'long-fill' prints the holes inside each code's own prices on the three indices and what it would ask, and with '--word' asks Yahoo, then Tiingo for them and keeps a source's sessions only where its closes hold one ratio to the store's on each side, with '--again <codes>' those codes alone, their open holes asked once more, and with '--settle --unasked' the check's differences off their own prices listed and, with '--word', marked unreliable asking no source, " +
         "'order-changes --night <yyyy-MM-dd>' prints the night's order changes on the three indices, and with '--word' writes them and sends one phone message, as the work after the night does, or with '--word --quiet' writes a night's lists again and sends nothing, " +
         "'fill-check' prints the waiting orders and open trades the newest of the day's checks at 10 am, 3 pm and 4:30 pm in New York would read, and with '--word' reads them at once a page of symbols a request, reads the news again of each stock that reached its buy price and sends the phone messages, or where it starts before the day's first check reads the morning's news as 'order-news --word' does, " +
@@ -2851,6 +2917,9 @@ static int NoVerb()
         "'writers' names every writer running, each worker process and the night's lock, with the run log's newest rows, and answers 3 where any runs, which tools/merge refuses on, " +
         "'night-note --session <yyyy-MM-dd> --words <the line>' writes a line the operator asked for under a stored night, which the Run page draws beneath its headline, " +
         "'survivor-retire --id <survivor> --why <words>' retires a queued survivor on the operator's word, its picks kept and no night walking it again, refusing one not queued, " +
+        "'survivor-start --id <survivor> --word' starts a queued survivor as a test of its strategy's rule on the operator's yes, refusing one not queued or whose strategy has no room, " +
+        "'stop-tests --list <file>' prints each test a list names and why it would stop, and with '--word' stops them together, " +
+        "'tests-end' reads each strategy's test against its rule after the newest night and prints those that made their rule's own trades for three months or cannot finish enough trades within a year, and with '--word' stops them and sends one phone message, as the off-peak run does, " +
         "and 'outcomes-again --names <codes> --from <yyyy-MM-dd>' scores again the named stocks' outcomes decided on or " +
         "after a day, over the bars a ruled correction replaced. '--live' " +
         "fetches from the provider instead of from a capture, and '--session <yyyy-MM-dd>' runs the " +

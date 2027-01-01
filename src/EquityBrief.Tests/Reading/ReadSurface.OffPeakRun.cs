@@ -73,19 +73,19 @@ public partial class ReadSurface
         Assert.Equal((false, "No run has been kept yet.", true, "The scheduler's next time for it is 11:05 pm ET."), (none.Going, none.Says, none.CanStart, none.Wait));
         Assert.Empty(none.Steps);
 
-        // Going: two steps done, one of them on an error, and the labeller running for five minutes.
+        // Going: three steps done, one of them on an error, and the labeller running for five minutes.
         using (RunKept(
             root.Path,
             "2026-12-04T15:00:00Z",
-            [("order-changes", "2026-12-04T15:00:00Z", "2026-12-04T15:00:45Z", 0), ("late-bars", "2026-12-04T15:00:45Z", "2026-12-04T15:15:00Z", 4), ("label-news", "2026-12-04T15:15:00Z", null, 0)],
+            [("order-changes", "2026-12-04T15:00:00Z", "2026-12-04T15:00:45Z", 0), ("late-bars", "2026-12-04T15:00:45Z", "2026-12-04T15:14:50Z", 4), ("tests-end", "2026-12-04T15:14:50Z", "2026-12-04T15:15:00Z", 0), ("label-news", "2026-12-04T15:15:00Z", null, 0)],
             [.. Enumerable.Range(1, 11).Select(at => ("2026-12-04T15:16:00Z", $"line {at}")), ("2026-12-04T15:17:00Z", "waits until 2026-12-05T04:00:00Z for <it>")]))
         {
             var going = Panel(now);
 
-            Assert.Equal($"Started 10:00 am ET. It is on step {3} of 8: label the news on the local model, 5 min so far.", going.Says);
+            Assert.Equal($"Started 10:00 am ET. It is on step {4} of 9: label the news on the local model, 5 min so far.", going.Says);
             Assert.Equal((true, "label-news", false, string.Empty), (going.Going, going.Step, going.CanStart, going.Wait));
             Assert.Equal(
-                ["done: done in 45 s", "failed: stopped on an error after 14 min", "now: running, 5 min so far", .. Enumerable.Repeat("waiting: not started yet", 5)],
+                ["done: done in 45 s", "failed: stopped on an error after 14 min", "done: done in 10 s", "now: running, 5 min so far", .. Enumerable.Repeat("waiting: not started yet", 5)],
                 going.Steps.Select(step => step.State + ": " + step.Says));
 
             // Ten of the twelve lines in view with their times, an instant printed in UTC told in New York's, and every line behind
@@ -101,8 +101,8 @@ public partial class ReadSurface
         }
 
         // Died on that step.
-        Assert.Equal($"The last run started 10:00 am ET and was stopped before its end, on step {3} of 8: label the news on the local model.", Panel(now).Says);
-        Assert.Equal(["failed: stopped before its end", "waiting: not reached"], Panel(now).Steps.Skip(2).Take(2).Select(step => step.State + ": " + step.Says));
+        Assert.Equal($"The last run started 10:00 am ET and was stopped before its end, on step {4} of 9: label the news on the local model.", Panel(now).Says);
+        Assert.Equal(["failed: stopped before its end", "waiting: not reached"], Panel(now).Steps.Skip(3).Take(2).Select(step => step.State + ": " + step.Says));
 
         // Begun at ten to eight that evening and on its reports at nine, inside the window from 01:00 to 04:00 UTC: waiting for the
         // cheap price, and not while a report is being written.
@@ -115,7 +115,7 @@ public partial class ReadSurface
 
             Assert.Equal("Started 7:50 pm ET. It is waiting for the cheap price, at 11:00 pm ET, to write the queued reports.", waits.Says);
             Assert.Equal("waiting for the cheap price", waits.Steps.Single(step => step.State == "now").Says);
-            Assert.Equal($"Started 7:50 pm ET. It is on step {7} of 8: write the queued reports, 30 min so far.", Panel(atPeak, peak, writing: true).Says);
+            Assert.Equal($"Started 7:50 pm ET. It is on step {8} of 9: write the queued reports, 30 min so far.", Panel(atPeak, peak, writing: true).Says);
             Assert.Contains("It has printed nothing yet.", SinglePageApp.OffPeakRegion(waits), StringComparison.Ordinal);
 
             run.Ended(UtcAt("2026-12-05T04:40:00Z"));
@@ -186,7 +186,7 @@ public partial class ReadSurface
                     var page = await client.GetStringAsync(address);
 
                     Assert.Contains("data-off-peak=\"going\" data-step=\"label-news\"", page, StringComparison.Ordinal);
-                    Assert.Contains($"It is on step {3} of 8", page, StringComparison.Ordinal);
+                    Assert.Contains($"It is on step {4} of 9", page, StringComparison.Ordinal);
                 }
             }
 

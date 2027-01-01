@@ -393,7 +393,7 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "Take-profit paper"),
     ];
 
-    // The 24.19 correction's step that registers or walks the background variants waiting for a slot.
+    // The step that walks the background variants waiting for the operator's yes, which registers none.
     internal static string[] WaitingVariantRows =>
     [
         CheckReach.Key(Scope.CatalogueTable, "Waiting variants"),

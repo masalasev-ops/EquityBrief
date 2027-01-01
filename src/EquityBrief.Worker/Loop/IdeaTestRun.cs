@@ -575,9 +575,9 @@ public sealed partial class IdeaTestRun(IClock clock, string databaseFile, strin
 
         Written = ideas.Select((idea, at) => (idea.Canonical, rows[at])).ToDictionary(one => one.Canonical, one => one.Item2, StringComparer.Ordinal);
 
-        // Each idea that passed runs by itself from that night: registered as its setup's variant or queued.
-        // see: A passed idea registers by itself as its setup's variant where it has room or a variant past its minimum makes room, and queues where none can go
-        var desk = new SurvivorDesk(clock, databaseFile, dataRoot);
+        // Each idea that passed is walked by itself from that night, and starts as a test on the operator's yes alone.
+        // see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
+        var desk = new SurvivorDesk(clock, databaseFile);
 
         for (var at = 0; at < ideas.Count; at++)
         {

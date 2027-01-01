@@ -8,8 +8,9 @@ namespace EquityBrief.Tests.Reading;
 
 // The survivors on the Improvement loop page, read back over a constructed store: the counts on the index the page reads; the
 // queue in the order its survivors passed, each with its line, the nights it has been walked, its record so far worked from
-// the stored bars and why it waits, under the rule for making room; a retired survivor with why; another index's absent; and
-// a store holding none saying so.
+// the stored bars and why it waits, under the line that none starts by itself; a retired survivor with why; another index's
+// absent; and a store holding none saying so.
+// see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
 // see: A survivor that has to queue is walked each night as a record drawn among no buys and carries it when a slot opens
 public partial class ReadSurface
 {
@@ -34,7 +35,7 @@ public partial class ReadSurface
         store.Execute(
             "INSERT INTO survivor_state (survivor_id, at, state, candidate, why, run_id) VALUES "
             + "(1, '2026-11-16T23:00:00Z', 'queued', NULL, 'Its setup sells on its own time limit of 63 sessions.', 'r'), "
-            + "(2, '2026-11-17T23:00:00Z', 'queued', NULL, 'All 9 slots held; none can make room yet, the nearest having run 40 of the 63 nights.', 'r'), "
+            + "(2, '2026-11-17T23:00:00Z', 'queued', NULL, 'It passed its test on past prices. It starts as a test only when you say yes.', 'r'), "
             + "(3, '2026-11-10T23:00:00Z', 'queued', NULL, 'Its setup sells on its own time limit of 63 sessions.', 'r'), "
             + "(3, '2026-11-18T23:00:00Z', 'retired', 'the breakout survivor 3', 'Retired to make room for survivor 5.', 'r'), "
             + "(4, '2026-11-16T23:00:00Z', 'queued', NULL, 'An S&P 500 survivor the S&P 600 page does not draw.', 'r');");
@@ -66,8 +67,8 @@ public partial class ReadSurface
         var small = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600"));
         var survivors = Blocks(small, "<section class=\"card\" data-card=\"loop-survivors\">.*?</section>").Single();
 
-        Assert.Contains("<h2>Ideas that passed, running by themselves</h2>", survivors, StringComparison.Ordinal);
-        Assert.Contains("<p data-summary data-survivors=\"count\">On the S&P 600: 0 running in the background, 2 waiting for a slot, 1 retired.</p>", survivors, StringComparison.Ordinal);
+        Assert.Contains("<h2>Ideas that passed, waiting for your yes</h2>", survivors, StringComparison.Ordinal);
+        Assert.Contains("<p data-summary data-survivors=\"count\">On the S&P 600: 0 running as tests, 2 waiting for your yes, 1 retired.</p>", survivors, StringComparison.Ordinal);
         Assert.Contains(SinglePageApp.QueueLine, survivors, StringComparison.Ordinal);
 
         // The queue in the order it passed, 16 Nov before 17 Nov; walked from the night it passed to the newest night, 20 Nov:
@@ -75,7 +76,7 @@ public partial class ReadSurface
         Assert.Equal(["queued", "queued", "retired"], [.. Regex.Matches(survivors, "<tr data-survivor=\"([a-z]+)\">").Select(match => match.Groups[1].Value)]);
         Assert.Contains($"<td data-h=\"#\">1</td><td data-h=\"Survivor\">", survivors, StringComparison.Ordinal);
         Assert.Contains($"<code class=\"idea-line\">{EquityBrief.Web.Marks.ReaderText.Words(IdeaWords.NamesPlain(WaitingLine))}</code></details></td><td data-h=\"Passed\"><span data-past-run=\"r\" data-past-of=\"SML|breakout\">16 Nov 2026</span></td><td data-h=\"Nights walked\">5</td><td data-h=\"Its record so far\">1 closed, +$2.50 per $1</td><td data-h=\"What history expected\">+$0.75 per $1, over 1 of its 1 pick</td><td data-h=\"Why it waits\">Its setup sells on its own time limit of 63 sessions.</td>", survivors, StringComparison.Ordinal);
-        Assert.Contains("<td data-h=\"Passed\"><span data-past-run=\"r\" data-past-of=\"SML|breakout\">17 Nov 2026</span></td><td data-h=\"Nights walked\">4</td><td data-h=\"Its record so far\">none closed</td><td data-h=\"What history expected\">no pick reviewed yet</td><td data-h=\"Why it waits\">All 9 slots held; none can make room yet, the nearest having run 40 of the 63 nights.</td>", survivors, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"Passed\"><span data-past-run=\"r\" data-past-of=\"SML|breakout\">17 Nov 2026</span></td><td data-h=\"Nights walked\">4</td><td data-h=\"Its record so far\">none closed</td><td data-h=\"What history expected\">no pick reviewed yet</td><td data-h=\"Why it waits\">It passed its test on past prices. It starts as a test only when you say yes.</td>", survivors, StringComparison.Ordinal);
         Assert.Contains(SinglePageApp.ExpectedNote, survivors, StringComparison.Ordinal);
         Assert.True(survivors.IndexOf("16 Nov 2026", StringComparison.Ordinal) < survivors.IndexOf("17 Nov 2026", StringComparison.Ordinal));
 
@@ -100,13 +101,13 @@ public partial class ReadSurface
         async Task<string> Region(string strategy) => Blocks(WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/loop?universe=600&strategy={strategy}")), "<section class=\"card\" data-card=\"loop-survivors\">.*?</section>").Single();
 
         Assert.Equal(3, Regex.Matches(await Region(Core.Families.BreakoutRule.Name), "<tr data-survivor=").Count);
-        Assert.Contains($"<p class=\"empty\" data-survivors=\"none\" data-strategy=\"dip\" data-summary>No idea for {EquityBrief.Web.Marks.MarkRenderer.FamilyName(Core.Families.DipRule.Name)} has passed the tester on the S&P 600 yet, so none runs by itself.</p>", await Region(Core.Families.DipRule.Name), StringComparison.Ordinal);
+        Assert.Contains($"<p class=\"empty\" data-survivors=\"none\" data-strategy=\"dip\" data-summary>No idea for {EquityBrief.Web.Marks.MarkRenderer.FamilyName(Core.Families.DipRule.Name)} has passed the tester on the S&P 600 yet, so none is followed here.</p>", await Region(Core.Families.DipRule.Name), StringComparison.Ordinal);
 
         using var empty = new TemporaryStore().Migrated();
         using var emptyHost = new Host(empty.Root);
         using var emptyClient = emptyHost.CreateClient();
 
-        Assert.Contains("No idea from the researcher, the searches over the long history or your own has passed the tester on the S&P 400 yet, so none runs by itself.",WebUtility.HtmlDecode(await emptyClient.GetStringAsync("/screens/loop?universe=400")), StringComparison.Ordinal);
+        Assert.Contains("No idea from the researcher, the searches over the long history or your own has passed the tester on the S&P 400 yet, so none is followed here.", WebUtility.HtmlDecode(await emptyClient.GetStringAsync("/screens/loop?universe=400")), StringComparison.Ordinal);
     }
 
     const string QueuedBook = "book 600 · rank by rsi 1 highest · hold 5 · stop none · take profit none · reshuffle weekly";
@@ -154,7 +155,7 @@ public partial class ReadSurface
         var research = Blocks(week, "<section class=\"card\" data-card=\"loop-research\">.*?</section>").Single();
         var losers = Card(week, "loop-losers");
 
-        Assert.Contains("0 running in the background, 2 waiting for a slot, 0 retired.", survivors, StringComparison.Ordinal);
+        Assert.Contains("0 running as tests, 2 waiting for your yes, 0 retired.", survivors, StringComparison.Ordinal);
         Assert.Contains($"<code class=\"idea-line\" data-as-worded>{IdeaWords.NamesPlain(QueuedBook)}</code></details></td><td data-h=\"Passed\"><span data-past-run=\"r\" data-past-of=\"SML|quality\">27 Nov 2026</span></td><td data-h=\"Nights walked\">6</td><td data-h=\"Its record so far\">+0.98 points a month over 1 whole month<span class=\"lm-small\" data-book-leaders=\"2\">Leading it now: FFF, AAA</span></td><td data-h=\"What history expected\">judged by its months alone</td>", survivors, StringComparison.Ordinal);
         Assert.Contains("<td data-h=\"Nights walked\">2</td><td data-h=\"Its record so far\">no whole month yet: +1.2% against the index's -0.5%<span", survivors, StringComparison.Ordinal);
         Assert.Contains(Core.Loop.Survivors.BookWaits, survivors, StringComparison.Ordinal);

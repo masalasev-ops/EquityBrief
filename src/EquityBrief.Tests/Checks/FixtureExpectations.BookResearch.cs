@@ -278,16 +278,16 @@ public partial class FixtureExpectations
         // The members' rsi, 10 to 60 in order but for A and B swapped, cut so each stands in a tenth of its own.
         var cuts = new Dictionary<string, double[]>(StringComparer.Ordinal) { ["rsi"] = [5, 10, 20, 30, 40, 50, 60, 70, 80] };
         var clock = FixedClock.At(new DateTimeOffset(2026, 12, 4, 1, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates);
-        var desk = new SurvivorDesk(clock, store.DatabaseFile, store.Root);
+        var desk = new SurvivorDesk(clock, store.DatabaseFile);
         var passedOn = Query(store, "SELECT DISTINCT session_date FROM bar ORDER BY session_date LIMIT 1 OFFSET 20;").Single();
         var passed = DateOnly.ParseExact(passedOn, "yyyy-MM-dd", CultureInfo.InvariantCulture);
         var admitted = await desk.AdmitBookAsync(1, line, cuts, passed, "admit");
 
-        Assert.Equal((Survivors.Queued, (string?)null, Survivors.BookWaits), (admitted.Outcome, admitted.Retires, admitted.Why));
+        Assert.Equal(new SurvivorAdmission(Survivors.Queued, Survivors.BookWaits), admitted);
         Assert.Equal(["SML|book|queued"], Query(store, "SELECT s.index_code || '|' || s.family || '|' || t.state FROM survivor s JOIN survivor_state t ON t.survivor_id = s.id;"));
 
         // 25 sessions stand from the night it passed, each written once; the five highest rsi lead every night, A above B.
-        Assert.Equal("no night's setups are stored, so no survivor was walked; 1 book(s) queued walked, 25 night(s) written, 0 registered", await desk.NightAsync("night-1"));
+        Assert.Equal("no night's setups are stored, so no survivor was walked; 1 book(s) queued walked, 25 night(s) written", await desk.NightAsync("night-1"));
         Assert.Equal(25L, Scalar(store, "SELECT COUNT(*) FROM survivor_book_night;"));
         Assert.Equal(["[\"F\",\"E\",\"D\",\"C\",\"A\"]"], Query(store, "SELECT DISTINCT leaders FROM survivor_book_night;"));
 
@@ -306,7 +306,7 @@ public partial class FixtureExpectations
         await desk.AdmitBookAsync(2, BookGrammar.Parse(BookAnsweredLine.Replace("stop none", "stop 2 typical days", StringComparison.Ordinal)).Line!, cuts, passed, "admit-2");
 
         // Run again, it writes nothing twice; and the table takes inserts alone.
-        Assert.EndsWith("2 book(s) queued walked, 25 night(s) written, 0 registered", await desk.NightAsync("night-2"), StringComparison.Ordinal);
+        Assert.EndsWith("2 book(s) queued walked, 25 night(s) written", await desk.NightAsync("night-2"), StringComparison.Ordinal);
         Assert.InRange(double.Parse(Query(store, "SELECT invested FROM survivor_book_night WHERE survivor_id = 2 ORDER BY session_date LIMIT 1 OFFSET 1;").Single(), CultureInfo.InvariantCulture), 0.4999, 0.5003);
 
         foreach (var write in new[] { "UPDATE survivor_book_night SET worth = 2;", "DELETE FROM survivor_book_night;" })

@@ -10,18 +10,24 @@ namespace EquityBrief.Api.Reading;
 
 // The older versions page held to its own lines and every other page held to draw none of what stands on it: as the page opens it
 // names no version, a version's trades add to its result, and the index it shows is the one the bar's menu does; and no other page
-// draws a trade of an older version, of a strategy the operator stopped or of the AI stock picker's fixed 5, names one of the two, or
-// links a version. A count or a total holding such a trade is one no row of its page adds to, which every page is held to already.
+// draws a trade of an older version, of a strategy the operator stopped or of the AI stock picker's fixed 5, names one of the two, links
+// a version, or draws, names or opens a test that is stopped. A count or a total holding such a trade is one no row of its page adds to, which every page is held to already.
 // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
 public static partial class SiteSweep
 {
     const int OlderAssertions = 5;
 
-    // What a page is told an older version by: the settings each strategy runs on each index now, and the strategies stopped.
+    // What a page is told an older version by: the settings each strategy runs on each index now, the strategies stopped, and the tests
+    // stopped by the names they were registered under and the keys their accounts' addresses carried.
     public sealed record OlderRule(IReadOnlyList<RunningSetting> Running, IReadOnlyList<string> Stopped)
     {
+        public IReadOnlyList<(string Candidate, string Key)> Tests { get; init; } = [];
+
         public static OlderRule Of(IReadOnlyList<CandidateRow> register, DateTimeOffset at) =>
-            new(RunningSettings.Of(register, at), [.. OlderVersions.Strategies(register, at).Where(one => one.Stopped && one.Strategy != OlderVersions.FixedFive).Select(one => one.Strategy)]);
+            new(RunningSettings.Of(register, at), [.. OlderVersions.Strategies(register, at).Where(one => one.Stopped && one.Strategy != OlderVersions.FixedFive).Select(one => one.Strategy)])
+            {
+                Tests = [.. StoppedTests.In(register, at).Select(test => (test.Candidate, RuleRegister.Slug(test.Candidate)))],
+            };
     }
 
     public static bool IsOlderPage(string html) => html.Contains("<section class=\"older-versions ", StringComparison.Ordinal);
@@ -147,9 +153,19 @@ public static partial class SiteSweep
             }
         }
 
-        foreach (var link in OlderLink().Matches(html).Select(link => WebUtility.HtmlDecode(link.Groups["address"].Value)).Where(link => link.Contains(SinglePageApp.OlderVersionKey + "=", StringComparison.Ordinal)).Distinct(StringComparer.Ordinal))
+        foreach (var link in OlderLink().Matches(html).Select(link => WebUtility.HtmlDecode(link.Groups["address"].Value)).Where(link => link.Contains(SinglePageApp.OlderVersionKey + "=", StringComparison.Ordinal) || link.Contains(SinglePageApp.OlderTestKey + "=", StringComparison.Ordinal)).Distinct(StringComparer.Ordinal))
         {
             found.Add($"it links an older version, {link}");
+        }
+
+        // A stopped test's account is drawn, named or opened by its key, which stands whole between the marks an attribute or an address
+        // sets beside it.
+        // see: A test the operator stops leaves every page but the older versions, its trades sold at the next open and every row of it kept
+        if (rule.Tests.Count > 0)
+        {
+            var keys = TestKeyMark().Matches(html).Select(match => WebUtility.HtmlDecode(match.Groups["key"].Value)).ToHashSet(StringComparer.Ordinal);
+
+            found.AddRange(rule.Tests.Where(test => keys.Contains(test.Key)).Select(test => $"it draws a test that is stopped, {test.Key}"));
         }
 
         if (address.StartsWith(SinglePageApp.RunRoute.TrimEnd('/'), StringComparison.Ordinal))
@@ -159,6 +175,7 @@ public static partial class SiteSweep
 
         var words = Plain(html);
 
+        found.AddRange(rule.Tests.Where(test => words.Contains(test.Candidate, StringComparison.Ordinal)).Select(test => $"it names a test that is stopped, {test.Candidate}"));
         found.AddRange(rule.Stopped.Select(StrategyNames.Of).Where(name => words.Contains(name, StringComparison.Ordinal)).Select(name => $"it names {name}, which is stopped"));
 
         if (FixedFiveNamed().Match(words) is { Success: true } five)
@@ -191,6 +208,9 @@ public static partial class SiteSweep
 
     [GeneratedRegex("<tr(?<attrs>[^>]*\\bdata-revision=\"[^>]*)>", RegexOptions.CultureInvariant)]
     private static partial Regex RevisionRow();
+
+    [GeneratedRegex("(?<=[\"/])(?<key>[a-z0-9]+(?:-[a-z0-9]+)+)(?=[\"?])", RegexOptions.CultureInvariant)]
+    private static partial Regex TestKeyMark();
 
     [GeneratedRegex("\\b(?:href|value)=\"(?<address>#/paper/older\\?[^\"]*)\"", RegexOptions.CultureInvariant)]
     private static partial Regex OlderLink();

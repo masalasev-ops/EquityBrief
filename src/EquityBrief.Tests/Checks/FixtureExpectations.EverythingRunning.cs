@@ -101,7 +101,7 @@ public partial class FixtureExpectations
             Assert.Equal((held.Tests, 0), (holds.Tests, holds.Waiting.Count));
             Assert.All(once, page => Assert.Equal([], FoundOn(page.Value, holds)));
             Assert.Contains("data-running-test=\"a-waiting-small-earnings\"", once["paper/running?universe=600&of=drift"], StringComparison.Ordinal);
-            Assert.Contains("None is waiting for a place.", once["paper/running?universe=600&of=waiting"], StringComparison.Ordinal);
+            Assert.DoesNotContain("data-running-pick=\"waiting\"", once["paper/running?universe=600&of=waiting"], StringComparison.Ordinal);
         }
 
         // A test registered on 22 Dec beside a strategy whose version running began on a later day: its account was opened again with

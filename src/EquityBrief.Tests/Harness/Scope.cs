@@ -2881,7 +2881,7 @@ internal static class Scope
             ByNight),
         [CheckReach.Key(NightlyRunSteps.Heading, Checks.FixtureExpectations.WaitingVariantStep)] = new Scoped(
             Verdict.Pass,
-            "over a constructed night the waiting variants' row stands between the survivors' and the picker's with no model call or request on it, saying none waits; and over a constructed store a waiting variant walked from its live rule's orders, by hand on both sides of its floor, and registered the night after a slot frees",
+            "over a constructed night the waiting variants' row stands between the survivors' and the picker's with no model call or request on it, saying none waits; and over a constructed store a waiting variant walked from its live rule's orders, by hand on both sides of its floor, still waiting the night after a slot frees and walked no more once it is stopped",
             ByNight),
         [CheckReach.Key(NightlyRunSteps.Heading, Checks.FixtureExpectations.SurvivorStep)] = new Scoped(
             Verdict.Pass,
@@ -4059,7 +4059,7 @@ internal static class Scope
             ByExpectations),
         [CheckReach.Key(CatalogueTable, "Waiting variants")] = new Scoped(
             Verdict.Pass,
-            "the class declares the waiting variants it reads, the trades it writes, the register, the four tables of the live rules' orders, the bars it reads and the run log it writes, each reconciled against the row; over a constructed store a waiting variant walked from its live rule's two orders, the one opening under its floor written as kept out and the other ending as the live rule's, nothing written twice, and registered the night after a slot frees",
+            "the class declares the waiting variants and their stops it reads, the trades it writes, the register, the four tables of the live rules' orders, the bars it reads and the run log it writes, each reconciled against the row; over a constructed store a waiting variant walked from its live rule's two orders, the one opening under its floor written as kept out and the other ending as the live rule's, nothing written twice, still waiting the night after its strategy has room, and walked no more once it is stopped",
             ByAccess),
         [CheckReach.Key(MatrixTable, "Waiting variants")] = new Scoped(
             Verdict.Pass,
@@ -4068,6 +4068,10 @@ internal static class Scope
         [CheckReach.Key(StoresTable, "Waiting variants")] = new Scoped(
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and a floor variant entered once into a full family over a constructed register, a second entry refused",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Waiting variant stops")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and a waiting variant stopped once over a constructed store, a second stop writing nothing",
             ByMigration),
         [CheckReach.Key(StoresTable, "Waiting variant trades")] = new Scoped(
             Verdict.Pass,
@@ -4217,7 +4221,7 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key(LimitsTable, "Making room for a survivor")] = new Scoped(
             Verdict.Pass,
-            "the admission worked by hand with room, with nine held and the lowest past 63 nights retired before a lower one at 62, one night younger the next lowest retired, and none past the minimum queuing with the nearest named, each figure read off the document against its constant",
+            "a place worked by hand with eight rules standing and with nine, and over a constructed store books that passed each started by hand until the step holds its nine, the next refused with no rule retired for it, each figure read off the document against its constant",
             ByExpectations),
         [CheckReach.Key(FailureTable, "A survivor that cannot register yet")] = new Scoped(
             Verdict.Pass,
@@ -4277,7 +4281,7 @@ internal static class Scope
             ByExpectations),
         [CheckReach.Key(CatalogueTable, "Judge version desk")] = new Scoped(
             Verdict.Pass,
-            "the class declares the one store it reads and writes and its row on the run log, reconciled against the row; the rule that passed ranked best on the early years makes the version by hand, none where none passed; and over a constructed store a rule version's night picks the best quarter of the stocks its rule qualifies through recorded answers",
+            "the class declares the stores it reads, the one it writes and its row on the run log, reconciled against the row; over a constructed store a rule that passed makes a version on the operator's word alone, and one that did not pass, that runs already or whose cut points were never kept makes none; and a rule version's night picks the best quarter of the stocks its rule qualifies through recorded answers",
             ByAccess),
         [CheckReach.Key(MatrixTable, "Judge version desk")] = new Scoped(
             Verdict.Pass,
@@ -4357,7 +4361,7 @@ internal static class Scope
             ByExpectations),
         [CheckReach.Key(CatalogueTable, "Picker lesson desk")] = new Scoped(
             Verdict.Pass,
-            "the class declares every store it reads and writes, reconciled against the row; over a constructed store its run asks the one index holding 30 closed picks through a recorded answer, writes the other two too few, makes that index's version from its lessons through the judge version desk and asks nothing a second time in the month, the local model its one feed",
+            "the class declares every store it reads and writes, reconciled against the row; over a constructed store its run asks the one index holding 30 closed picks through a recorded answer, writes the other two too few, makes no version, the judge version desk making that index's from its lessons on the operator's word alone, and asks nothing a second time in the month, the local model its one feed",
             ByAccess),
         [CheckReach.Key(MatrixTable, "Picker lesson desk")] = new Scoped(
             Verdict.Pass,
@@ -5193,7 +5197,7 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key("15.10 Run", "Background variants waiting for a slot")] = new Scoped(
             Verdict.Pass,
-            "read back over a constructed store: a waiting variant's orders ended, those its floor kept out, its result over those it bought and the live rule's over the same orders worked by hand, a registered one saying so, one with nothing ended saying so, and nothing drawn where none was entered",
+            "read back over a constructed store: a waiting variant's orders ended, those its floor kept out, its result over those it bought and the live rule's over the same orders worked by hand, a registered one saying so, one with nothing ended saying so, one stopped as it waited drawn no more with its rows kept, and nothing drawn where none was entered",
             ByReadSurface),
         [CheckReach.Key("15.10 Run", "Splits the share check does not read")] = new Scoped(
             Verdict.Pass,
@@ -6280,7 +6284,7 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key(LoopPage, "The notebook")] = new Scoped(
             Verdict.Pass,
-            "over a constructed store of four ideas on two indices and the operator's, the S&P 600's page read back with its three newest first under the count of each verdict, an idea's words above its grammar line, its figures and its verdict and why, the S&P 500's idea absent; the S&P 500's page drawing its own with its pass counted as the kind that runs by itself; and an empty store saying none is in it",
+            "over a constructed store of four ideas on two indices and the operator's, the S&P 600's page read back with its three newest first under the count of each verdict, an idea's words above its grammar line, its figures and its verdict and why, the S&P 500's idea absent; the S&P 500's page drawing its own with its pass counted as the kind that could become a test; and an empty store saying none is in it",
             ByReadSurface),
         [CheckReach.Key(LoopPage, "Reading recipes")] = new Scoped(
             Verdict.Pass,
@@ -6288,7 +6292,7 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key(LoopPage, "Survivors and the queue")] = new Scoped(
             Verdict.Pass,
-            "over a constructed store of four survivors on two indices, the S&P 600's page read back with its counts, its two queued in the order they passed with the nights each was walked, a record so far worked by hand from the stored bars at +$2.50 per $1 and one still open, what history expected of each one's picks read from the newest of two stored passes at +$0.75 per $1 and none reviewed, why each waits and the rule for making room, and its retired one with why, the S&P 500's absent; and an empty store saying none has passed",
+            "over a constructed store of four survivors on two indices, the S&P 600's page read back with its counts, its two queued in the order they passed with the nights each was walked, a record so far worked by hand from the stored bars at +$2.50 per $1 and one still open, what history expected of each one's picks read from the newest of two stored passes at +$0.75 per $1 and none reviewed, why each waits and that none starts by itself, and its retired one with why, the S&P 500's absent; and an empty store saying none has passed",
             ByReadSurface),
         [CheckReach.Key(LoopPage, "This week's research")] = new Scoped(
             Verdict.Pass,
@@ -10372,7 +10376,7 @@ internal static class Scope
         // 24.27's step, the queued survivors walked after the store's copy.
         ["From 24.27, walk each queued survivor"] = "24.27",
         // The 24.19 correction's step, the background variants waiting for a slot after the survivors'.
-        ["From the 24.19 correction of 2026-11-27, register each background variant"] = "24.19",
+        ["From the 24.19 correction of 2026-11-27, walk each background variant"] = "24.19",
     };
 
     // Figure 12.1's boxes, which are the research flow and land in phase 6.

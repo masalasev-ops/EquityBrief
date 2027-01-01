@@ -7,14 +7,14 @@ using EquityBrief.Web.Marks;
 namespace EquityBrief.Api.Reading;
 
 // What runs on paper now: the strategies and their tests as the register stands, the AI stock picker's accounts as its own pages read
-// them, the shared accounts and the tests waiting for a place.
+// them, the shared accounts and what waits for the operator's yes.
 // see: Everything running lists each test as what its rule does and what the test does instead
 public sealed partial class ReadApi
 {
     public async Task<EverythingRunningView> EverythingRunningAsync(string? asked, DateOnly? night, AccountSettings settings, Func<UniverseChoice, Task<JudgeView>> picker, bool yours)
     {
         var (register, now) = (await Paper.RegisteredCandidatesAsync(), clock.UtcNow);
-        var entered = (await WaitingVariantsAsync()).Where(row => !row.Registered).Select(row => (row.Live, row.Moves, row.WalkedFrom)).ToArray();
+        var entered = (await WaitingVariantsAsync()).Where(row => !row.Registered).Select(row => (row.Candidate, row.Live, row.Moves, row.WalkedFrom)).ToArray();
         var picks = new List<RuleWithTests>();
 
         foreach (var index in Universes.Offered)
@@ -26,7 +26,8 @@ public sealed partial class ReadApi
         }
 
         IReadOnlyList<RunningStrategy> strategies = [.. EverythingRunning.Of(register, now), .. picks.Count == 0 ? [] : new[] { new RunningStrategy(EverythingRunning.Picker, picks) }];
-        var picked = EverythingRunningView.Pick(asked, strategies);
+        var (waiting, ideas) = (EverythingRunning.Waiting(entered, register, now), EverythingRunning.Told(await WaitingIdeasAsync(), register, now));
+        var picked = EverythingRunningView.Pick(asked, strategies, waiting.Count + ideas.Count);
         var shared = new List<RunningShared>();
 
         foreach (var index in Universes.Offered.Where(index => SharedPaper.RunsOn(index.Code)))
@@ -39,7 +40,7 @@ public sealed partial class ReadApi
             picked,
             [.. await Task.WhenAll(strategies.Select(one => one.Strategy == picked && picked != EverythingRunning.Picker && night is { } on ? WithAccountsAsync(one, on, settings, yours) : Task.FromResult(one)))],
             shared,
-            EverythingRunning.Waiting(entered, register, now));
+            waiting) { Ideas = ideas };
     }
 
     async Task<RunningStrategy> WithAccountsAsync(RunningStrategy strategy, DateOnly night, AccountSettings settings, bool yours)

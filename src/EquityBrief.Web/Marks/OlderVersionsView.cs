@@ -12,6 +12,15 @@ public sealed record OlderSetting(string Label, string Words);
 // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
 public sealed record OlderVersionsView(IReadOnlyList<(string Strategy, bool Stopped)> Strategies, string? Strategy, IReadOnlyList<OlderVersion> Versions, DateOnly? Night)
 {
+    // The strategy's tests that ran on the index and are stopped, and those stopped before they ever ran.
+    // see: A test the operator stops leaves every page but the older versions, its trades sold at the next open and every row of it kept
+    public IReadOnlyList<OlderVersion> Tests { get; init; } = [];
+
+    public IReadOnlyList<OlderWaited> Waited { get; init; } = [];
+
+    // The one picked of the tests that never ran.
+    public OlderWaited? NeverRan { get; init; }
+
     public OlderAccount? Account { get; init; }
 
     public IReadOnlyList<OlderSetting> Settings { get; init; } = [];

@@ -6,8 +6,9 @@ namespace EquityBrief.Api.Reading;
 // The background variants entered to wait for a slot as the Run page reads them: each with the live rule it moves from, the
 // session its live rule's orders are walked after, whether it has registered since, and its record over the orders that
 // ended, beside the live rule's over the same orders. One whose live rule stands no more was measured on orders of a version
-// replaced since, so it is drawn no more either.
+// replaced since, so it is drawn no more either, and one stopped as it waited stands on the older versions page alone.
 // see: A background variant a full family has no room for is walked each night from its live rule's own orders and registers in the first slot that frees
+// see: A test the operator stops leaves every page but the older versions, its trades sold at the next open and every row of it kept
 public sealed partial class ReadApi
 {
     const string WaitingVariantRows = @"
@@ -23,6 +24,7 @@ public sealed partial class ReadApi
         FROM waiting_variant w
         LEFT JOIN waiting_variant_trade t ON t.waiting_id = w.id
         WHERE (SELECT r.event FROM candidate_register r WHERE r.candidate = w.live ORDER BY r.id DESC LIMIT 1) = 'registered'
+          AND NOT EXISTS (SELECT 1 FROM waiting_variant_stop s WHERE s.waiting_id = w.id)
         GROUP BY w.id
         ORDER BY w.id;";
 

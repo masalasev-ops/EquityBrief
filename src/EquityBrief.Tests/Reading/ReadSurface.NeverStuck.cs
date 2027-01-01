@@ -59,7 +59,7 @@ public partial class ReadSurface
         var card = Stuck(drawn);
 
         Assert.Contains("<h2>Is the loop finding anything</h2>", card, StringComparison.Ordinal);
-        Assert.Contains("<p data-summary data-stuck=\"stuck\">No idea of the kind that runs by itself has passed since the monthly run of 7 Nov 2026.</p>", card, StringComparison.Ordinal);
+        Assert.Contains("<p data-summary data-stuck=\"stuck\">No idea of the kind that could become a test has passed since the monthly run of 7 Nov 2026.</p>", card, StringComparison.Ordinal);
 
         // The S&P 600's nearest by hand, 1 in 500 and 1 in 100; the older miss before the run, and the S&P 400's and the S&P 500's
         // misses, left out.
@@ -80,10 +80,10 @@ public partial class ReadSurface
         Assert.Equal(["What it tried", "Why"], Regex.Matches(Link("1", "next"), "<dt>([^<]+)</dt>").Select(label => label.Groups[1].Value));
 
         // A fitted score is named without the fingerprint the tester stores after its name, and the tile beside counts the kind
-        // of idea that runs by itself and not every pass the notebook holds.
+        // of idea that could become a test and not every pass the notebook holds.
         Assert.Contains("Small cap dips ordered by the score fitted to past setups</span>", Link("4", "tried"), StringComparison.Ordinal);
         Assert.DoesNotContain("2ffe5f528f6cfc25", chains, StringComparison.Ordinal);
-        Assert.Contains("<div class=\"cu-tile\" data-tile=\"since-pass\"><b class=\"cu-figure\">None yet</b><span class=\"cu-label\">no idea of the kind that runs by itself has ever passed on this index</span></div>", card, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"cu-tile\" data-tile=\"since-pass\"><b class=\"cu-figure\">None yet</b><span class=\"cu-label\">no idea of the kind that could become a test has ever passed on this index</span></div>", card, StringComparison.Ordinal);
         Assert.Contains("<span class=\"chip\">A stop 1.5 typical days under the buy</span>", Link("1", "next"), StringComparison.Ordinal);
         Assert.Contains("<dt>Why</dt><dd data-part=\"why\" data-why-tried><span data-as-filed>Narrow the band where momentum holds.</span></dd>", Link("1", "next"), StringComparison.Ordinal);
         Assert.Contains("<code class=\"idea-line\">event pullback(600) · if [momentum (RSI)] above tenth 5", Link("1", "next"), StringComparison.Ordinal);
@@ -111,7 +111,7 @@ public partial class ReadSurface
         var after = await client.GetStringAsync("/screens/loop?universe=600&part=research");
         var passed = Stuck(after);
 
-        Assert.Contains("<p data-summary data-stuck=\"passed\">1 idea passed since the monthly run of 7 Nov 2026, each running as its setup's variant or queued for a slot.</p>", passed, StringComparison.Ordinal);
+        Assert.Contains("<p data-summary data-stuck=\"passed\">1 idea passed since the monthly run of 7 Nov 2026. None starts as a test until you say yes.</p>", passed, StringComparison.Ordinal);
         Assert.DoesNotContain("data-miss=", after, StringComparison.Ordinal);
         Assert.Contains("data-tile=\"since-pass\"><b class=\"cu-figure\">0<", passed, StringComparison.Ordinal);
 

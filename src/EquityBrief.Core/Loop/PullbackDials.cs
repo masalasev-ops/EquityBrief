@@ -49,6 +49,46 @@ public static class PullbackDials
         }
     }
 
+    // A rule's settings with a filter's dials in place of its own, each by the name the rule states it under: the swing filter's, or
+    // those of the S&P 400's and 600's rules, where nought stands for a market floor or a volume ceiling the filter leaves out. Those
+    // rules read one market level, so the filter's is their market check's as well, and a filter reading no market leaves it out.
+    // see: Each frozen rule on the S&P 400 and 600 reads its market check at the level its own sweep chose
+    public static IReadOnlyDictionary<string, double> With(IReadOnlyDictionary<string, double> running, IdeaFilter filter)
+    {
+        var settings = new Dictionary<string, double>(running, StringComparer.Ordinal);
+        var unread = double.IsNegativeInfinity(filter.Breadth);
+
+        if (running.ContainsKey(IndexPullbackCandidate.StrengthParameter))
+        {
+            settings[IndexPullbackCandidate.StrengthParameter] = filter.Strength;
+            settings[IndexPullbackCandidate.MarketParameter] = unread ? 0 : filter.Breadth;
+            settings[IndexRuleCandidate.BreadthFloorParameter] = unread ? 0 : filter.Breadth;
+            settings[IndexRuleCandidate.LargeBreadthParameter] = unread ? IndexRuleCandidate.NoMarketCheck : 0;
+            settings[IndexPullbackCandidate.DepthLowParameter] = filter.DepthLow;
+            settings[IndexPullbackCandidate.DepthHighParameter] = filter.DepthHigh;
+            settings[IndexPullbackCandidate.DryUpParameter] = double.IsPositiveInfinity(filter.DryUp) ? 0 : filter.DryUp;
+            settings[IndexPullbackCandidate.FreshnessParameter] = filter.Arrival;
+            settings[IndexPullbackCandidate.RewardToRiskParameter] = filter.Reward;
+            settings[IndexPullbackCandidate.StopLowParameter] = filter.StopLow;
+            settings[IndexPullbackCandidate.StopHighParameter] = filter.StopHigh;
+            settings[IndexPullbackCandidate.BandParameter] = filter.Band;
+
+            return settings;
+        }
+
+        settings["strengthFloor"] = filter.Strength;
+        settings["depthLow"] = filter.DepthLow;
+        settings["depthHigh"] = filter.DepthHigh;
+        settings["dryUpCeiling"] = filter.DryUp;
+        settings["arrivalSessions"] = filter.Arrival;
+        settings["rewardToRiskFloor"] = filter.Reward;
+        settings["stopLow"] = filter.StopLow;
+        settings["stopHigh"] = filter.StopHigh;
+        settings[unread ? SwingFilterRule.MarketGateParameter : "breadthFloor"] = unread ? 0 : filter.Breadth;
+
+        return settings;
+    }
+
     // A filter's settings in the order its words give them, each by its own name.
     public static IReadOnlyList<(string Key, string Words)> Settings(IdeaFilter filter)
     {

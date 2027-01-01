@@ -10,16 +10,17 @@ namespace EquityBrief.Tests.Checks;
 
 // fixture-expectations: a background variant registers beside its live rule where its family has room, retiring nothing; where
 // the family holds nine a variant moving the floor alone is entered to wait, any other refused; each night a waiting variant is
-// walked from its live rule's own orders under its floor, worked by hand on both sides of the floor, and registers in the first
-// slot that frees; its tables take inserts alone.
+// walked from its live rule's own orders under its floor, worked by hand on both sides of the floor, and registers in no slot that
+// frees; stopped as it waits it is walked no more, its row and its orders kept; its tables take inserts alone.
 // see: A background variant a full family has no room for is walked each night from its live rule's own orders and registers in the first slot that frees
+// see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
 public partial class FixtureExpectations
 {
-    // The night's step that registers or walks the waiting variants, as section 14 states it.
+    // The night's step that walks the waiting variants, as section 14 states it.
     internal const string WaitingVariantStep =
-        "From the 24.19 correction of 2026-11-27, register each background variant waiting for a slot where its family holds fewer than nine, the " +
-        "first entered first and retiring nothing, and walk every other one from its live rule's own orders the families wrote earlier in the night, " +
-        "each walked again with its floor under its level, or from 24.52 under the plan sized to the stock from the same buy, and written once it has ended; arithmetic over the night's stored rows, calling no model and " +
+        "From the 24.19 correction of 2026-11-27, walk each background variant waiting for a slot and not stopped from its live rule's own orders the " +
+        "families wrote earlier in the night, from 28.5c registering none of them (see: No test starts by itself, and each new one waits for the operator's yes with its " +
+        "result on past prices), each walked again with its floor under its level, or from 24.52 under the plan sized to the stock from the same buy, and written once it has ended; arithmetic over the night's stored rows, calling no model and " +
         "asking nothing of a network (see: A background variant a full family has no room for is walked each night from its live rule's own orders and " +
         "registers in the first slot that frees).";
 
@@ -164,7 +165,7 @@ public partial class FixtureExpectations
     }
 
     [Fact]
-    public async Task AWaitingVariantIsWalkedEachNightFromItsLiveRulesOrdersAndRegistersInTheFirstSlotThatFrees()
+    public async Task AWaitingVariantIsWalkedEachNightFromItsLiveRulesOrdersRegistersInNoSlotThatFreesAndIsWalkedNoMoreOnceStopped()
     {
         var (store, at) = await PlanRegisterAsync(CandidateFamily.Maximum - 2);
 
@@ -192,27 +193,38 @@ public partial class FixtureExpectations
 
             var night = new WaitingVariants(FixedClock.At(at.AddDays(6), SessionZones.UnitedStates), store.DatabaseFile);
 
-            Assert.Equal("1 background variant(s) waiting, 0 registered in a slot that freed, 2 order(s) ended under a waiting variant's floor written", await night.NightAsync("night-1"));
+            Assert.Equal("1 test(s) waiting for a place, 2 order(s) that ended as one of them would have ended them written", await night.NightAsync("night-1"));
             Assert.Equal(["AAA|1|", "BBB|0|97"], Query(store, "SELECT ticker || '|' || under_floor || '|' || COALESCE(fill, '') FROM waiting_variant_trade ORDER BY ticker;"));
             Assert.Equal(["1"], Query(store, "SELECT COUNT(*) FROM waiting_variant_trade WHERE ticker = 'BBB' AND result = live_result;"));
 
             // Walked again, it writes nothing twice.
-            Assert.Equal("1 background variant(s) waiting, 0 registered in a slot that freed, 0 order(s) ended under a waiting variant's floor written", await night.NightAsync("night-2"));
+            Assert.Equal("1 test(s) waiting for a place, 0 order(s) that ended as one of them would have ended them written", await night.NightAsync("night-2"));
 
-            // A slot frees: the next night registers it at the live rule's settings with the floor, and walks it no more.
+            // A slot frees: the next night still walks it and registers nothing.
             var freed = new CandidateRegistrar(FixedClock.At(at.AddDays(7), SessionZones.UnitedStates), store.DatabaseFile);
             var retiring = CandidateFamily.Standing(await freed.RowsAsync(), at.AddDays(7)).First(row => row.Candidate != PlanLive);
 
             Assert.Equal(CandidateRegistrar.Retired, (await freed.RetireAsync(retiring.Candidate, "a slot for the test", "free-a-slot")).Outcome);
 
             var next = new WaitingVariants(FixedClock.At(at.AddDays(8), SessionZones.UnitedStates), store.DatabaseFile);
+            var register = (await freed.RowsAsync()).Count;
 
-            Assert.Equal("1 background variant(s) waiting, 1 registered in a slot that freed, 0 order(s) ended under a waiting variant's floor written", await next.NightAsync("night-3"));
-            Assert.Contains(CandidateFamily.Standing(await freed.RowsAsync(), at.AddDays(8)), row => row.Candidate == FloorVariantName);
-            Assert.Equal("0 background variant(s) waiting, 0 registered in a slot that freed, 0 order(s) ended under a waiting variant's floor written", await next.NightAsync("night-4"));
+            Assert.Equal("1 test(s) waiting for a place, 0 order(s) that ended as one of them would have ended them written", await next.NightAsync("night-3"));
+            Assert.Equal(register, (await freed.RowsAsync()).Count);
 
-            // Both tables take inserts alone.
-            foreach (var write in new[] { "UPDATE waiting_variant SET live = 'x';", "DELETE FROM waiting_variant;", "UPDATE waiting_variant_trade SET result = 0;", "DELETE FROM waiting_variant_trade;" })
+            // Stopped as it waits, its orders and its own row stay and no night walks it; a stop is written once.
+            var stopping = new CandidateRegistrar(FixedClock.At(at.AddDays(9), SessionZones.UnitedStates), store.DatabaseFile);
+            TestToStop[] stopped = [new(FloorVariantName, "It buys what its rule buys.")];
+
+            Assert.Equal(CandidateRegistrar.TestsStopped, (await stopping.StopTestsAsync(stopped, false, "stop-1")).Outcome);
+            Assert.Equal(["1|0|It buys what its rule buys.|stop-1"], Query(store, "SELECT waiting_id || '|' || by_itself || '|' || why || '|' || run_id FROM waiting_variant_stop;"));
+            Assert.Equal(register, (await stopping.RowsAsync()).Count);
+            Assert.Equal(CandidateRegistrar.Refused, (await stopping.StopTestsAsync(stopped, false, "stop-2")).Outcome);
+            Assert.Equal("no test waiting for a place", await new WaitingVariants(FixedClock.At(at.AddDays(10), SessionZones.UnitedStates), store.DatabaseFile).NightAsync("night-4"));
+            Assert.Equal(["1|2|1"], Query(store, "SELECT (SELECT COUNT(*) FROM waiting_variant) || '|' || (SELECT COUNT(*) FROM waiting_variant_trade) || '|' || (SELECT COUNT(*) FROM waiting_variant_stop);"));
+
+            // The tables take inserts alone.
+            foreach (var write in new[] { "UPDATE waiting_variant SET live = 'x';", "DELETE FROM waiting_variant;", "UPDATE waiting_variant_trade SET result = 0;", "DELETE FROM waiting_variant_trade;", "UPDATE waiting_variant_stop SET why = 'x';", "DELETE FROM waiting_variant_stop;" })
             {
                 Assert.Throws<SqliteException>(() => store.Execute(write));
             }

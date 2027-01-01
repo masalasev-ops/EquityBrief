@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Components;
+using EquityBrief.Core.Families;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Prices;
@@ -15,13 +16,12 @@ using Microsoft.Data.Sqlite;
 namespace EquityBrief.Worker.Loop;
 
 // The survivors' desk: an idea the one tester passed is written as a survivor with the line and the early years' cut points it
-// is walked by, and admitted at once, registered through the registrar as its setup's variant where it can run there and has
-// room, the variant that makes room retired first, or queued with why; and each night every queued survivor is walked to the
-// night's setups its line keeps, its picks stored and drawn among no buys, and admitted again, so a slot that opens or a
-// setup taught a part its line names registers it. It never registers, approves or retires a running revision.
+// is walked by, and queued with why; each night every queued survivor is walked to the night's setups its line keeps, its
+// picks stored and drawn among no buys. It starts as a test of its setup's rule on the operator's yes alone, given by a verb a
+// person runs, and carries the record it was walked to. Nothing here registers, approves or retires a running revision.
 // see: A survivor that has to queue is walked each night as a record drawn among no buys and carries it when a slot opens
-// see: A passed idea registers by itself as its setup's variant where it has room or a variant past its minimum makes room, and queues where none can go
-public sealed partial class SurvivorDesk(IClock clock, string databaseFile, string dataRoot) : IComponent
+// see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
+public sealed partial class SurvivorDesk(IClock clock, string databaseFile) : IComponent
 {
     public const string Stage = "survivors";
 
@@ -83,13 +83,19 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile, stri
     public static long? SurvivorOf(string candidate, string family) =>
         candidate.StartsWith($"the {family} survivor ", StringComparison.Ordinal) && long.TryParse(candidate[$"the {family} survivor ".Length..], NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : null;
 
-    // A survivor written and admitted: its row, then registered, registered in the place of the variant it retires, or
-    // queued. A registration the registrar refuses is queued with the registrar's reason.
+    // A survivor written and queued, with why it waits.
     public async Task<SurvivorAdmission> AdmitAsync(long notebookId, IdeaLine line, IReadOnlyDictionary<string, double[]> cuts, DateOnly passedOn, string runId, CancellationToken cancellation = default)
     {
         var id = await InsertAsync(notebookId, line.Index, line.Family, line.Canonical, cuts, passedOn, runId, cancellation);
 
-        return await DecideAsync(id, line, cuts, passedOn, runId, cancellation);
+        return await QueueAsync(id, Survivors.Waits(line), runId, cancellation);
+    }
+
+    async Task<SurvivorAdmission> QueueAsync(long id, SurvivorAdmission waits, string runId, CancellationToken cancellation)
+    {
+        await StateAsync(id, waits.Outcome, null, waits.Why, runId, cancellation);
+
+        return waits;
     }
 
     async Task<long> InsertAsync(long notebookId, string index, string family, string line, IReadOnlyDictionary<string, double[]> cuts, DateOnly passedOn, string runId, CancellationToken cancellation)
@@ -118,15 +124,15 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile, stri
     const string LastWalked = $"SELECT MAX(started_at) FROM run_log WHERE stage = '{Stage}' AND outcome = 'ok';";
 
     // Each queued survivor walked to the newest night's setups its line keeps, the night the ledger has just written, after
-    // every night past the step's last finished row that it did not walk, so a night the step was stopped on is not lost, and
-    // admitted again; the step's row says how many were walked, picked and registered, and is written on a night with none.
+    // every night past the step's last finished row that it did not walk, so a night the step was stopped on is not lost; the
+    // step's row says how many were walked and picked, and is written on a night with none. None is started.
     public async Task<string> NightAsync(string runId, CancellationToken cancellation = default)
     {
         var started = clock.UtcNow;
         var (words, rows) = await WalkTheQueueAsync(runId, cancellation);
-        var (books, nights, registered) = await WalkTheBooksAsync(runId, cancellation);
+        var (books, nights) = await WalkTheBooksAsync(runId, cancellation);
 
-        (words, rows) = (words + BookWords(books, nights, registered), rows + nights + registered);
+        (words, rows) = (words + BookWords(books, nights), rows + nights);
 
         await using (var connection = new SqliteConnection(StoreConnection.For(databaseFile)))
         {
@@ -190,10 +196,9 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile, stri
             return ("no survivor queued", 0);
         }
 
-        var (picked, registered) = (0, 0);
+        var picked = 0;
 
-        // Each admitted again against the register and its setup's slots as they stand past the newest night, so a slot that
-        // opened after the night it passed registers it.
+        // Each says again why it waits, so a part its setup's tests have since been taught to run changes the words and starts nothing.
         foreach (var (id, line, cuts, passed) in queued)
         {
             foreach (var session in missed.Where(session => session > passed).Append(night))
@@ -201,13 +206,10 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile, stri
                 picked += await WalkAsync(id, line, cuts, session, runId, cancellation);
             }
 
-            if ((await DecideAsync(id, line, cuts, night, runId, cancellation)).Outcome == Survivors.Registered)
-            {
-                registered++;
-            }
+            await QueueAsync(id, Survivors.Waits(line), runId, cancellation);
         }
 
-        return (FormattableString.Invariant($"{queued.Count} survivor(s) queued walked, {picked} pick(s) stored among no buys, {registered} registered"), picked + registered);
+        return (FormattableString.Invariant($"{queued.Count} survivor(s) queued walked, {picked} pick(s) stored among no buys"), picked);
     }
 
     // The nights the ledger wrote past the session the step last finished on and before the newest, oldest first: none where
@@ -310,122 +312,124 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile, stri
         return written;
     }
 
-    async Task<SurvivorAdmission> DecideAsync(long id, IdeaLine line, IReadOnlyDictionary<string, double[]> cuts, DateOnly night, string runId, CancellationToken cancellation)
-    {
-        var admission = Survivors.CannotRunYet(line) is { } why
-            ? new SurvivorAdmission(Survivors.Queued, null, char.ToUpperInvariant(why[0]) + why[1..] + ".")
-            : await SlotsAsync(line.Index, line.Family, night) is { } slots ? Survivors.Admit(line, slots) : new SurvivorAdmission(Survivors.Queued, null, NoRunning);
+    // Why a survivor given a yes did not start, none where it did.
+    const string NoRunning = "its strategy runs no rule on its index to test it beside";
 
-        if (admission.Outcome == Survivors.Registered)
+    // A queued survivor started as a test on the operator's yes: registered through the registrar beside its strategy's rule,
+    // where the strategy's tests can run every part of its line and a place is free. Nothing else is stopped to make room for it,
+    // and one refused stays queued as it stood.
+    // see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
+    public async Task<int> StartAsync(long id, TextWriter output, CancellationToken cancellation = default)
+    {
+        if (await StoredAsync(id, cancellation) is not { } stored)
         {
-            admission = await RegisterAsync(id, line, cuts, admission, night, runId, cancellation);
+            await output.WriteLineAsync(FormattableString.Invariant($"survivor-start: no survivor {id} is stored, so nothing was started."));
+
+            return 1;
         }
 
-        await StateAsync(id, admission.Outcome, admission.Outcome == Survivors.Registered ? NameOf(line.Family, (int)id) : null, admission.Why, runId, cancellation);
-
-        return admission;
-    }
-
-    const string NoRunning = "Its setup holds no running revision on its index.";
-
-    // A setup's slots on an index as the case page reads them past a night: its running revision and each variant with its
-    // nights and its result per $1 risked over the nights it shares with the running revision; none where it runs none. A
-    // variant the register holds that the night's accounts do not yet draw, registered since, holds a slot too, having run no
-    // night, so the room is the register's and never more than the registrar allows.
-    async Task<IReadOnlyList<SurvivorSlot>?> SlotsAsync(string index, string family, DateOnly night)
-    {
-        // see: Each strategy runs on paper without the news check beside its account
-        var reads = new PaperReads(databaseFile) { WithoutTheNewsCheck = true };
-        var name = OwnStepCandidate.NameOf(index);
-        var worked = await PaperWork.WorkAsync(reads, index, name, index == PaperFiguresRun.Indices[0], night, PaperFiguresRun.SettingsOf(dataRoot));
-        var row = PromotionCases.Rows(index, name, worked.Sources, worked.Views, worked.Sessions, [], night).FirstOrDefault(one => one.Family == family);
-
-        if (row is null)
+        if (stored.State != Survivors.Queued)
         {
-            return null;
+            await output.WriteLineAsync(FormattableString.Invariant($"survivor-start: survivor {id} is {stored.State}, not queued, so nothing was started."));
+
+            return 1;
         }
 
-        var slots = Survivors.SlotsOf(row);
-        var (_, variants) = await StandingAsync(index, family, night);
-        var drawn = slots.Select(slot => slot.Name).ToHashSet(StringComparer.Ordinal);
+        var runId = FormattableString.Invariant($"survivor-start-{clock.UtcNow.UtcDateTime:yyyyMMddTHHmmssZ}");
+        var refused = await RegisterAsync(id, stored, runId, cancellation);
 
-        return [.. slots, .. variants.Select(variant => RuleRegister.Slug(variant.Candidate)).Where(slug => !drawn.Contains(slug)).Select(slug => new SurvivorSlot(slug, false, 0, null))];
+        if (refused is not null)
+        {
+            await output.WriteLineAsync(FormattableString.Invariant($"survivor-start: survivor {id} was not started and stays queued: {refused}."));
+
+            return 1;
+        }
+
+        await StateAsync(id, Survivors.Registered, NameOf(stored.Family, (int)id), "Started on your yes.", runId, cancellation);
+        await output.WriteLineAsync(FormattableString.Invariant($"survivor-start: survivor {id} started as a test of its strategy's rule on {stored.Index}: {stored.Line}"));
+
+        return 0;
     }
 
-    async Task<SurvivorAdmission> RegisterAsync(long id, IdeaLine line, IReadOnlyDictionary<string, double[]> cuts, SurvivorAdmission admission, DateOnly night, string runId, CancellationToken cancellation)
+    sealed record StoredSurvivor(string Index, string Family, string Line, IReadOnlyDictionary<string, double[]> Cuts, string? State);
+
+    const string One = @"
+        SELECT s.index_code, s.family, s.line, s.cuts, (SELECT t.state FROM survivor_state t WHERE t.survivor_id = s.id ORDER BY t.at DESC, t.rowid DESC LIMIT 1)
+        FROM survivor s WHERE s.id = $survivor_id;";
+
+    async Task<StoredSurvivor?> StoredAsync(long id, CancellationToken cancellation)
     {
-        var registrar = new CandidateRegistrar(clock, databaseFile);
-        var (live, variants) = await StandingAsync(line.Index, line.Family, night);
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = One;
+        command.Parameters.AddWithValue("$survivor_id", id);
+
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+        return await reader.ReadAsync(cancellation)
+            ? new StoredSurvivor(reader.GetString(0), reader.GetString(1), reader.GetString(2), JsonSerializer.Deserialize<Dictionary<string, double[]>>(reader.GetString(3))!, reader.IsDBNull(4) ? null : reader.GetString(4))
+            : null;
+    }
+
+    async Task<string?> RegisterAsync(long id, StoredSurvivor stored, string runId, CancellationToken cancellation)
+    {
+        var book = stored.Family == BookGrammar.Family;
+        var (live, variants) = await StandingAsync(stored.Index, book ? QualityRule.Name : stored.Family);
 
         if (live is null)
         {
-            return new SurvivorAdmission(Survivors.Queued, null, NoRunning);
+            return NoRunning;
         }
 
-        if (await MakeRoomAsync(id, admission, live, variants, registrar, runId, cancellation) is { } refused)
+        if (Survivors.NoPlace(variants.Length + 1) is { } full)
         {
-            return refused;
+            return Lowered(full);
         }
 
-        var candidate = NameOf(line.Family, (int)id);
+        var candidate = NameOf(stored.Family, (int)id);
 
         if (Survivors.TouchesRunning(candidate, live.Candidate))
         {
-            return new SurvivorAdmission(Survivors.Queued, null, "A survivor never registers as a running revision.");
+            return "a survivor never registers as a running revision";
         }
 
-        var outcome = await registrar.RegisterAsync(candidate, line.Words, Test, live.Evaluator, Survivors.Parameters(line, CandidateEvaluator.Read(live.Parameters), cuts), runId, cancellation);
+        var (rule, test, parameters, cannot) = book ? BookOf(stored, live) : RuleOf(stored, live);
 
-        return outcome.Id is null
-            ? new SurvivorAdmission(Survivors.Queued, null, "The registrar refused it: " + outcome.Detail)
-            : admission;
+        if (cannot is not null)
+        {
+            return cannot;
+        }
+
+        var outcome = await new CandidateRegistrar(clock, databaseFile).RegisterAsync(candidate, rule, test, live.Evaluator, parameters, runId, cancellation);
+
+        return outcome.Id is null ? "the registrar refused it: " + outcome.Detail : null;
     }
 
-    // A family's rules standing on an index as the registrar reads them now, which a night's step writes after the night's own
-    // day has ended, a registration of this instant among them: its running revision and its variants.
-    async Task<(CandidateRow? Live, CandidateRow[] Variants)> StandingAsync(string index, string family, DateOnly night)
+    static (string Rule, string Test, IReadOnlyDictionary<string, double> Parameters, string? Cannot) RuleOf(StoredSurvivor stored, CandidateRow live)
+    {
+        if (IdeaGrammar.Parse(stored.Line).Line is not { } line)
+        {
+            return (string.Empty, Test, new Dictionary<string, double>(), "its line no longer reads");
+        }
+
+        return Survivors.CannotRunYet(line) is { } why
+            ? (string.Empty, Test, new Dictionary<string, double>(), why)
+            : (line.Words, Test, Survivors.Parameters(line, CandidateEvaluator.Read(live.Parameters), stored.Cuts), null);
+    }
+
+    static string Lowered(string sentence) => char.ToLowerInvariant(sentence[0]) + sentence[1..].TrimEnd('.');
+
+    // A family's rules standing on an index as the registrar reads them now, a registration of this instant among them: its
+    // running revision and its variants.
+    async Task<(CandidateRow? Live, CandidateRow[] Variants)> StandingAsync(string index, string family)
     {
         var register = await new PaperReads(databaseFile).RegisteredCandidatesAsync();
         var now = clock.UtcNow.AddSeconds(1);
 
-        return RuleRegister.LiveAndVariants(RuleRegister.Standing(family, index == PaperFiguresRun.Indices[0], OwnStepCandidate.NameOf(index), register, night, now > RuleRegister.PastTheNight(night) ? now : null));
+        return RuleRegister.LiveAndVariants(RuleRegister.Standing(family, index == PaperFiguresRun.Indices[0], OwnStepCandidate.NameOf(index), register, clock.SessionDateAt(now), now));
     }
-
-    // The variant an admission names retired to make room, none where it names none; why the survivor queues where the
-    // variant no longer stands, is the running revision or the registrar refuses its retirement. A survivor retired to make
-    // room, a rule's or a book's, keeps its record and its place in the notebook, and its own row says so.
-    async Task<SurvivorAdmission?> MakeRoomAsync(long id, SurvivorAdmission admission, CandidateRow live, CandidateRow[] variants, CandidateRegistrar registrar, string runId, CancellationToken cancellation)
-    {
-        if (admission.Retires is not { } key)
-        {
-            return null;
-        }
-
-        if (variants.FirstOrDefault(row => RuleRegister.Slug(row.Candidate) == key) is not { } retiring || Survivors.TouchesRunning(retiring.Candidate, live.Candidate))
-        {
-            return new SurvivorAdmission(Survivors.Queued, null, "The variant that would make room is no longer standing, or is the running revision.");
-        }
-
-        var retired = await registrar.RetireAsync(retiring.Candidate, FormattableString.Invariant($"retired to make room for survivor {id}: {admission.Why}"), runId, cancellation);
-
-        if (retired.Id is null)
-        {
-            return new SurvivorAdmission(Survivors.Queued, null, "The registrar refused the retirement: " + retired.Detail);
-        }
-
-        if (FormerOf(retiring.Candidate) is { } former)
-        {
-            await StateAsync(former, Survivors.Retired, retiring.Candidate, FormattableString.Invariant($"Retired to make room for survivor {id}."), runId, cancellation);
-        }
-
-        return null;
-    }
-
-    // The survivor a registered name is, of any setup or a book, none for a name no survivor registered under.
-    static long? FormerOf(string candidate) =>
-        candidate.StartsWith("the ", StringComparison.Ordinal) && candidate.IndexOf(" survivor ", StringComparison.Ordinal) is var at and > 4
-            ? SurvivorOf(candidate, candidate[4..at])
-            : null;
 
     // A queued survivor retired by hand on the operator's word, with why: its retired state written and nothing else, so its
     // picks and its place in the notebook stay and no night walks it again. A survivor not queued is refused, a registered one

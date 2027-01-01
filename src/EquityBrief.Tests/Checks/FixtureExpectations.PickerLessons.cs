@@ -92,11 +92,13 @@ public partial class FixtureExpectations
     }
 
     // Over a constructed store: the S&P 500's running record holds 36 closed picks and the S&P 400 and 600 none. The month asks
-    // the model for the S&P 500 alone, its prompt naming no ticker; its lessons are written and make the S&P 500's version 1 from
-    // them, on paper, its slot carrying the lessons and the past cases; the S&P 400 and 600 are written too few closed picks and
-    // get no version, their accounts as they were; a second run in the month asks nothing; and the table takes inserts alone.
+    // the model for the S&P 500 alone, its prompt naming no ticker; its lessons are written and wait, and on the operator's yes make
+    // the S&P 500's version 1 from them, on paper, its slot carrying the lessons and the past cases; the S&P 400 and 600 are
+    // written too few closed picks and get no version, their accounts as they were; a second run in the month asks nothing; and the
+    // table takes inserts alone.
+    // see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
     [Fact]
-    public async Task AnIndexsLessonsReadItsOwnClosedPicksAloneAndMakeItsVersionLeavingTheOtherTwo()
+    public async Task AnIndexsLessonsReadItsOwnClosedPicksAloneAndMakeItsVersionOnTheOperatorsYesLeavingTheOtherTwo()
     {
         using var store = new TemporaryStore().Migrated();
         using var models = new ModelsFolder();
@@ -120,6 +122,22 @@ public partial class FixtureExpectations
         Assert.Equal(
             ["GSPC|36|written", "MID|0|too few closed picks", "SML|0|too few closed picks"],
             Query(store, "SELECT index_code || '|' || closed || '|' || outcome FROM picker_lesson ORDER BY index_code;"));
+
+        // The month makes no version: a yes alone does, given with the word, once, and for a month whose lessons were written.
+        var desk = new Worker.Judge.JudgeVersionDesk(clock, store.DatabaseFile);
+        var starting = new StringWriter();
+        long Lesson(string index) => Scalar(store, $"SELECT id FROM picker_lesson WHERE index_code = '{index}';");
+
+        Assert.Empty(Query(store, "SELECT id FROM picker_version;"));
+        Assert.Contains($"no version made: the S&P 500's lessons wait for your yes ('picker-start --lesson {Lesson("GSPC")} --word')", said.ToString(), StringComparison.Ordinal);
+        Assert.Equal(0, await desk.StartLessonsAsync(Lesson("GSPC"), false, starting));
+        Assert.Contains("nothing written; give '--word', which is your yes to starting it", starting.ToString(), StringComparison.Ordinal);
+        Assert.Equal(1, await desk.StartLessonsAsync(Lesson("MID"), true, starting));
+        Assert.Equal(1, await desk.StartLessonsAsync(99, true, starting));
+        Assert.Empty(Query(store, "SELECT id FROM picker_version;"));
+        Assert.Equal(0, await desk.StartLessonsAsync(Lesson("GSPC"), true, starting));
+        Assert.Equal(1, await desk.StartLessonsAsync(Lesson("GSPC"), true, starting));
+        Assert.Contains("run as version 1 already, so nothing is started", starting.ToString(), StringComparison.Ordinal);
         Assert.Equal(
             ["GSPC|1|lessons|1"],
             Query(store, "SELECT v.index_code || '|' || v.made || '|' || v.made_from || '|' || (v.lesson_id = l.id) FROM picker_version v JOIN picker_lesson l ON l.index_code = v.index_code;"));

@@ -346,7 +346,8 @@ public static partial class SiteSweep
             RunningEach().Matches(cell) is { Count: > 0 } each ? [.. each.Select(one => Plain(one.Groups["said"].Value))] : [Plain(cell)];
     }
 
-    [GeneratedRegex("<tr data-running-(?:test=\"[^\"]*\"|waits=\"(?<waits>[^\"]*)\")[^>]*>.*?<td[^>]*\\bdata-rule-does>(?<rule>.*?)</td><td[^>]*\\bdata-test-does>(?<test>.*?)</td>", RegexOptions.CultureInvariant | RegexOptions.Singleline)]
+    // A waiting test's row is marked by its strategy and its index, and a waiting idea's by its own number with those two beside it.
+    [GeneratedRegex("<tr data-running-(?:test=\"[^\"]*\"|waits=\"(?<waits>[^\"]*)\"(?: data-idea-of=\"(?<waits>[^\"]*)\")?)[^>]*>.*?<td[^>]*\\bdata-rule-does>(?<rule>.*?)</td><td[^>]*\\bdata-test-does>(?<test>.*?)</td>", RegexOptions.CultureInvariant | RegexOptions.Singleline)]
     private static partial Regex RunningSides();
 
     [GeneratedRegex("<(?<tag>span|div)>(?<said>.*?)</\\k<tag>>", RegexOptions.CultureInvariant | RegexOptions.Singleline)]

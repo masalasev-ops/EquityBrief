@@ -15,6 +15,14 @@ public sealed record RunningSetting(string Index, string Strategy, DateOnly From
     // night listed them; none where none did.
     public RanOnRule? RanOn { get; init; }
 
+    // The tests of the strategy on the index that are stopped, by the names they were registered under, whose rows no page draws
+    // whatever night listed them.
+    // see: A test the operator stops leaves every page but the older versions, its trades sold at the next open and every row of it kept
+    public IReadOnlyList<string> StoppedTests { get; init; } = [];
+
+    // Every rule of the strategy whose rows no page draws by its name alone.
+    public IEnumerable<string> NoLongerDrawn => RanOn is { } ran ? StoppedTests.Append(ran.Candidate) : StoppedTests;
+
     // The instant these settings began, from which what is worked is worked under them.
     public DateTimeOffset Began => Registered ?? StartOf(From);
 
@@ -82,7 +90,18 @@ public static class RunningSettings
         return new RunningSetting(index, strategy, from, PaperBooks.StartOf(began) == from ? began.RegisteredAt : null)
         {
             RanOn = ReplacedRules.RanOn(register, revisions, at),
+            StoppedTests = StoppedOf(register, strategy, large, name, at),
         };
+    }
+
+    static IReadOnlyList<string> StoppedOf(IReadOnlyList<CandidateRow> register, string strategy, bool large, string name, DateTimeOffset at)
+    {
+        var its = RuleRegister.Registrations(strategy, large, name, register).Select(row => row.Candidate).ToHashSet(StringComparer.Ordinal);
+
+        string[] stopped = [.. Candidates.StoppedTests.In(register, at).Select(test => test.Candidate).Where(its.Contains)];
+
+        // The one empty list, so two settings with none stopped are equal.
+        return stopped.Length == 0 ? [] : stopped;
     }
 
     // The session the next night works. Outside the days the table of closures holds it is the day itself, since a page opened on such a
@@ -162,7 +181,8 @@ public static class RunningSettings
     public static string Key =>
         string.Join(',', Now.Select(one => one.Index + " " + one.Strategy + " " + one.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             + (one.Registered is { } at ? " " + at.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) : string.Empty)
-            + (one.RanOn is { } ran ? " after " + ran.Candidate : string.Empty)));
+            + (one.RanOn is { } ran ? " after " + ran.Candidate : string.Empty)
+            + string.Concat(one.StoppedTests.Select(test => " without " + test))));
 
     sealed class Scope(Action ended) : IDisposable
     {

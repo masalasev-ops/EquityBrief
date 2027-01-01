@@ -3,37 +3,29 @@ using EquityBrief.Core.Families;
 
 namespace EquityBrief.Core.Loop;
 
-// A variant of a setup as the room for a survivor reads it: its registered name, whether it is the setup's running revision,
-// the nights it has run and its result per $1 risked over the nights it shares with the survivor's setup, none before any
-// trade of it has closed.
-public sealed record SurvivorSlot(string Name, bool Running, int Nights, double? PerDollar);
+// What a survivor's admission comes to: registered as a test, or queued and why.
+public sealed record SurvivorAdmission(string Outcome, string Why);
 
-// What a survivor's admission comes to: registered in a slot the setup has free, registered in the place of the variant it
-// retires, or queued and why.
-public sealed record SurvivorAdmission(string Outcome, string? Retires, string Why);
-
-// The survivors' rules: an idea the one tester passed is walked from that night by itself. Where its setup's variants can run
-// every part of its line it registers as one of them, in a slot the setup has free, or in the place of the variant with the
-// lowest result per $1 risked over the same nights that has run its minimum of nights and is not the running revision;
-// where none can go, or where its setup cannot yet run a part of its line, it queues, walked each night as a record whose
-// picks are drawn among no buys, and carries that record when it registers. Nothing here registers, approves or retires a
-// running revision.
+// The survivors' rules: an idea the one tester passed waits for the operator's yes, walked each night as a record whose picks are
+// drawn among no buys, and starts as a test of its setup's rule on that yes alone, where the setup's tests can run every part of its
+// line and a place is free. It carries its record when it starts. Nothing here registers, approves or retires a running revision,
+// and nothing retires one test to make room for another.
 // see: A survivor that has to queue is walked each night as a record drawn among no buys and carries it when a slot opens
-// see: A passed idea registers by itself as its setup's variant where it has room or a variant past its minimum makes room, and queues where none can go
+// see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
 public static class Survivors
 {
     public const string Registered = "registered";
 
     public const string Queued = "queued";
 
-    // Why a book that passed queues where its index's Quality step runs no rule to register it beside.
+    // Why an idea its setup's tests could run is queued.
+    public const string WaitsForAYes = "It passed its test on past prices. It starts as a test only when you say yes.";
+
+    // Why a book that passed cannot start where its index's Quality step runs no rule to register it beside.
     // see: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues
     public const string BookWaits = "Its index's Quality step runs no rule to register it beside, so it runs on paper by itself until one does.";
 
     public const string Retired = "retired";
-
-    // The nights a variant runs before it can be retired to make room, a quarter of the market's year.
-    public const int MinimumNights = 63;
 
     // A setup holds its running revision and at most this many rules in all.
     public static int Room => Candidates.CandidateFamily.Maximum;
@@ -110,6 +102,12 @@ public static class Survivors
             }
         }
 
+        // The line's plan stands in the running one's place, so what that one states of its own distance and its own take-profit goes.
+        foreach (var name in new[] { PlanHook.DistanceParameter, PlanHook.TakeProfitParameter, PlanHook.TakeProfitShapeParameter })
+        {
+            settings.Remove(name);
+        }
+
         foreach (var (name, value) in PlanHook.ParametersOf(PlanOf(line)))
         {
             settings[name] = value;
@@ -132,35 +130,17 @@ public static class Survivors
             settings[RuleHooks.PerNightParameter] = cap;
         }
 
-        // From 24.35 a filter's dials as the swing filter's settings, the market gate off where the breadth is.
-        if (line.Filter is { } filter)
-        {
-            settings["strengthFloor"] = filter.Strength;
-            settings["depthLow"] = filter.DepthLow;
-            settings["depthHigh"] = filter.DepthHigh;
-            settings["dryUpCeiling"] = filter.DryUp;
-            settings["arrivalSessions"] = filter.Arrival;
-            settings["rewardToRiskFloor"] = filter.Reward;
-            settings["stopLow"] = filter.StopLow;
-            settings["stopHigh"] = filter.StopHigh;
-
-            if (double.IsNegativeInfinity(filter.Breadth))
-            {
-                settings[Candidates.SwingFilterRule.MarketGateParameter] = 0;
-            }
-            else
-            {
-                settings["breadthFloor"] = filter.Breadth;
-            }
-        }
-
         if (line.OrderBy is { } order)
         {
             settings[RuleHooks.ScorePrefix + order] = line.Highest ? 1 : -1;
         }
 
-        return settings;
+        return line.Filter is { } filter ? PullbackDials.With(settings, filter) : settings;
     }
+
+    // Whether what an idea asks was worked on past prices without checks its rule makes, which a test, a copy of the rule with its
+    // settings moved, always makes.
+    public static bool LeavesChecksOut(IdeaLine line) => line.Filter is null ? line.Loose : line.Index != "GSPC";
 
     // A book's version's registered settings on its index's Quality step: the running revision's own, less any book line they
     // state, with the book's line and the early years' cut points its test read, so it ranks every member of the index by
@@ -223,49 +203,15 @@ public static class Survivors
         };
     }
 
-    // Where a survivor goes: queued where its setup cannot yet run its line; registered where the setup holds fewer than its
-    // room; registered in the place of the variant with the lowest result per $1 risked over the same nights among those
-    // past the minimum, never the running revision and never one with no closed trade, the oldest first where two tie; and
-    // queued where none can go.
-    public static SurvivorAdmission Admit(IdeaLine line, IReadOnlyList<SurvivorSlot> standing) =>
-        CannotRunYet(line) is { } why ? new SurvivorAdmission(Queued, null, char.ToUpperInvariant(why[0]) + why[1..] + ".") : Placed(standing);
+    // Why a survivor waits: for a part of its line its setup's tests cannot run, or for the operator's yes.
+    public static SurvivorAdmission Waits(IdeaLine line) =>
+        new(Queued, CannotRunYet(line) is { } why ? char.ToUpperInvariant(why[0]) + why[1..] + "." : WaitsForAYes);
 
-    // Where a survivor its setup can run goes among the setup's slots, a book's on its index's Quality step as a rule's on
-    // its own setup.
-    public static SurvivorAdmission Placed(IReadOnlyList<SurvivorSlot> standing)
-    {
-        if (standing.Count < Room)
-        {
-            return new SurvivorAdmission(Registered, null, string.Create(CultureInfo.InvariantCulture, $"Its setup held {standing.Count} of its {Room}."));
-        }
+    // Why a survivor given a yes cannot start among a setup's rules, none where a place is free.
+    public static string? NoPlace(int standing) =>
+        standing < Room ? null : string.Create(CultureInfo.InvariantCulture, $"Its strategy runs all {Room - 1} tests it has room for, so one has to be stopped first.");
 
-        var retirable = standing
-            .Select((slot, at) => (slot, at))
-            .Where(one => !one.slot.Running && one.slot.Nights >= MinimumNights && one.slot.PerDollar is not null)
-            .OrderBy(one => one.slot.PerDollar)
-            .ThenBy(one => one.at)
-            .Select(one => one.slot)
-            .FirstOrDefault();
-
-        if (retirable is not null)
-        {
-            return new SurvivorAdmission(Registered, retirable.Name, string.Create(CultureInfo.InvariantCulture, $"Its setup held all {Room}; {retirable.Name} made room, the lowest per $1 risked of those past {MinimumNights} nights."));
-        }
-
-        var nearest = standing.Where(slot => !slot.Running && slot.Nights < MinimumNights).Select(slot => slot.Nights).DefaultIfEmpty(0).Max();
-
-        return new SurvivorAdmission(Queued, null, string.Create(CultureInfo.InvariantCulture, $"All {Room} slots held; none can make room yet, the nearest having run {nearest} of the {MinimumNights} nights."));
-    }
-
-    // A setup's slots as the case page's row reads them: its running revision, then each variant with the nights it ran and
-    // its result per $1 risked over the nights it shares with the running revision.
-    public static IReadOnlyList<SurvivorSlot> SlotsOf(PromotionRowView row) =>
-    [
-        new SurvivorSlot(string.Empty, true, int.MaxValue, row.Running?.Figure),
-        .. row.Variants.Select(variant => new SurvivorSlot(variant.Variant, false, variant.Sessions, variant.Same.Closed > 0 ? variant.Same.Figure : null)),
-    ];
-
-    // Whether a name a survivor's admission would write or retire is the setup's running revision's, which it never touches.
+    // Whether a name a survivor would register under is the setup's running revision's, which it never touches.
     public static bool TouchesRunning(string candidate, string running) =>
         string.Equals(candidate, running, StringComparison.Ordinal) || Candidates.FamilyRecords.IsLive(candidate);
 

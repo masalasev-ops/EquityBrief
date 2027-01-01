@@ -16,12 +16,12 @@ namespace EquityBrief.Worker.Loop;
 // which its live rule's orders are walked.
 public sealed record WaitingVariant(long Id, string Candidate, string Live, string Evaluator, IReadOnlyDictionary<string, double> Moves, DateOnly WalkedFrom);
 
-// The background variants a full family has no room for, on the operator's answers of 2026-11-27, item 2: each night every
-// waiting variant whose family has a slot is registered through the candidate registrar, the first entered first, retiring
-// nothing; every other one is walked from its live rule's own orders since it was entered, each order walked again under the
-// variant's floor and written once it has ended, its picks the live rule's own, since a floor moves only whether an order
-// fills. It writes no rule's trade and moves no rule, list or account.
+// The tests entered while their strategy had no room for one more: each night every one still waiting is walked from its live
+// rule's own orders since it was entered, each order walked again under the test's floor and written once it has ended, its picks
+// the live rule's own, since a floor moves only whether an order fills. It registers none, since a test starts on the operator's
+// yes alone, and one that was stopped as it waited is walked no more. It writes no rule's trade and moves no rule, list or account.
 // see: A background variant a full family has no room for is walked each night from its live rule's own orders and registers in the first slot that frees
+// see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
 public sealed class WaitingVariants(IClock clock, string databaseFile) : IComponent
 {
     public const string Stage = "waiting-variants";
@@ -30,6 +30,7 @@ public sealed class WaitingVariants(IClock clock, string databaseFile) : ICompon
         Stores:
         [
             new StoreTouch(Store.WaitingVariant, Touch.Read),
+            new StoreTouch(Store.WaitingVariantStop, Touch.Read),
             new StoreTouch(Store.WaitingVariantTrade, Touch.Read | Touch.Insert),
             new StoreTouch(Store.CandidateRegister, Touch.Read),
             new StoreTouch(Store.RulePick, Touch.Read),
@@ -41,7 +42,9 @@ public sealed class WaitingVariants(IClock clock, string databaseFile) : ICompon
         ],
         Feeds: []);
 
-    const string Waiting = "SELECT id, candidate, live, evaluator, moves, walked_from FROM waiting_variant ORDER BY id;";
+    const string Waiting = @"
+        SELECT id, candidate, live, evaluator, moves, walked_from FROM waiting_variant w
+        WHERE NOT EXISTS (SELECT 1 FROM waiting_variant_stop s WHERE s.waiting_id = w.id) ORDER BY id;";
 
     const string Walked = "SELECT session_date, ticker FROM waiting_variant_trade WHERE waiting_id = $id;";
 
@@ -181,20 +184,19 @@ public sealed class WaitingVariants(IClock clock, string databaseFile) : ICompon
 
     async Task<(string Words, int Rows)> WalkAsync(string runId, CancellationToken cancellation)
     {
-        var registrar = new CandidateRegistrar(clock, databaseFile);
         var waiting = await WaitingAsync(databaseFile, cancellation);
 
         if (waiting.Count == 0)
         {
-            return ("no background variant waiting for a slot", 0);
+            return ("no test waiting for a place", 0);
         }
 
-        var standing = CandidateFamily.Standing(await registrar.RowsAsync(cancellation), clock.UtcNow);
-        var (registered, walked, over) = (0, 0, 0);
+        var standing = CandidateFamily.Standing(await new CandidateRegistrar(clock, databaseFile).RowsAsync(cancellation), clock.UtcNow);
+        var (walked, over) = (0, 0);
 
         foreach (var variant in waiting)
         {
-            // Neither one registered since nor one whose live rule stands no more waits for a slot, and a version replaced is walked by
+            // Neither one registered since nor one whose live rule stands no more waits any longer, and a version replaced is walked by
             // nothing.
             if (standing.Any(row => row.Candidate == variant.Candidate) || standing.All(row => row.Candidate != variant.Live))
             {
@@ -208,29 +210,10 @@ public sealed class WaitingVariants(IClock clock, string databaseFile) : ICompon
                 continue;
             }
 
-            if (CandidateFamily.Maximum - CandidateFamily.In(standing, CandidateFamily.SetupFamilyOf(variant.Evaluator)).Count > 0)
-            {
-                var outcome = await registrar.RegisterBackgroundAsync(
-                    variant.Live,
-                    variant.Moves,
-                    FormattableString.Invariant($"a slot freed in its family; waiting since its entry, walked from the orders after {variant.WalkedFrom:yyyy-MM-dd}"),
-                    FormattableString.Invariant($"{runId}-waiting-{variant.Id}"),
-                    enter: false,
-                    cancellation: cancellation);
-
-                if (outcome.Outcome == CandidateRegistrar.Registered)
-                {
-                    registered++;
-                    standing = CandidateFamily.Standing(await registrar.RowsAsync(cancellation), clock.UtcNow);
-
-                    continue;
-                }
-            }
-
             walked += await WalkOneAsync(variant, evaluator, runId, cancellation);
         }
 
-        return (FormattableString.Invariant($"{waiting.Count - over} background variant(s) waiting, {registered} registered in a slot that freed, {walked} order(s) ended under a waiting variant's floor written"), walked + registered);
+        return (FormattableString.Invariant($"{waiting.Count - over} test(s) waiting for a place, {walked} order(s) that ended as one of them would have ended them written"), walked);
     }
 
     // The live rule's orders since the variant's session not yet written, each walked again under its floor and written once it

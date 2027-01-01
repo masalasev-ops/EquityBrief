@@ -23,9 +23,13 @@ public sealed record WaitingVariantRow(
 
 public sealed partial class MarkRenderer
 {
-    // On the operator's answers of 2026-11-27, item 2, the background variants a full family has no room for, each with its
-    // record so far; none where no variant was ever entered.
+    public const string TestsWaitingHeading = "Tests waiting for your yes";
+
+    public const string WaitingLead = "Each is followed every night on its rule's own orders: it buys where the rule bought, unless the stock opened further under its price than the test allows. None of them starts as a test until you say yes, and no test is stopped to make room for one.";
+
+    // The tests entered to wait, each with its record so far; none where none was ever entered.
     // see: A background variant a full family has no room for is walked each night from its live rule's own orders and registers in the first slot that frees
+    // see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
     public static string WaitingVariants(IReadOnlyList<WaitingVariantRow> rows)
     {
         if (rows.Count == 0)
@@ -35,8 +39,8 @@ public sealed partial class MarkRenderer
 
         var waiting = rows.Count(row => !row.Registered);
 
-        return $"<section class=\"waiting-variants\" data-waiting=\"{waiting.ToString(CultureInfo.InvariantCulture)}\"><h3>{Wording.Heading}</h3>"
-            + $"<p>{Wording.Lead}</p><ol>"
+        return $"<section class=\"waiting-variants\" data-waiting=\"{waiting.ToString(CultureInfo.InvariantCulture)}\"><h3>{TestsWaitingHeading}</h3>"
+            + $"<p>{WaitingLead}</p><ol>"
             + string.Concat(rows.Select(row =>
                 $"<li data-candidate=\"{Escaped(row.Candidate)}\" data-registered=\"{(row.Registered ? "1" : "0")}\"><b>{Escaped(row.Candidate)}</b>"
                 + $"<br>{Escaped(Wording.WalkedFrom(row.WalkedFrom))}{(row.Registered ? "; " + Wording.Registered : string.Empty)}"

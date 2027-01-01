@@ -20813,3 +20813,55 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1,955 passing, none out of scope and none unexamined, 1,973 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    - the tests the operator names to stop, each retired in the register on their word and none before it.
+
+### 28.5c - The tests the operator stopped stand on the page of older versions alone, and no test starts by itself   2026-12-31
+
+Queue:      done, 28.0 to 28.5b with their corrections; in progress, this, the first of its two parts; next, 28.7a and then 28.6.
+Ordered:    by the operator on 2026-12-31, in answer to the list of 117 running tests and 11 waiting, word for word in
+            `prompts/2026-12-31-28.5b-operators-answers.md`.
+Built:      - *stopping by a list.* `stop-tests` reads a list a person can read, each test with why, says what it would do, and on the
+              operator's word stops them together: the register gains a retirement for each, a waiting test its own row, and no row is
+              changed or removed. The 56 and the 11 are `tools/remedies/2026-12-31-the-tests-stopped.list`.
+            - *where a stopped test is seen.* On the page of older versions alone, under its strategy, with the days it ran, why it
+              stopped, what it did instead of its rule, its trades and its account beside the fund. Its open trades are sold at the next
+              open and its orders cancelled. No other page, list, count or total has it.
+            - *no test starts by itself.* An idea that passes, a book idea, a test waiting for a place, a month of the AI stock picker's
+              lessons and a rule of its own each wait for the operator's yes. Everything running lists them under "Waiting for your
+              yes", and `survivor-start` and `picker-start` start one, by hand alone. An idea that moves a strategy's own settings is told
+              as a test is, the rule beside what it does instead, and the page says how many could not start yet even on a yes: the
+              15 on the S&P 400's Bounce could not, since each was worked on past prices without the rule's other checks.
+            - *a kept test stops by itself.* A step of the off-peak run holds each test's account beside its rule's. It stops one that has
+              made its rule's own trades for three months, and one that could not reach 50 finished trades within a year of its start
+              even at twice its pace so far, and tells the operator on their phone. A monthly strategy's tests are left to their one
+              look after twelve months.
+Checks:     every place in the code that starts a test is held to a stated list, and no scheduled job's script or step names one; and every
+            table that names a test is held to leave a stopped one's rows out of the pages, or to say why it need not.
+Moved:      no pinned file of a live rule changed. The sums' own fingerprint moved, since files they read changed,
+            `8aa2cc9caf3c4ca7` to `9f97c0e8b9a95ecb`.
+Guide:      the older versions, Everything running, the picker's lessons, the notebook and the ideas that pass.
+Found:      an idea that had started as a test and was stopped since would still have been counted as running on the Improvement loop, and
+            the monthly test's rows of a stopped test would have stayed on it. Both are left out now. And the check of every page found
+            the 15 ideas waiting drawn in the search's own words, alike but for their figures; each says its change now. Told beside
+            their rule, two things showed that no start had met yet: an idea's settings kept the further dip its rule waits for where
+            the idea buys at the next open, and on the S&P 400 and 600 they moved one of the two market settings that have to agree.
+            Both would have been refused on the day of a yes. The check of every page over the store's copy with the 67 stopped there,
+            run over this and the keeping of the news together, drew 5,172 pages and found 22 things: 15 are fault 57 of 28.7's list, 3
+            are that copy's own data, 1 is an earlier night's Plans at 3.8 seconds while another job read the same disk, and 3 were the
+            check itself, which took the 15 ideas for tests of a strategy called waiting. It holds each to its own strategy's settings now.
+Tests:      6,903, 16 more than the entry before it.
+Mutated:    131, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
+            wrong one. 103 turned a test red that stood, and 25 did once checks were written for them, three of those over code that did
+            nothing and was taken out: a second test of the year, a second working of the accounts as of the look, and the later of two
+            days that are one. The other three made no difference and stay: nothing is written before a list is refused, so writing it
+            one step sooner changes nothing; a part of the register is read twice; and one look-up is skipped for speed alone.
+Claims:     1,956, one more than before: the table of the waiting tests stopped.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,903 of 6,903 tests ran with none failed, migrations 0 to
+            233 with none pending, schema version 233, against `data-ci` and never `data`; the phase report 73 tables, 1,956
+            claims, 1,956 passing, none out of scope and none unexamined, 1,974 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - to the second part of this: a new test's result on past prices over at least 100 runs beside its rule and the fund, kept and
+              drawn while it waits, with the commands that start one refusing a test without it. Until then none is started by hand.
+            - to the same: the AI stock picker's tests on paper stop by the same two rules. The first of them is three months old at the
+              end of February 2027. Statistics only is what the picker is measured against and is never stopped by itself.
+            - the 67 stopped on the live store by the remedy, once this has merged.

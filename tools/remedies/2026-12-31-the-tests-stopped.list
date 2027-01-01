@@ -1,0 +1,86 @@
+# The tests the operator stopped on 2026-12-31, together: 56 that ran and the 11 that waited. Each line gives the index, the strategy,
+# the test by its name on the page of every test running, or by its own address where it waited, and why it stopped, which the older
+# versions page says in these words.
+# see: A test the operator stops leaves every page but the older versions, its trades sold at the next open and every row of it kept
+
+500 | pullback | Fewer stocks a night | It changed almost nothing: 1,116 picks since 2019 against the rule's 1,107, and the rule's own six trades.
+500 | pullback | Smaller dips only | It changed almost nothing: 1,008 picks since 2019 against the rule's 1,107, and the same six trades as three other tests.
+500 | pullback | Skips weakening companies | It changed almost nothing: 1,137 picks since 2019 against the rule's 1,107, and the same six trades as three other tests.
+500 | pullback | Older way to buy and sell | It changed the buy price, the stop and the take-profit together, so its result couldn't be explained.
+
+400 | pullback | Waits at the 20-day average | It changed the buy price, the stop and the take-profit together, so its result couldn't be explained.
+400 | pullback | Waits for a deeper dip | It changed the buy price, the stop and the take-profit together, so its result couldn't be explained.
+400 | pullback | Buys the next morning | It changed the buy price, the stop and the take-profit together, so its result couldn't be explained.
+400 | pullback | Sells the moment its target is touched | It repeated the account that sells the moment its target is touched, which runs beside every strategy. It also changed the buy price and the stop.
+400 | pullback | Ignores the market | It changed almost nothing: 540 picks since 2019 against the rule's 498. Buys by the market's health asks about the market too.
+
+600 | pullback | Buys the next morning | It changed the buy price, the stop and the take-profit together, so its result couldn't be explained.
+600 | pullback | Skips a bad open | It was already tested over past years, and there it changed nothing.
+600 | pullback | Measures the room to rise differently | It changed two checks at once, so its result couldn't be explained.
+600 | pullback | Sells the moment its target is touched | It repeated the account that sells the moment its target is touched, which runs beside every strategy. It also changed the buy price and the stop.
+600 | pullback | Accepts more kinds of support | It changed nothing: 1,128 picks since 2019, as many as the rule, and better in none of the years.
+
+500 | breakout | Needs higher volume | It couldn't get enough trades: about 15 a year, so more than three years to reach the 50 it needed.
+500 | breakout | Checks the index | It changed almost nothing: 487 picks since 2019 against the rule's 525. The rule already checks the market.
+500 | breakout | Moves an older stop | It changed nothing: the stop it moved is an older one that no sale uses.
+500 | breakout | One-year high, less quiet | It changed two things, and each is tested alone.
+500 | breakout | Buys by past cases | It changed almost nothing: the order matters only on a night with more than 5 picks, and the rule makes about 29 trades a year.
+
+400 | breakout | Sells sooner | It changed the stop, the take-profit and the time limit together, so its result couldn't be explained.
+400 | breakout | Buys the next morning | It changed the buy price, the stop and the take-profit together, so its result couldn't be explained.
+400 | breakout | Skips a bad open | It changed nothing: it made the rule's own trades at the rule's own prices.
+400 | breakout | Ignores the market | It changed almost nothing: 667 picks since 2019 against the rule's 620. Buys by the market's health asks about the market too.
+
+600 | breakout | Waits at the first support level | It changed the buy price, the stop and the take-profit together, so its result couldn't be explained.
+600 | breakout | First support level, closer stop | It changed the buy price, the stop and the take-profit together, so its result couldn't be explained.
+600 | breakout | Buys the next morning | It changed the buy price, the stop and the take-profit together, so its result couldn't be explained.
+600 | breakout | Buys by past cases | It changed almost nothing: the order matters only on a night with more than 5 picks, and the rule makes about 36 trades a year.
+600 | breakout | Buys by a learned score | It loosened the rule's checks, skipped its market check and let a score choose, all at once, so its result couldn't be explained.
+
+500 | drift | Takes profit sooner | It changed almost nothing: the rule's own eight trades and orders, with a take-profit a little lower on five of them.
+500 | drift | Takes profit later | It changed almost nothing: the rule's own eight trades and orders, with a take-profit a little higher on four of them.
+500 | drift | Moves an older stop | It changed nothing: every stop it set was the rule's own, to the cent.
+
+400 | drift | Buys at any opening price | It changed the stop, the take-profit and the price range together, so its result couldn't be explained.
+400 | drift | Sells the moment its target is touched | It repeated the account that sells the moment its target is touched, which runs beside every strategy.
+400 | drift | Buys by a learned score | It loosened the rule's checks, skipped its market check and let a score choose, all at once, so its result couldn't be explained.
+
+600 | drift | Closer stop, no take-profit | It changed the stop and the take-profit together, so its result couldn't be explained.
+600 | drift | Lets winners run longer | It changed the stop and the take-profit together, so its result couldn't be explained.
+600 | drift | Waits for a dip | It changed the buy price and the take-profit together, so its result couldn't be explained.
+600 | drift | Buys at any opening price | It changed the stop, the take-profit and the price range together, so its result couldn't be explained.
+600 | drift | Sells the moment its target is touched | It repeated the account that sells the moment its target is touched, which runs beside every strategy. It also changed the buy price and the stop.
+
+500 | heavyweight | Compares with its own sector | It changed almost nothing: the rule's own three trades, and better in none of the three years tested.
+
+600 | heavyweight | Strength over 12 months | It changed four things at once, so its result couldn't be explained.
+600 | heavyweight | Strength over a full year | It changed four things at once, and all three of its trades were also in Strength over 12 months.
+
+400 | improving | Needs a higher score | It changed two things: it also needed a good results release, which the rule no longer asks for.
+400 | improving | Needs a perfect score | It changed two things: it also needed a good results release, which the rule no longer asks for.
+400 | improving | Needs growing sales | It changed two things: it also needed a good results release, which the rule no longer asks for.
+400 | improving | Ignores the last score | It changed two things: it also needed a good results release, which the rule no longer asks for.
+400 | improving | Keeps a weaker stock | It changed two things: it also needed a good results release, which the rule no longer asks for.
+400 | improving | Holds longer | It changed two things: it also needed a good results release, which the rule no longer asks for.
+400 | improving | Holds much longer | It changed two things: it also needed a good results release, which the rule no longer asks for.
+
+600 | improving | Accepts a lower score | It changed two things: it also needed a good results release, which the rule no longer asks for.
+600 | improving | Accepts a slightly lower score | It changed two things: it also needed a good results release, which the rule no longer asks for.
+600 | improving | Ignores sales growth | It changed two things: it also needed a good results release, which the rule no longer asks for.
+600 | improving | Ignores the last score | It changed two things: it also needed a good results release, which the rule no longer asks for.
+600 | improving | Sells a weaker stock sooner | It changed two things: it also needed a good results release, which the rule no longer asks for.
+600 | improving | Holds shorter | It changed two things: it also needed a good results release, which the rule no longer asks for.
+600 | improving | Holds much shorter | It changed two things: it also needed a good results release, which the rule no longer asks for.
+
+# The 11 that waited for a place and never ran.
+500 | pullback | Skips a bad open | It was already tested over past years, and you decided then not to use it.
+500 | pullback | Sells sooner | It changed the stop, the take-profit and the time limit together, so its result couldn't be explained.
+400 | pullback | Skips a bad open | It was already tested over past years, and you decided then not to use it.
+400 | pullback | Sells sooner | It changed the stop, the take-profit and the time limit together, so its result couldn't be explained.
+600 | pullback | Sells sooner | It changed the stop, the take-profit and the time limit together, so its result couldn't be explained.
+500 | breakout | Skips a bad open | It was already tested over past years, and you decided then not to use it.
+500 | breakout | Sells sooner | It changed the stop, the take-profit and the time limit together, so its result couldn't be explained.
+600 | breakout | Skips a bad open | It was already tested over past years, and you decided then not to use it.
+600 | breakout | Sells sooner | It changed the stop, the take-profit and the time limit together, so its result couldn't be explained.
+500 | drift | Skips a bad open | It was already tested over past years, and you decided then not to use it.
+500 | drift | Sells sooner | It changed the stop, the take-profit and the time limit together, so its result couldn't be explained.

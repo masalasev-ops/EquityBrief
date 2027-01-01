@@ -10,12 +10,16 @@ namespace EquityBrief.Api.Reading;
 // see: A survivor that has to queue is walked each night as a record drawn among no buys and carries it when a slot opens
 public sealed partial class ReadApi
 {
+    // One that started as a test and was stopped since stands on the older versions page alone, since the register as a page reads it
+    // holds no row of a stopped test.
+    // see: A test the operator stops leaves every page but the older versions, its trades sold at the next open and every row of it kept
     const string SurvivorRows = @"
         SELECT s.id, s.line, s.passed_on, t.state, t.candidate, t.why, s.family, s.run_id
         FROM survivor s
         JOIN survivor_state t ON t.survivor_id = s.id
         WHERE s.index_code = $index
           AND t.rowid = (SELECT u.rowid FROM survivor_state u WHERE u.survivor_id = s.id ORDER BY u.at DESC, u.rowid DESC LIMIT 1)
+          AND (t.state <> 'registered' OR EXISTS (SELECT 1 FROM candidate_register r WHERE r.candidate = t.candidate))
         ORDER BY s.passed_on, s.id;";
 
     const string SurvivorPicks = "SELECT session_date, ticker, typical_move FROM survivor_pick WHERE survivor_id = $survivor_id ORDER BY session_date, ticker;";

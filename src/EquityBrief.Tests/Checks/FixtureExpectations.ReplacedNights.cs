@@ -198,7 +198,8 @@ public partial class FixtureExpectations
     }
 
     // An idea that waited for a slot beside the version replaced waits no more: no order of that version follows it, it takes no slot, and
-    // no page draws it. With no change it registers at once, its family having room.
+    // no page draws it. With no change it waits on and registers nothing, though its family has room.
+    // see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
     [Fact]
     public async Task AnIdeaWaitingBesideAVersionReplacedIsFollowedNoMoreAndDrawnOnNoPage()
     {
@@ -230,9 +231,13 @@ public partial class FixtureExpectations
 
         var registered = Scalar(store, "SELECT COUNT(*) FROM candidate_register;");
 
-        Assert.Equal("0 background variant(s) waiting, 0 registered in a slot that freed, 0 order(s) ended under a waiting variant's floor written", await Followed(store));
+        Assert.Equal("0 test(s) waiting for a place, 0 order(s) that ended as one of them would have ended them written", await Followed(store));
         Assert.Equal((0, registered, 1), (Scalar(store, "SELECT COUNT(*) FROM waiting_variant_trade;"), Scalar(store, "SELECT COUNT(*) FROM candidate_register;"), Scalar(store, "SELECT COUNT(*) FROM waiting_variant;")));
-        Assert.Equal("1 background variant(s) waiting, 1 registered in a slot that freed, 0 order(s) ended under a waiting variant's floor written", await Followed(unchanged));
+
+        var before = Scalar(unchanged, "SELECT COUNT(*) FROM candidate_register;");
+
+        Assert.Equal("1 test(s) waiting for a place, 0 order(s) that ended as one of them would have ended them written", await Followed(unchanged));
+        Assert.Equal(before, Scalar(unchanged, "SELECT COUNT(*) FROM candidate_register;"));
         Assert.Equal([idea], await Drawn(unchanged));
     }
 }

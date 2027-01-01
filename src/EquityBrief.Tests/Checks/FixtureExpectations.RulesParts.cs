@@ -278,14 +278,15 @@ public partial class FixtureExpectations
         Assert.Equal("Q08,Q09,Q10,Q11,Q12", Held(Fortnightly));
     }
 
-    // Books that passed on the S&P 400 admitted by themselves on the index's Quality step. The first registers as a version
-    // beside the running revision, never as it: the running revision's five dials with the book's line and its nine cuts, its
-    // rule's words what the line does, and the book's own test. Each next one registers while the family has room; once the
-    // family holds its nine with no version past 63 nights the next queues, saying so, and is walked on paper; the night after
-    // a version is retired the slot registers it, and it is walked by itself no more.
+    // Books that passed on the S&P 400 each wait for the operator's yes, however much room the index's Quality step has. The first
+    // started by hand registers as a version beside the running revision, never as it: the running revision's five dials with the
+    // book's line and its nine cuts, its rule's words what the line does, and the book's own test. Each next one starts while the
+    // family has room; once it holds its nine the next is refused, no version stopped for it, and stays queued. The night after a
+    // version is retired walks it on paper still and registers nothing, and a second yes starts it.
+    // see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
     // see: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues
     [Fact]
-    public async Task APassedBookRegistersByItselfOnItsIndexsQualityStepWhereTheFamilyHasRoomAndQueuesWhereItHasNone()
+    public async Task APassedBookWaitsForTheOperatorsYesAndStartsOnItWhereTheFamilyHasRoomAndNotWhereItHasNone()
     {
         using var store = QualityStore();
 
@@ -300,13 +301,17 @@ public partial class FixtureExpectations
 
         var cuts = new Dictionary<string, double[]>(StringComparer.Ordinal) { ["value_place"] = ValuePlaceCuts };
         var first = DateOnly.ParseExact(QualityFirst, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-        var desk = new SurvivorDesk(QualityClock(QualityFirst), store.DatabaseFile, store.Root);
+        var desk = new SurvivorDesk(QualityClock(QualityFirst), store.DatabaseFile);
+        var printed = new StringWriter();
 
         BookLine Line(int holds, string reshuffle) => BookGrammar.Parse($"book 400 · rank by value_place 1 lowest · hold {holds} · stop 2 typical days · take profit half at 2 risks · reshuffle {reshuffle}").Line!;
 
-        Assert.Equal(Survivors.Registered, (await desk.AdmitBookAsync(1, Line(5, "weekly"), cuts, first, "admit-1")).Outcome);
-
         var name = SurvivorDesk.NameOf(BookGrammar.Family, 1);
+
+        Assert.Equal(new SurvivorAdmission(Survivors.Queued, Survivors.WaitsForAYes), await desk.AdmitBookAsync(1, Line(5, "weekly"), cuts, first, "admit-1"));
+        Assert.Empty(FamilyRows(store, $"SELECT id FROM candidate_register WHERE candidate = '{name}';"));
+        Assert.Equal(0, await desk.StartAsync(1, printed));
+
         var registered = FamilyRows(store, $"SELECT rule || '|' || test || '|' || evaluator || '|' || parameters FROM candidate_register WHERE candidate = '{name}' AND event = 'registered';").Single().Split('|');
         var stated = CandidateEvaluator.Read(registered[3]);
 
@@ -318,30 +323,79 @@ public partial class FixtureExpectations
         Assert.Equal(ValuePlaceCuts, Enumerable.Range(1, 9).Select(place => stated[FormattableString.Invariant($"{BookHook.CutPrefix}value_place_{place}")]));
         Assert.False(FamilyRecords.IsLive(name));
 
-        // The next books fill the family's nine, and the one after queues.
+        // The next books each started fill the family's nine, and the one after is refused and stays queued.
         var lines = new[] { 10, 20 }.SelectMany(holds => new[] { "weekly", "every two weeks", "monthly", "quarterly" }.Select(span => Line(holds, span))).ToArray();
         var at = 0;
-        SurvivorAdmission admitted;
+        int started;
 
         do
         {
-            admitted = await desk.AdmitBookAsync(at + 2, lines[at], cuts, first, FormattableString.Invariant($"admit-{at + 2}"));
+            await desk.AdmitBookAsync(at + 2, lines[at], cuts, first, FormattableString.Invariant($"admit-{at + 2}"));
+            started = await desk.StartAsync(at + 2, printed);
             at++;
         }
-        while (admitted.Outcome == Survivors.Registered && at < lines.Length);
-
-        Assert.Equal(Survivors.Queued, admitted.Outcome);
-        Assert.StartsWith($"All {Survivors.Room} slots held; none can make room yet", admitted.Why, StringComparison.Ordinal);
+        while (started == 0 && at < lines.Length);
 
         var queued = at + 1;
+
+        Assert.Equal(1, started);
+        Assert.Contains(FormattableString.Invariant($"survivor-start: survivor {queued} was not started and stays queued: its strategy runs all 8 tests it has room for, so one has to be stopped first."), printed.ToString(), StringComparison.Ordinal);
+        Assert.Equal(0L, Scalar(store, $"SELECT COUNT(*) FROM candidate_register WHERE event = 'retired';"));
+        Assert.Equal(1, await desk.StartAsync(1, printed));
+        Assert.Contains("survivor-start: survivor 1 is registered, not queued, so nothing was started.", printed.ToString(), StringComparison.Ordinal);
+
         var spare = FamilyRows(store, $"SELECT candidate FROM candidate_register WHERE evaluator = 'quality-400' AND event = 'registered' AND candidate NOT LIKE '{FamilyRecords.LivePrefix}%' AND candidate NOT LIKE 'the book survivor %' ORDER BY id DESC LIMIT 1;").Single();
 
         Assert.Equal(0, (await RegisterVerbAt(store, QualityFrozenAt.AddSeconds(10), "--retire", spare, "--evidence", "room for the book")).Code);
-        Assert.EndsWith(", 1 registered", await new SurvivorDesk(QualityClock(QualityNext), store.DatabaseFile, store.Root).NightAsync("night"), StringComparison.Ordinal);
+
+        // One that runs, asked for again with a place free and its own row saying it is queued still: the registrar refuses the name, and
+        // nothing says it started a second time.
+        using (var twice = store.Copy())
+        {
+            twice.Execute("INSERT INTO survivor_state (survivor_id, at, state, candidate, why, run_id) VALUES (1, '2030-01-01T00:00:00Z', 'queued', NULL, 'w', 'r');");
+
+            var second = new StringWriter();
+
+            Assert.Equal(1, await new SurvivorDesk(QualityClock(QualityNext), twice.DatabaseFile).StartAsync(1, second));
+            Assert.Contains("survivor-start: survivor 1 was not started and stays queued: the registrar refused it: ", second.ToString(), StringComparison.Ordinal);
+            Assert.Equal(1L, Scalar(twice, $"SELECT COUNT(*) FROM survivor_state WHERE survivor_id = 1 AND state = 'registered';"));
+        }
+
+        var next = new SurvivorDesk(QualityClock(QualityNext), store.DatabaseFile);
+
+        Assert.Contains("1 book(s) queued walked", await next.NightAsync("night"), StringComparison.Ordinal);
+        Assert.Equal(["queued|"], FamilyRows(store, FormattableString.Invariant($"SELECT state || '|' || COALESCE(candidate, '') FROM survivor_state WHERE survivor_id = {queued} ORDER BY rowid;")));
+        Assert.Equal(0, await next.StartAsync(queued, printed));
         Assert.Equal(
             [$"queued|", $"registered|{SurvivorDesk.NameOf(BookGrammar.Family, queued)}"],
             FamilyRows(store, FormattableString.Invariant($"SELECT state || '|' || COALESCE(candidate, '') FROM survivor_state WHERE survivor_id = {queued} ORDER BY rowid;")));
-        Assert.DoesNotContain("book(s) queued walked", await new SurvivorDesk(QualityClock(QualityNext), store.DatabaseFile, store.Root).NightAsync("night-2"), StringComparison.Ordinal);
+        Assert.DoesNotContain("book(s) queued walked", await next.NightAsync("night-2"), StringComparison.Ordinal);
+
+        // Each stands on the ideas' card as a test that runs, and the first stopped since is on it no more, its rows kept.
+        var asked = 5;
+
+        async Task<string> Card()
+        {
+            using var host = new Reading.ReadSurface.Host(store.Root, FixedClock.At(QualityClock(QualityNext).UtcNow.AddMinutes(asked++), SessionZones.UnitedStates), asSent: true);
+            using var client = host.CreateClient();
+            var page = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=400"));
+
+            return System.Text.RegularExpressions.Regex.Match(page, "<section class=\"card\" data-card=\"loop-survivors\">.*?</section>", System.Text.RegularExpressions.RegexOptions.Singleline).Value;
+        }
+
+        // A page says account where the register's name says book.
+        var drawn = $">{name.Replace("book", "account", StringComparison.Ordinal)}<";
+        var stands = await Card();
+
+        Assert.Contains(FormattableString.Invariant($"On the S&P 400: {queued} running as tests, 0 waiting for your yes, 0 retired."), stands, StringComparison.Ordinal);
+        Assert.Contains(drawn, stands, StringComparison.Ordinal);
+        Assert.Equal(CandidateRegistrar.TestsStopped, (await new CandidateRegistrar(QualityClock(QualityNext), store.DatabaseFile).StopTestsAsync([new TestToStop(name, "It repeats its rule.")], byItself: false, "stop")).Outcome);
+
+        stands = await Card();
+
+        Assert.Contains(FormattableString.Invariant($"On the S&P 400: {queued - 1} running as {(queued == 2 ? "a test" : "tests")}, 0 waiting for your yes, 0 retired."), stands, StringComparison.Ordinal);
+        Assert.DoesNotContain(drawn, stands, StringComparison.Ordinal);
+        Assert.Equal(["queued|", $"registered|{name}"], FamilyRows(store, "SELECT state || '|' || COALESCE(candidate, '') FROM survivor_state WHERE survivor_id = 1 ORDER BY rowid;"));
     }
 
     // The Fundamentals step reads a line's stop and take-profit alone and the heavyweights' step those and its reshuffle, the

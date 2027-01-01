@@ -34,8 +34,8 @@ public sealed partial class SinglePageApp
         var untested = view.Passed == 0 && view.Misses == 0 && OldResults.WaitsByHand(chosen.Code);
         var html = new StringBuilder(untested ? $"<p data-summary data-stuck=\"none-yet\">{Escaped(OldResults.ByHandAlone)}</p>"
             : view.Passed > 0
-            ? MarkRenderer.CountsInWords(Invariant($"<p data-summary data-stuck=\"passed\">{view.Passed} idea(s) passed since the monthly run of {Escaped(day)}, each running as its setup's variant or queued for a slot.</p>"))
-            : Invariant($"<p data-summary data-stuck=\"stuck\">No idea of the kind that runs by itself has passed since the monthly run of {Escaped(day)}.</p>"));
+            ? MarkRenderer.CountsInWords(Invariant($"<p data-summary data-stuck=\"passed\">{view.Passed} idea(s) passed since the monthly run of {Escaped(day)}. None starts as a test until you say yes.</p>"))
+            : Invariant($"<p data-summary data-stuck=\"stuck\">No idea of the kind that could become a test has passed since the monthly run of {Escaped(day)}.</p>"));
 
         void Tile(string key, string figure, string label) =>
             html.Append($"<div class=\"cu-tile\" data-tile=\"{key}\"><b class=\"cu-figure\">{Escaped(figure)}</b><span class=\"cu-label\">{Escaped(label)}</span></div>");
@@ -54,8 +54,8 @@ public sealed partial class SinglePageApp
         if (!untested)
         {
             Tile("misses", Number(view.Misses), "one check short since then");
-            Tile("passed", Number(view.Passed), "passed since then, of the kind that runs by itself");
-            Tile("since-pass", view.WeeksSincePass is { } weeks ? Number(weeks) : "None yet", view.WeeksSincePass is null ? "no idea of the kind that runs by itself has ever passed on this index" : "weeks since one that runs by itself last passed");
+            Tile("passed", Number(view.Passed), "passed since then, of the kind that could become a test");
+            Tile("since-pass", view.WeeksSincePass is { } weeks ? Number(weeks) : "None yet", view.WeeksSincePass is null ? "no idea of the kind that could become a test has ever passed on this index" : "weeks since one that could become a test last passed");
         }
 
         if (view.Bar is { } bar && bar > 0)

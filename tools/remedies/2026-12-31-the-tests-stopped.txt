@@ -1,0 +1,9 @@
+# The operator's answer of 2026-12-31: "Yes, stop the 56 running tests and all 11 waiting ones, together. Keep their records on the
+# older versions page."
+#
+# One line: every test the list beside this file names, stopped at one instant or none, each with why. It writes the register and the
+# waiting tests' own table alone and removes nothing. What a stopped test holds is sold at the open of the next session, which the night
+# after it writes, and its waiting orders are cancelled. It takes seconds. Run it from main after the merge and its migrations, while
+# nothing scheduled is running, and before the monthly run of 2 January. Without '--word' it prints the 67 and stops none.
+# see: A test the operator stops leaves every page but the older versions, its trades sold at the next open and every row of it kept
+stop-tests --list tools/remedies/2026-12-31-the-tests-stopped.list --word

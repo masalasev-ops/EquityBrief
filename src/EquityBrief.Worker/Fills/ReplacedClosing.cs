@@ -19,29 +19,36 @@ namespace EquityBrief.Worker.Fills;
 // with, cancelled, and beside them those of its ideas and of the page's own list.
 public sealed record ReplacedCount(string Index, string Family, int Sold, int Cancelled, int OthersSold, int OthersCancelled);
 
+// What a night closed of the tests stopped: the first session any of it is closed at the open of, the trades sold and the orders cancelled.
+public sealed record StoppedCount(DateOnly At, int Sold, int Cancelled);
+
 // What a night closed of every setting a strategy has replaced: the first session any of it is closed at the open of, each strategy's
 // count on each index, the trades whose own plan sells them at that same open and which are left to it, and those of a stock no open of
-// which is stored since; or the failure that left them all as they stood; and nothing on a night with none left to close.
+// which is stored since; or the failure that left them all as they stood; and nothing on a night with none left to close. What it closed
+// of the tests stopped is counted apart.
 public sealed record ReplacedClosed(DateOnly? At, IReadOnlyList<ReplacedCount> Counts, int Ending, int Held, string? Fault = null)
 {
     public static ReplacedClosed Nothing { get; } = new(null, [], 0, 0);
 
-    public int Closed => Counts.Sum(one => one.Sold + one.Cancelled + one.OthersSold + one.OthersCancelled);
+    public StoppedCount? Tests { get; init; }
+
+    public int Closed => Counts.Sum(one => one.Sold + one.Cancelled + one.OthersSold + one.OthersCancelled) + (Tests is { } tests ? tests.Sold + tests.Cancelled : 0);
 }
 
-// Every trade and order a strategy's replaced settings still hold, closed before the night works any list, trade or book, so from that
-// night on only the settings running now stop a stock being bought or take a place. A trade is sold at its stock's first open after its
-// version was replaced, or was stopped where it ran on beside the one in its place, which its row says in the words of ReplacedTrades and
-// never as its rule's own sale; an order still waiting then is cancelled in the words of any order whose version was replaced. The
-// settings are those the register holds replaced as the night starts, and what an earlier night could not close is closed by the next.
-// It is one transaction over the three indices, it moves no row but one of a replaced setting and removes none, and a failure in it is
-// named and never stops the night.
+// Every trade and order a strategy's replaced settings still hold, and every one a stopped test does, closed before the night works any
+// list, trade or book, so from that night on only what runs now stops a stock being bought or takes a place. A trade is sold at its
+// stock's first open after its version was replaced, or was stopped where it ran on beside the one in its place, or after its test was
+// stopped, which its row says in the words of ReplacedTrades and never as its rule's own sale; an order still waiting then is cancelled
+// in the words of any order whose version was replaced. The settings and the tests are those the register holds replaced or stopped as
+// the night starts, and what an earlier night could not close is closed by the next. It is one transaction over the three indices, it
+// moves no row but one of a replaced setting or a stopped test and removes none, and a failure in it is named and never stops the night.
 //
 // A trade leaves its table on the session before that open, so its stock and its place are free on the night the open is stored, and its
 // result is worked at that open alone: in its fill's row for a trade that has one, and in its own for a holding of Quality or
 // Fundamentals. Its own table's result stays empty, since the rule reached none.
 // see: Every older setting's open trades are closed at the next open and marked as closed because their version was replaced
 // see: A version replaced on the operator's approval runs no more, its trades closed at the next open and its orders cancelled
+// see: A test the operator stops leaves every page but the older versions, its trades sold at the next open and every row of it kept
 public sealed class ReplacedClosing : IComponent
 {
     public static ComponentAccess Access => new(
@@ -244,10 +251,18 @@ public sealed class ReplacedClosing : IComponent
 
         var sold = string.Join(", ", closed.Counts.Where(one => one.Sold > 0).Select(one => FormattableString.Invariant($"{one.Sold} of {Who(one)}")));
         var cancelled = string.Join(", ", closed.Counts.Where(one => one.Cancelled > 0).Select(one => FormattableString.Invariant($"{one.Cancelled} of {Who(one)}")));
+        string[] said =
+        [
+            .. closed.Counts.Count == 0 ? [] : new[]
+            {
+                FormattableString.Invariant($"of the settings since replaced, sold at the first open from {closed.At:yyyy-MM-dd}: ") + (sold.Length == 0 ? "none" : sold)
+                    + "; waiting orders cancelled: " + (cancelled.Length == 0 ? "none" : cancelled)
+                    + FormattableString.Invariant($"; of their ideas and of the pages' lists {closed.Counts.Sum(one => one.OthersSold)} sold and {closed.Counts.Sum(one => one.OthersCancelled)} cancelled"),
+            },
+            .. closed.Tests is { } tests ? [FormattableString.Invariant($"of the tests stopped, {tests.Sold} sold at the first open from {tests.At:yyyy-MM-dd} and {tests.Cancelled} waiting order(s) cancelled")] : Array.Empty<string>(),
+        ];
 
-        return FormattableString.Invariant($"of the settings since replaced, sold at the first open from {closed.At:yyyy-MM-dd}: ") + (sold.Length == 0 ? "none" : sold)
-            + "; waiting orders cancelled: " + (cancelled.Length == 0 ? "none" : cancelled)
-            + FormattableString.Invariant($"; of their ideas and of the pages' lists {closed.Counts.Sum(one => one.OthersSold)} sold and {closed.Counts.Sum(one => one.OthersCancelled)} cancelled")
+        return string.Join("; ", said)
             + (closed.Ending > 0 ? FormattableString.Invariant($"; {closed.Ending} left to their own plans, which sell them at that open") : string.Empty)
             + (closed.Held > 0 ? FormattableString.Invariant($"; {closed.Held} still held with no open stored since") : string.Empty);
     }
@@ -259,33 +274,41 @@ public sealed class ReplacedClosing : IComponent
             return ReplacedClosed.Nothing;
         }
 
-        var running = RunningSettings.Of(await new PaperReads(databaseFile).RegisteredCandidatesAsync(), RunningAt(night));
-        var ends = new List<(Open Row, Ending End)>();
-        var days = new List<DateOnly>();
+        var register = await new PaperReads(databaseFile).RegisteredCandidatesAsync();
+        var running = RunningSettings.Of(register, RunningAt(night));
+        var stopped = StoppedTests.In(register, RunningAt(night)).ToDictionary(test => test.Candidate, StringComparer.Ordinal);
+        var ends = new List<(Open Row, Closing By, Ending End)>();
         var (ending, held) = (0, 0);
 
+        // Whichever closes a row first: its settings replaced, or its test stopped.
+        Closing? ClosingOf(Open row)
+        {
+            var replaced = ReplacedTrades.ReplacedBy(running, row.Index, row.Family, row.Owner, row.Listed) is { } now && ReplacedTrades.ClosesOn(now, row.Owner, row.Listed, closesFrom) is { } on
+                ? new Closing(now.From, on, false)
+                : null;
+            var ended = stopped.TryGetValue(row.Owner, out var test) && StoppedTests.ClosesOn(test) is var day ? new Closing(day, day, true) : null;
+
+            return ended is null || replaced is not null && replaced.On <= ended.On ? replaced : ended;
+        }
+
         var rows = (await OpenAsync(connection, cancellation))
-            .Select(row => (Row: row, By: ReplacedTrades.ReplacedBy(running, row.Index, row.Family, row.Owner, row.Listed)))
-            .Where(one => one.By is not null)
-            .Select(one => (one.Row, By: one.By!, On: ReplacedTrades.ClosesOn(one.By!, one.Row.Owner, one.Row.Listed, closesFrom)))
-            .Where(one => one.On <= night)
+            .Select(row => (Row: row, By: ClosingOf(row)))
+            .Where(one => one.By is { } by && by.On <= night)
+            .Select(one => (one.Row, By: one.By!))
             .ToArray();
 
         foreach (var ofOne in rows.GroupBy(one => one.Row.Ticker, StringComparer.Ordinal))
         {
             var bars = PlanBars.Of(await PlanTrades.BarsAsync(connection, null, ofOne.Key, night, cancellation));
 
-            foreach (var (row, by, on) in ofOne)
+            foreach (var (row, by) in ofOne)
             {
-                var closesOn = on!.Value;
-
-                switch (EndOf(row, by.From, closesOn, bars))
+                switch (EndOf(row, by.From, by.On, bars))
                 {
                     case { } end:
-                        ends.Add((row, end));
-                        days.Add(closesOn);
+                        ends.Add((row, by, end));
                         break;
-                    case null when SoldByItsPlan(row, closesOn, bars):
+                    case null when SoldByItsPlan(row, by.On, bars):
                         ending++;
                         break;
                     default:
@@ -297,14 +320,18 @@ public sealed class ReplacedClosing : IComponent
 
         if (ends.Count == 0)
         {
-            return ReplacedClosed.Nothing with { At = rows.Min(one => one.On) ?? closesFrom, Ending = ending, Held = held };
+            return ReplacedClosed.Nothing with { At = rows.Length > 0 ? rows.Min(one => one.By.On) : closesFrom, Ending = ending, Held = held };
         }
 
-        var closed = new ReplacedClosed(days.Min(), CountsOf(ends), ending, held);
+        var ofTests = ends.Where(one => one.By.Test).ToArray();
+        var closed = new ReplacedClosed(ends.Min(one => one.By.On), CountsOf([.. ends.Where(one => !one.By.Test).Select(one => (one.Row, one.End))]), ending, held)
+        {
+            Tests = ofTests.Length == 0 ? null : new StoppedCount(ofTests.Min(one => one.By.On), ofTests.Count(one => one.End.SoldOn is not null), ofTests.Count(one => one.End.SoldOn is null)),
+        };
 
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellation);
 
-        foreach (var (row, end) in ends)
+        foreach (var (row, _, end) in ends)
         {
             await WriteAsync(connection, transaction, row, end, cancellation);
         }
@@ -588,6 +615,10 @@ public sealed class ReplacedClosing : IComponent
         // account reads the page's book.
         public bool Own => FamilyRecords.IsLive(Owner) || Source == "heavyweight_holding";
     }
+
+    // What closes a row: the first session run without what listed it, the session it is closed at the open of, and whether it was a test
+    // that was stopped and not a version that was replaced.
+    sealed record Closing(DateOnly From, DateOnly On, bool Test);
 
     // How a row ends: its last session, the session and price it is sold at and what it made for one it held, and why.
     sealed record Ending(DateOnly On, DateOnly? SoldOn, decimal? Sale, double? Result, string? Why)

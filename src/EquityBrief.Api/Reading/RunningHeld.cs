@@ -20,6 +20,11 @@ public sealed record HeldPicker(string Index, string? RunsFrom, IReadOnlyList<st
 // see: Everything running lists each test as what its rule does and what the test does instead
 public sealed record RunningHeld(IReadOnlyList<HeldRule> Rules, IReadOnlyList<HeldPicker> Pickers, IReadOnlyList<(string Strategy, string Index)> Waiting, IReadOnlyList<string> Shared)
 {
+    // What else could become a test and waits for the operator's yes, by the key its row on the page carries.
+    public IReadOnlyList<string> Ideas { get; init; } = [];
+
+    public int Waits => Waiting.Count + Ideas.Count;
+
     public int Accounts => Rules.Count + Pickers.Count;
 
     public int Tests => Rules.Sum(rule => rule.Tests.Count) + Pickers.Sum(picker => picker.Tests.Count);
@@ -114,6 +119,47 @@ public sealed partial class ReadApi
             }
         }
 
-        return RunningHeld.Of(await Paper.RegisteredCandidatesAsync(), clock.UtcNow, await PickerVersionsAsync(), picked, partnered, await WaitingVariantsAsync());
+        return RunningHeld.Of(await Paper.RegisteredCandidatesAsync(), clock.UtcNow, await PickerVersionsAsync(), picked, partnered, await WaitingVariantsAsync()) with { Ideas = await IdeasHeldAsync() };
+    }
+
+    // Each row the store holds of an idea, a month of lessons or a picker's rule nothing runs on, counted row by row.
+    async Task<IReadOnlyList<string>> IdeasHeldAsync()
+    {
+        await using var connection = Open();
+
+        async Task<List<T>> Rows<T>(string sql, Func<Microsoft.Data.Sqlite.SqliteDataReader, T> of)
+        {
+            var rows = new List<T>();
+
+            await using var command = connection.CreateCommand();
+
+            command.CommandText = sql;
+
+            await using var reader = await command.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                rows.Add(of(reader));
+            }
+
+            return rows;
+        }
+
+        var stands = new Dictionary<long, string>();
+
+        foreach (var (survivor, state) in await Rows("SELECT survivor_id, state FROM survivor_state ORDER BY at, rowid;", reader => (reader.GetInt64(0), reader.GetString(1))))
+        {
+            stands[survivor] = state;
+        }
+
+        var made = await Rows("SELECT lesson_id, notebook_id FROM picker_version;", reader => (Lesson: reader.IsDBNull(0) ? (long?)null : reader.GetInt64(0), Rule: reader.IsDBNull(1) ? (long?)null : reader.GetInt64(1)));
+        var passed = (await Rows("SELECT id FROM notebook WHERE verdict = 'passed';", reader => reader.GetInt64(0))).ToHashSet();
+
+        return
+        [
+            .. (await Rows("SELECT id FROM survivor;", reader => reader.GetInt64(0))).Where(id => stands.GetValueOrDefault(id) == Survivors.Queued).Select(id => "idea-" + id),
+            .. (await Rows("SELECT id FROM picker_lesson WHERE outcome = 'written';", reader => reader.GetInt64(0))).Where(id => made.All(one => one.Lesson != id)).Select(id => "lessons-" + id),
+            .. (await Rows("SELECT id, notebook_id FROM picker_rule WHERE cuts IS NOT NULL AND notebook_id IS NOT NULL;", reader => (Id: reader.GetInt64(0), Test: reader.GetInt64(1)))).Where(one => passed.Contains(one.Test) && made.All(version => version.Rule != one.Test)).Select(one => "rule-" + one.Id),
+        ];
     }
 }

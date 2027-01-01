@@ -337,14 +337,14 @@ public static class StatusScreen
         }
 
         return MarkRenderer.BoardPart(MarkRenderer.PricesPart, marks.LateBars(late) + MarkRenderer.SplitNames(names) + MarkRenderer.SplitSteps(steps) + MarkRenderer.UnlistedNames(unlisted.Unlisted, unlisted.ReadOn), Capitalised(string.Join(", ", found)))
-            + MarkRenderer.BoardPart(MarkRenderer.VariantsPart, MarkRenderer.WaitingVariants(waiting), waiting.Count == 0 ? null : Counted(waiting.Count, "variant walked every night", "variants walked every night"));
+            + MarkRenderer.BoardPart(MarkRenderer.VariantsPart, MarkRenderer.WaitingVariants(waiting), waiting.Count == 0 ? null : Counted(waiting.Count, "test followed every night", "tests followed every night"));
     }
 
     static string Counted(int count, string one, string many) => string.Create(CultureInfo.InvariantCulture, $"{count} {(count == 1 ? one : many)}");
 
     public const string PricesWhat = "The night's prices: members missing, splits and the symbol list";
 
-    public const string VariantsWhat = "Variants walked in the background, waiting for a slot";
+    public const string VariantsWhat = "Tests waiting for your yes, followed each night";
 
     // The commit a surface built in the data root's folder of nights was built from, read off its copy's folder, which the
     // commit names; none for a build made anywhere else.

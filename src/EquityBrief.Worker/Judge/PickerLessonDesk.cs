@@ -17,8 +17,8 @@ namespace EquityBrief.Worker.Judge;
 // The AI stock picker learning, once a month for each index on its own: its running record's closed picks read as the weekly
 // review of the AI judge reads them, each with what the reviewer's past cases expected of it under its plan and what it came to; under 30
 // closed picks no lesson is asked; otherwise the local model under the local run's pin and lock writes up to five lessons, each
-// holding no digit and naming no stock, asked once more where refused; and a written month makes the index's new version from
-// its lessons through the judge version desk, standing on paper. Each month's row and the run's row are written once an index.
+// holding no digit and naming no stock, asked once more where refused. A written month waits for the operator's yes, which alone makes
+// the index's new version from its lessons. Each month's row and the run's row are written once an index.
 // see: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper
 public sealed class PickerLessonDesk(
     IReadingModelFeed feed,
@@ -115,19 +115,12 @@ public sealed class PickerLessonDesk(
         }
 
         var outcome = await AskAllAsync(months, cancellation);
-        var made = new List<(string Index, int Made)>();
         var ids = await WriteAsync(runId, month, started, months, outcome, cancellation);
-        var versions = new JudgeVersionDesk(clock, databaseFile);
+        var waiting = months.Zip(ids).Where(one => one.First.Outcome == PickerLessons.Written).ToArray();
 
-        foreach (var (one, id) in months.Zip(ids))
-        {
-            if (one.Outcome == PickerLessons.Written)
-            {
-                made.Add((one.Index, await versions.MakeFromLessonsAsync(one.Index, id, runId, cancellation)));
-            }
-        }
-
-        await output.WriteLineAsync(FormattableString.Invariant($"{Kind}: {months.Count} of {Indices.Count} indices read, {months.Count(one => one.Asked)} asked, {months.Count(one => one.Outcome == PickerLessons.Written)} written, {months.Count(one => one.Outcome == PickerLessons.Refused)} refused; {(made.Count == 0 ? "no version made" : string.Join(", ", made.Select(one => FormattableString.Invariant($"{IdeaGrammar.IndexWords(one.Index)} version {one.Made} on paper"))))}"));
+        // The lessons stand stored and nothing runs on them: a version is started from them on the operator's yes alone.
+        // see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
+        await output.WriteLineAsync(FormattableString.Invariant($"{Kind}: {months.Count} of {Indices.Count} indices read, {months.Count(one => one.Asked)} asked, {waiting.Length} written, {months.Count(one => one.Outcome == PickerLessons.Refused)} refused; no version made{(waiting.Length == 0 ? string.Empty : ": " + string.Join(", ", waiting.Select(one => FormattableString.Invariant($"the {IdeaGrammar.IndexWords(one.First.Index)}'s lessons wait for your yes ('picker-start --lesson {one.Second} --word')"))))}"));
 
         return outcome;
     }
