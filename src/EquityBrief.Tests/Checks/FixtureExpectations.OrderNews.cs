@@ -832,7 +832,8 @@ public partial class FixtureExpectations
     // The read's tables are named by its reader, by the migrations that made them and by the one reader of the accounts, which takes
     // from them which mornings held an order, what a day's line says of each, which stocks are being bought out and whether that has
     // changed since it last read them: no page, order or fill reads one for itself, but for a press of Wrong story, which keeps the
-    // story it marks as a morning read it, and Run's list of what each mark changed.
+    // story it marks as a morning read it, Run's list of what each mark changed, and the month's winners, which tell an order the check
+    // before the open held back.
     [Fact]
     public void TheReadsTablesAreNamedByItsReaderItsMigrationsAndTheOneReaderOfTheAccounts()
     {
@@ -844,7 +845,7 @@ public partial class FixtureExpectations
 
         Assert.True(sources.Length >= 100, $"Scanned {sources.Length} shipped source files, expected at least 100.");
         Assert.Equal(
-            ["src/EquityBrief.Api/Reading/ReadApi.NewsTest.cs", "src/EquityBrief.Api/Reading/ReadApi.WrongStory.cs", "src/EquityBrief.Data/Migrations/SchemaMigrations.cs", "src/EquityBrief.Data/PaperReads.Causes.cs", "src/EquityBrief.Data/PaperReads.Deals.cs", "src/EquityBrief.Data/PaperReads.Held.cs", "src/EquityBrief.Data/PaperReads.OrderNews.cs", "src/EquityBrief.Data/PaperReads.Replaced.cs", "src/EquityBrief.Data/PaperReads.Strategies.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Bring.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Deals.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Fetch.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Industry.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Model.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Pressed.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Stock.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Trial.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Whose.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Word.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.cs"],
+            ["src/EquityBrief.Api/Reading/ReadApi.NewsTest.cs", "src/EquityBrief.Api/Reading/ReadApi.WrongStory.cs", "src/EquityBrief.Data/Migrations/SchemaMigrations.cs", "src/EquityBrief.Data/PaperReads.Causes.cs", "src/EquityBrief.Data/PaperReads.Deals.cs", "src/EquityBrief.Data/PaperReads.Held.cs", "src/EquityBrief.Data/PaperReads.OrderNews.cs", "src/EquityBrief.Data/PaperReads.Replaced.cs", "src/EquityBrief.Data/PaperReads.Strategies.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Bring.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Deals.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Fetch.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Industry.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Model.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Pressed.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Stock.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Trial.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Whose.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Word.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.cs", "src/EquityBrief.Worker/Winners/AccountWinners.cs", "src/EquityBrief.Worker/Winners/PastWinners.cs"],
             sources.Where(file => named.IsMatch(SourceStatements.WithoutComments(File.ReadAllText(Path.Combine(Repository.Root, file))))).Order(StringComparer.Ordinal));
     }
 }

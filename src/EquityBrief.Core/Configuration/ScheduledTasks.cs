@@ -6,9 +6,9 @@ namespace EquityBrief.Core.Configuration;
 // tools/scheduled or tools/nightly is started with, and whether it works in a month's first week alone, its scheduler starting it
 // every week. A task with several times stands as a row a time where From and Until name the part of the day, in the scheduler's
 // wall clock, its time falls in; and a job no task of its own starts, being started as its named task's run ends, stands as a row
-// that follows it.
+// that follows it, naming the job before it where it is started as that one ends.
 // see: Ten scheduled tasks do the system's work, the fill checks one task of three times and the local run one of its late slot
-public sealed record NeededTask(string Name, string Words, string Job, bool FirstWeekAlone = false, TimeOnly? From = null, TimeOnly? Until = null, string? Key = null, bool Follows = false)
+public sealed record NeededTask(string Name, string Words, string Job, bool FirstWeekAlone = false, TimeOnly? From = null, TimeOnly? Until = null, string? Key = null, bool Follows = false, string? After = null)
 {
     // Whether the row stands for one time of its task.
     public bool OneTime => From is not null;
@@ -115,6 +115,7 @@ public static class ScheduledTasks
         new("EquityBrief research", "The Sunday research", "localrun --research"),
         new(Monthly, "The monthly run", "monthly", FirstWeekAlone: true),
         new(Monthly, "The verdict sums, after each monthly run", "verdict-sums", FirstWeekAlone: true, Key: "EquityBrief verdict sums", Follows: true),
+        new(Monthly, "The month's winners, after the verdict sums", "month-winners", FirstWeekAlone: true, Key: "EquityBrief month winners", Follows: true, After: "the verdict sums"),
         new("EquityBrief site sweep", "The Sunday sweep of the twenty nights", "site-sweep --nights"),
     ];
 

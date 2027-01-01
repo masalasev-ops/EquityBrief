@@ -861,6 +861,7 @@ public sealed partial class ReadApi : IComponent
             new StoreTouch(Store.NewsLabel, Touch.Read),
             new StoreTouch(Store.NewsPress, Touch.Read | Touch.Insert),
             new StoreTouch(Store.NewsTestRun, Touch.Read),
+            new StoreTouch(Store.MonthWinner, Touch.Read),
             new StoreTouch(Store.OrderStory, Touch.Read),
             new StoreTouch(Store.IndustryStory, Touch.Read),
             new StoreTouch(Store.ResearchSection, Touch.Read),

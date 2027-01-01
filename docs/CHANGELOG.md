@@ -31,6 +31,16 @@ Was, 28.9: headed "The news study of the big winners"; "**The operator can open*
 Was, the runs that wait for the operator's word: "The study's sample | 28.9 | about 1 of the local model | about 2,400 of at most 5,000", on one line.
 Why: the operator's orders of 2027-01-01, `prompts/2027-01-01-28.7b-28.9-operators-order.md` and `prompts/2027-01-01-28.7b-market-word-watch-list-your-trades-operators-order.md`.
 
+### 2027-01-01 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md, docs/RUNBOOK.md and docs/HOW_IT_WORKS.html - a page of the ten stocks that rose most in each month with one reason each, kept by a job started as the verdict sums end, at 28.6
+Authorised by: A month's winner that was missed has one reason of six and the months run from January 2019; A month to December 2026 shows what today's settings would have done and a later one what the paper accounts did; One bar draws a trade between its stop and its take-profit on every page that shows one
+Was, section 15: nothing after 15.30, and 15.22's row of a stock's plans and trades with no bar on an open trade's card.
+Was, BUILD_PLAN's 28.6: "filled for the past months once and then each month after the monthly run, as a job of its own", with nothing on what each month is read from.
+Was, RUNBOOK, of the scheduled tasks: "the monthly run, which works on a month's first Saturday alone, and the verdict sums its script starts once it has ended"; "The Run page draws fourteen rows from these ten"; and "the verdict sums are a row beside the monthly run's."
+Was, RUNBOOK, of the tools: the verdict sums' line ending on "from a clean copy of the main checkout's commit", starting nothing as they end.
+Was, RUNBOOK, of the sweep: "each index's nineteen screens as first opened".
+Was, HOW_IT_WORKS, the figure of the screens: three boxes under the Records menu and the stock's chart and report beneath them at 398.
+Why: the operator's order of 2026-12-29 for a page each month of the biggest winners nothing picked and why, with their answers of 2026-12-31 on its reasons, its first month and its mockup.
+
 ### 2027-01-01 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md, docs/RUNBOOK.md and docs/HOW_IT_WORKS.html - every news line is checked for whose news its story is, says what its story says, and can be marked as the wrong story, at 28.7a
 Authorised by: Every news line is about the right company and says what its story says, whether or not it stops a buy; What a story says of its company is kept beside its label without a figure, and an answer code cannot read is kept as unreadable with its cause; The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question; A change of the news question or its model goes live only after the marked stories are read again; The AI stock picker reads the corrected news counts with its account and record going on
 Was, section 4's News row: "its own stories alone with a line counting those left out (see: A story is a member's where its title or its opening names the company by its name or its American listing, and no other story is drawn or counted)" and "its one-sentence reason".

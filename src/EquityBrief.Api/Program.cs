@@ -5431,6 +5431,17 @@ app.MapGet(SinglePageApp.OlderScreen, async (HttpRequest request, ReadApi read) 
     return Results.Content(SinglePageApp.OlderVersionsRegion(view, within, selector, copying), "text/html; charset=utf-8");
 });
 
+// The ten stocks that rose most in a month on an index, each with the one reason our strategies did or did not make money of it.
+// see: A month's winner that was missed has one reason of six and the months run from January 2019
+app.MapGet(SinglePageApp.WinnersScreen, async (HttpRequest request, ReadApi read) =>
+{
+    var within = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
+    var view = await read.WinnersAsync(within.Code, request.Query[SinglePageApp.WinnersMonthKey].FirstOrDefault());
+    var selector = await read.NewestNightAsync() is { } counted ? Cards.Universe(within, await read.MembersByIndexAsync(counted), SinglePageApp.WinnersIndexRoute(view.Month)) : string.Empty;
+
+    return Results.Content(SinglePageApp.WinnersRegion(view, within, selector), "text/html; charset=utf-8");
+});
+
 // Whether each strategy is worth running, which opens on why the paper trades of the settings running now lost money.
 // see: The report comes first in two early parts, and no rule change is approved before the years to 2018 stand on its page
 app.MapGet(SinglePageApp.WorthScreen, async (ReadApi read) => Results.Content(SinglePageApp.WorthRegion(await read.WorthAsync(StatusSettings())), "text/html; charset=utf-8"));

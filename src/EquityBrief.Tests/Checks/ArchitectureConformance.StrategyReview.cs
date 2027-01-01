@@ -19,6 +19,11 @@ public partial class ArchitectureConformance
         .. FixtureExpectations.WhoseNewsClaims,
         .. Reading.ReadSurface.WhoseNewsPageClaims,
 
+        // The month's winners: what keeps them, their store and the page's three parts.
+        .. ComponentAccess.WinnersKeeperRows,
+        .. SchemaColumns.MonthWinnerStoreRows,
+        .. FixtureExpectations.WinnerClaims,
+
         // What each account did where the news held its order: the night's step, its component, its store and the pages' rows.
         CheckReach.Key(NightlyRunSteps.Heading, NightlyRun.AccountsStep),
         .. ComponentAccess.AccountFillerRows,

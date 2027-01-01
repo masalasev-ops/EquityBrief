@@ -96,6 +96,7 @@ public class ScheduledTasksTests
             ("EquityBrief research", "gone", "2026-12-03T21:30:02Z", null, null, null),
             ("EquityBrief monthly", "on", null, "2026-11-28T12:00:00Z", "2026-12-05T12:00:00Z", null),
             ("EquityBrief verdict sums", "on", null, "2026-11-28T18:40:00Z", "2026-12-05T12:00:00Z", null),
+            ("EquityBrief month winners", "on", null, null, "2026-12-05T12:00:00Z", null),
             ("EquityBrief site sweep", "on", null, null, "2026-12-06T23:00:00Z", null),
         ];
 
@@ -387,8 +388,8 @@ public class ScheduledTasksTests
     }
 
     // The ten tasks are the ones the runbook registers, each with the job it is started with, and the ones tools/register-tasks
-    // brings the scheduler to; the fourteen rows are those ten, the fill check's three times and its start before the open, and the
-    // sums after the monthly run.
+    // brings the scheduler to; the fifteen rows are those ten, the fill check's three times and its start before the open, the sums
+    // after the monthly run and the month's winners after them.
     // The four tasks the ten replace are registered nowhere in the runbook.
     // see: Ten scheduled tasks do the system's work, the fill checks one task of three times and the local run one of its late slot
     [Fact]
@@ -397,7 +398,7 @@ public class ScheduledTasksTests
         var runbook = File.ReadAllText(Path.Combine(Repository.Root, "docs", "RUNBOOK.md"));
         var script = File.ReadAllText(Repository.Tool("register-tasks"));
 
-        Assert.Equal((10, 14), (ScheduledTasks.TaskNames.Count, ScheduledTasks.Needed.Count));
+        Assert.Equal((10, 15), (ScheduledTasks.TaskNames.Count, ScheduledTasks.Needed.Count));
         Assert.Equal(
             ScheduledTasks.TaskNames.Order(StringComparer.Ordinal),
             System.Text.RegularExpressions.Regex.Match(script, @"\$ten = @\(([^)]*)\)").Groups[1].Value.Split(", ").Select(one => one.Trim('\'')).Order(StringComparer.Ordinal));
@@ -408,7 +409,7 @@ public class ScheduledTasksTests
             Assert.Contains(task.Job == "nightly" ? "tools\\nightly.ps1" : $"tools\\scheduled.ps1' {task.Job}", runbook, StringComparison.Ordinal);
         }
 
-        foreach (var gone in new[] { "EquityBrief verdict sums", "EquityBrief localrun early", "EquityBrief localrun late", "EquityBrief fill check morning", "EquityBrief fill check afternoon" })
+        foreach (var gone in new[] { "EquityBrief verdict sums", "EquityBrief month winners", "EquityBrief localrun early", "EquityBrief localrun late", "EquityBrief fill check morning", "EquityBrief fill check afternoon" })
         {
             Assert.DoesNotContain($"-TaskName '{gone}' -Action", runbook, StringComparison.Ordinal);
             Assert.DoesNotContain($"| `{gone}` |", runbook, StringComparison.Ordinal);
@@ -700,6 +701,37 @@ public class ScheduledTasksTests
 
         Assert.Equal("ended in an error: the Treasury refused the year 2020", ScheduleScreen.View(failed, now, NewYork).CameTo);
         Assert.Contains(Needing(ScheduledTasks.Read(root.Path), "2026-12-04T13:00:00Z"), one => one.What == view.Words);
+    }
+
+    // The month's winners follow the verdict sums as those follow the monthly run: a row with no press whose state and next time are the
+    // monthly task's, saying it starts as the sums end and which task starts those, its last run the newest start written down for it.
+    // see: A month's winner that was missed has one reason of six and the months run from January 2019
+    [Fact]
+    public void TheMonthsWinnersFollowTheVerdictSumsAndSaySo()
+    {
+        using var root = new TemporaryDirectory();
+        var now = At("2026-12-04T13:00:00Z");
+
+        Written(root.Path, Tasks, Changes, [.. Starts, "2026-11-29T03:10:00Z\tmonth-winners"]);
+
+        ScheduledTaskView Seen() => ScheduleScreen.View(Row(ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, now, NewYork), "EquityBrief month winners"), now, NewYork);
+
+        var view = Seen();
+
+        Assert.Equal(
+            ("The month's winners, after the verdict sums", "EquityBrief month winners", "Starts as the verdict sums end", "After the monthly run at 7:00 am ET on 5 Dec", false, true),
+            (view.Words, view.Key, view.Says, view.Next, view.Warns, view.Follows));
+        Assert.Equal((ScheduledTasks.Monthly, At("2026-11-29T03:10:00Z")), (view.Name, view.LastRunAt));
+
+        var row = StatusScreen.Rows(ScheduledTasks.Read(root.Path), [], [], [], now, NewYork).Single(one => one.What == view.Words);
+
+        Assert.False(row.Warns);
+        Assert.DoesNotContain("pause-press", row.Detail, StringComparison.Ordinal);
+        Assert.Contains("It has no task of its own in the computer's scheduler: it starts as the verdict sums end, and EquityBrief monthly starts those.", System.Net.WebUtility.HtmlDecode(row.Detail), StringComparison.Ordinal);
+
+        Written(root.Path, [.. Tasks.Select(line => line.Replace("EquityBrief monthly\ton", "EquityBrief monthly\toff", StringComparison.Ordinal))], Changes, Starts);
+
+        Assert.Equal(("Waits on the monthly run, whose task is switched off", "None while it is off", false), (Seen().Says, Seen().Next, Seen().Warns));
     }
 
     // The fill checks are one task of three times beside its start before the open, which reads the news, and the Run page draws each

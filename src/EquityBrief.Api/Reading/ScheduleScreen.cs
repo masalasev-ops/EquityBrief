@@ -33,7 +33,7 @@ public static class ScheduleScreen
             row.State switch
             {
                 // see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
-                _ when follows && row.State == ScheduledTasks.On => "Starts as each monthly run ends",
+                _ when follows && row.State == ScheduledTasks.On => row.Task.After is { } before ? $"Starts as {before} end" : "Starts as each monthly run ends",
                 _ when follows => "Waits on the monthly run, whose task is " + (row.State == ScheduledTasks.Off ? "switched off" : "not in the scheduler"),
                 ScheduledTasks.Off => "Switched off" + found,
                 ScheduledTasks.Gone => "Not in the scheduler" + found,
@@ -56,6 +56,7 @@ public static class ScheduleScreen
         {
             Key = row.Task.Id,
             Follows = follows,
+            After = row.Task.After,
             OneTime = row.Task.OneTime,
             Paused = row.PausedSince is { } since ? "paused by you since " + TimeZoneInfo.ConvertTime(since, zone).ToString("d MMM", CultureInfo.InvariantCulture) : null,
             LastRunAt = row.LastRun,

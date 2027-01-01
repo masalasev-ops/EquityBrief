@@ -304,9 +304,9 @@ public partial class ReadSurface
 
         var card = Blocks(run, "<section class=\"card proof-card\" id=\"scheduled-tasks\".*?</section>").Single();
 
-        Assert.Contains("data-tasks=\"14\"", card, StringComparison.Ordinal);
+        Assert.Contains("data-tasks=\"15\"", card, StringComparison.Ordinal);
         Assert.Contains("<caption>As read at 5:05 am ET</caption>", card, StringComparison.Ordinal);
-        Assert.Equal(14, System.Text.RegularExpressions.Regex.Matches(card, "<tr data-task=").Count);
+        Assert.Equal(15, System.Text.RegularExpressions.Regex.Matches(card, "<tr data-task=").Count);
 
         // The news read before the open and each fill check a row of its own with its own last and next time, read from the time that
         // started it, and the local run one row.
@@ -363,7 +363,7 @@ public partial class ReadSurface
         Assert.Subset(rows.TakeWhile(row => row.Warns).Select(row => row.Key).ToHashSet(), new HashSet<string> { "task-equitybrief-backup", "task-equitybrief-fill-check-afternoon", "task-equitybrief-research" });
         Assert.DoesNotContain(rows.SkipWhile(row => row.Warns), row => row.Warns);
         Assert.DoesNotContain(rows, row => row.Open);
-        Assert.Equal(14 - 1 + 6 + rows.Count(row => row.Key is MarkRenderer.PricesPart or MarkRenderer.VariantsPart), rows.Count);
+        Assert.Equal(15 - 1 + 6 + rows.Count(row => row.Key is MarkRenderer.PricesPart or MarkRenderer.VariantsPart), rows.Count);
         Assert.Contains(rows, row => row.Key is MarkRenderer.PricesPart or MarkRenderer.VariantsPart);
         Assert.DoesNotContain(rows, row => row.Key == "task-equitybrief-nightly");
 

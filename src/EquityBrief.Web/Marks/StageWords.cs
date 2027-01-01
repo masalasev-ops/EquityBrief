@@ -150,6 +150,7 @@ public static class StageWords
         ["loop-entry-check"] = "The other ways of buying checked",
         ["loop-month-report"] = "The monthly run's report",
         ["verdict-sums"] = "The sums behind each verdict",
+        ["month-winners"] = "The month's winners",
         ["sweep-answer"] = "A search's answer recorded",
         ["ledger-build"] = "Past cases built",
         ["ledger-build-long"] = "Past cases built over the long history",

@@ -161,6 +161,7 @@ public static partial class SiteSweep
         SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.ReachedRoute,
         SinglePageApp.PaperOrdersRoute, SinglePageApp.PaperChangedRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.SharedRoute, SinglePageApp.RunningRoute, SinglePageApp.PaperClosedRoute, SinglePageApp.PaperRuleRoute + SinglePageApp.FirstRule, SinglePageApp.PaperMineRoute, SinglePageApp.OlderRoute,
         SinglePageApp.ResearchedRoute, SinglePageApp.UniverseRoute, SinglePageApp.PickerTabRoute, SinglePageApp.PickerTradesRoute, SinglePageApp.PickerChangedRoute, SinglePageApp.PickerNightsRoute, SinglePageApp.PickerLearnsRoute,
+        SinglePageApp.WinnersRoute,
     ];
 
     // The screens drawn once for all three indices.
@@ -455,6 +456,13 @@ public static partial class SiteSweep
 
                 // see: The sweep of every page opens each of History's parts and none of the charts their findings link
                 if (path == SinglePageApp.HistoryRoute && linked != path)
+                {
+                    continue;
+                }
+
+                // The months of winners open from the newest one alone: each month once kept is never worked again, and its own page is
+                // one piece of code with the newest's.
+                if (path == SinglePageApp.WinnersRoute && linked == path && address.Contains(SinglePageApp.WinnersMonthKey + "=", StringComparison.Ordinal))
                 {
                     continue;
                 }
@@ -837,6 +845,17 @@ public static partial class SiteSweep
             }
 
             made += RunningAssertions + RunningStatementAssertions;
+        }
+
+        // see: A month's winner that was missed has one reason of six and the months run from January 2019
+        if (IsWinnersPage(page.Html))
+        {
+            foreach (var words in WinnersFaults(page.Html))
+            {
+                Say(SiteSweepResult.Counts, words);
+            }
+
+            made += WinnersAssertions;
         }
 
         if (IsRulePage(page.Html) && Universes.Offered.FirstOrDefault(one => one.Name == page.Index) is { } ruled)
@@ -1471,6 +1490,7 @@ public static partial class SiteSweep
             SinglePageApp.QueueRoute => "Queue",
             SinglePageApp.WatchRoute => "Watch list",
             SinglePageApp.HistoryRoute => "History",
+            SinglePageApp.WinnersRoute => SinglePageApp.WinnersEntry,
             SinglePageApp.LedgerRoute => "Ledger",
             SinglePageApp.LoopRoute => "Loop",
             SinglePageApp.ReviewRoute => "The review",

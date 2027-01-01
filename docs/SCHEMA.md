@@ -296,6 +296,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `take_profit_decision` | ReadApi | none | none |
 | `stop_day` | VerdictSums | none | none |
 | `verdict_basis` | VerdictSums | none | none |
+| `month_winner` | WinnersKeeper | none | none |
 | `stop_variant` | TakeProfitPaper | none | none |
 | `stop_trade` | TakeProfitPaper | none | none |
 | `run_log` | every component that writes appends | RunLog | none |
@@ -1693,6 +1694,50 @@ Grain: one row per sums run and line, from 26.14a: each half and live account, e
 Primary key: `run_id`, `index_code`, `family`, `half`.
 
 **What each line of a sums run was worked from, inserted by the verdict sums alone in its run's one transaction, and never updated or deleted** (see: The verdict sums store beside each figure what it was worked from, and a later run reuses each one whose inputs stand). A run says each line's basis over the store as it stands, through the session the newest finished run worked the line to; where it reads the same, and the session's opens, highs and lows lie within their rounding of its `prices` row, the line's rows are written again under the run as they were, and otherwise the line is worked. Where every line a run holds on an index was worked by one earlier run, its `prices` rows left aside, the pages name that run and its day, so they read as they did. A price restated for a dividend or a split paid since is the same price as it traded and moves nothing. Triggers refuse an update and a delete.
+
+### month_winner
+Grain: one row per run, index, month and place, from migration 238: the ten stocks of an index that rose most in a month, fewer where fewer rose.
+
+| Column | Type | Notes |
+|---|---|---|
+| `run_id` | TEXT | the run that worked the month, `month-winners-<instant>` |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML` |
+| `month` | TEXT | the month, as its first day |
+| `place` | INTEGER | 1 for the one that rose most, to 10 |
+| `ticker` | TEXT | a stock the index held as the month began |
+| `from_session` | TEXT | its last session before the month |
+| `from_close` | TEXT | its close then, the one its rise is counted from |
+| `to_session` | TEXT | its last session of the month |
+| `to_close` | TEXT | its close then |
+| `rose` | REAL | how far it rose as a share of the first close, a statistic |
+| `reason` | TEXT | `caught`, `not-picked`, `held-back`, `not-reached`, `no-cash`, `too-late` or `too-early` |
+| `family` | TEXT | the strategy that got furthest with it; null where none did anything |
+| `picked_on` | TEXT | the night that strategy picked it; null where none did |
+| `price` | TEXT | what its order waited for, or the most it would pay; null for a trade, and where no order could be placed |
+| `up_to` | INTEGER | 1 where that price is the most it would pay at an open |
+| `floor` | TEXT | the least it would pay at an open, for an order that has one |
+| `nearest` | TEXT | the nearest the price came while the order waited: the lowest it traded, or the open under the least it would pay |
+| `nearest_on` | TEXT | the day it did |
+| `opened_under` | INTEGER | 1 where an open under the least it would pay ended the order |
+| `stopped_on` | TEXT | the day the 8:30 check held the order back or the cash fell short |
+| `held_why` | TEXT | the reasons that morning's read stored, joined by commas |
+| `cash_left` | TEXT | what the account had left that day; null where it was enough and one share still cost more than the account puts in a stock |
+| `bought_on` | TEXT | the day it was bought; null where it was not |
+| `paid` | TEXT | the price paid |
+| `part_on` | TEXT | the day part of it was sold in the month while the rest was held |
+| `part_at` | TEXT | the price of that part |
+| `sold_on` | TEXT | the day what was left was sold, in the month |
+| `sold_at` | TEXT | the price of that sale |
+| `made` | TEXT | what every trade of that strategy in the stock had made by the month's end in dollars, after trading costs |
+| `trades` | INTEGER | how many trades of it that strategy had in the month |
+| `picker_bought_on` | TEXT | the day the AI stock picker's running account bought it, where it held it in the month |
+| `started` | TEXT | JSON on a month read off the paper accounts: each strategy whose settings began inside it, with the day |
+| `read_from` | TEXT | `past` for a month to December 2026, read from past prices, or `paper` for one read off the paper accounts |
+| `worked_at` | TEXT | UTC instant the run began |
+
+Primary key: `run_id`, `index_code`, `month`, `place`; a stock stands once in a run's month.
+
+**Each month's ten and the one reason for each, inserted by the winners keeper alone in its run's one transaction, and never updated or deleted** (see: A month's winner that was missed has one reason of six and the months run from January 2019). Every price stands as the stock's prices stood when the month was worked, after every split and dividend to then, and a split since moves none of them (see: A month to December 2026 shows what today's settings would have done and a later one what the paper accounts did). A month worked again is a later run's rows beside the earlier ones, and every reader takes the newest run's. Read by the read surface and by no rule. Triggers refuse an update and a delete.
 
 ### take_profit_day
 Grain: one row per sums run, index, family, half and take-profit level, from 24.61.

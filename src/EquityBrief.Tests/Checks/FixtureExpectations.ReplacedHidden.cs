@@ -36,6 +36,7 @@ public partial class FixtureExpectations
             "verdict_basis", "verdict_revision", "version_block", "version_score", "waiting_variant"]),
         ("the register, and what was put to the operator or pressed", [
             "candidate_register", "loop_applied", "loop_decision", "promotion_case", "promotion_case_words", "promotion_press", "promotion_swap", "provisional_setting"]),
+        ("what a month's winners came to, kept as the month stood", ["month_winner"]),
         ("the operator's own trades", ["taken_record", "taken_trade"]),
         ("a fill, read only with the trade it filled", ["trade_fill"]),
     ];

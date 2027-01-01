@@ -497,9 +497,10 @@ public partial class ArchitectureConformance
         // and 1953 with the store of the days each stock's company began being bought out and stopped being so, and 1954 with the page
         // of older versions, and 1955 with the page of everything running, and 1956 with the store of the tests stopped while they waited,
         // and 1965 with the one check of whose news a story is: its test's four stores, catalogue and matrix rows and section 17's
-        // row, and the pages' rows of the button beside a news line and of the newest test.
+        // row, and the pages' rows of the button beside a news line and of the newest test, and 1971 with the month's winners: their
+        // store, their keeper's catalogue and matrix rows and the page's three parts.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1965),
+            (789, 853, 6, 4, 855, 876, 1971),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

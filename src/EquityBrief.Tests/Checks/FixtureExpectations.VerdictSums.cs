@@ -803,6 +803,18 @@ public partial class FixtureExpectations
         Assert.True(ran >= 0 && sums > ran && exit > sums, $"Read the monthly run at {ran}, the sums at {sums} and the exit at {exit}.");
         Assert.DoesNotContain("exec dotnet \"$built\" loop-month", monthly, StringComparison.Ordinal);
 
+        // And the sums' script starts the month's winners once the sums have ended, a run over the proof page or a check starting none.
+        // see: A month's winner that was missed has one reason of six and the months run from January 2019
+        var summing = File.ReadAllText(Repository.Tool("verdict-sums"));
+        var summed = summing.IndexOf("dotnet \"$built\" verdict-sums \"${pass[@]}\" || ended=$?", StringComparison.Ordinal);
+        var stored = summing.IndexOf("if [ \"${#pass[@]}\" = 0 ]; then", StringComparison.Ordinal);
+        var winners = summing.IndexOf("bash \"$root/tools/scheduled\" month-winners > /dev/null 2>&1 < /dev/null &", StringComparison.Ordinal);
+        var ends = summing.IndexOf("exit \"$ended\"", StringComparison.Ordinal);
+
+        Assert.True(summed >= 0 && stored > summed && winners > stored && ends > winners, $"Read the sums at {summed}, the winners at {winners} and the exit at {ends}.");
+        Assert.DoesNotContain("exec dotnet \"$built\" verdict-sums", summing, StringComparison.Ordinal);
+        Assert.DoesNotContain("month-winners", monthly, StringComparison.Ordinal);
+
         foreach (var (script, steps) in new[] { ("monthly.ps1", "monthly"), ("verdict-sums.ps1", "verdict-sums") })
         {
             var text = File.ReadAllText(Repository.Tool(script));

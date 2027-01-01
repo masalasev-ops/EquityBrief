@@ -20,6 +20,9 @@ public sealed record ScheduledTaskView(string Words, string Name, string State, 
     // Whether it is a job no task of its own starts, started as its task's run ends, which has no press of its own.
     public bool Follows { get; init; }
 
+    // The job such a one is started at the end of, where that is not its task's own run.
+    public string? After { get; init; }
+
     // Whether it stands for one of the times of a task holding several, as each fill check does.
     public bool OneTime { get; init; }
 }

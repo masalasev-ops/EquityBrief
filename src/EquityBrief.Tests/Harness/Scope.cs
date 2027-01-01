@@ -5766,6 +5766,31 @@ internal static class Scope
             Verdict.Pass,
             "a constructed story's words read over its title and opening and no further, each question sent the title and as much of the text as it reads, what a story says held to its length by the schema it is answered under and left off where it holds a figure, the aim met at one line in twenty and missed at one in nineteen or with one piece of real bad news newly missed, and each figure read off the document against its constant",
             ByExpectations),
+        // Each month's ten stocks that rose most and the one reason for each: what keeps them, their store and the page's parts.
+        [CheckReach.Key(StoresTable, "Month winners")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store a month is kept once with its run's own row, one worked again stands beside its first working and is the one read, and an index whose accounts do not come out keeps nothing",
+            ByMigration),
+        [CheckReach.Key(CatalogueTable, "Winners keeper")] = new Scoped(
+            Verdict.Pass,
+            "the class declares every store the row names and no other and no feed, each reconciled against the row; and over a constructed store the months to December 2026 are worked only on the word that asks for them, one whose last session is not stored waits for a later run, and one of the paper accounts is kept with no word asked",
+            ByAccess),
+        [CheckReach.Key(MatrixTable, "Winners keeper")] = new Scoped(
+            Verdict.Pass,
+            "every cell of the row is asserted against the declaration, the blanks included",
+            ByAccess),
+        [CheckReach.Key("15.31 The month's winners", "The ten stocks that rose most")] = new Scoped(
+            Verdict.Pass,
+            "a constructed month's ten and the one reason for each worked by hand from their prices, their orders and their accounts, once from past prices and once off the paper accounts, every reason among them; and the page's rows read back with each day, price and sum, a stock its index no longer holds with no link, a month of fewer than ten saying so, and its boxes of the index and the bar's menu always the same one",
+            ByExpectations),
+        [CheckReach.Key("15.31 The month's winners", "The reasons and their counts")] = new Scoped(
+            Verdict.Pass,
+            "over constructed months each box's count is the rows that carry its reason, its meaning drawn only once pressed with the winners it answers in every month kept, an earlier month than December 2026 drawing a dash for the 8:30 check, both of the operator's sentences on the page, and the sweep finding each count and each state put wrong",
+            ByExpectations),
+        [CheckReach.Key("15.31 The month's winners", "The months of a year")] = new Scoped(
+            Verdict.Pass,
+            "over constructed months each row of the year counts the newest working's rows of its month, its foot adds its rows, the month shown is marked, and the sweep finds a row that does not add up to its month and a foot that does not add up to its rows",
+            ByExpectations),
         [CheckReach.Key(StoresTable, "Order agreements")] = new Scoped(
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store each filing a company's sale is told from is kept once with its words and fetched on no later morning, a stock's with an order and every other member's",
@@ -9194,6 +9219,9 @@ internal static class Scope
         [CheckReach.Key("15.21 Paper trading", "Everything running")] = "28.5b",
         [CheckReach.Key("15.9 Name", "Wrong story")] = "28.7a",
         [CheckReach.Key("15.10 Run", "The test of the news lines")] = "28.7a",
+        [CheckReach.Key("15.31 The month's winners", "The ten stocks that rose most")] = "28.6",
+        [CheckReach.Key("15.31 The month's winners", "The reasons and their counts")] = "28.6",
+        [CheckReach.Key("15.31 The month's winners", "The months of a year")] = "28.6",
         [CheckReach.Key("15.21 Paper trading", "Why the paper trades lost money")] = "27.2a",
         [CheckReach.Key("15.24 Home", "A past night's picks")] = "24.15",
         [CheckReach.Key("15.24 Home", "What has happened since")] = "24.15",
@@ -9830,6 +9858,7 @@ internal static class Scope
         "15.28 Reached today",
         "15.29 The AI judge's review",
         "15.30 The bar",
+        "15.31 The month's winners",
         "15.11 How a reason's record is displayed",
     ];
 

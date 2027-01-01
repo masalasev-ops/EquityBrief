@@ -21,6 +21,19 @@ public static class HandRuns
     // night carries the night's order changes, the proof and the sweep.
     static readonly string[] WaitedFor = ["nightly", "judge-pick", "picks-proof", "site-sweep", "fill-check", RunningWork.AfterNight];
 
+    // The runs that wait and are held as one started by hand, whoever starts them: the month's winners are started as the verdict sums
+    // end, at whatever hour that is.
+    static readonly string[] AlwaysWait = ["month-winners"];
+
+    // Takes the scheduler's mark off such a run as it begins, before anything reads it.
+    public static void TakeTheMarkOff(string verb, Marks? marks = null)
+    {
+        if (AlwaysWait.Contains(verb, StringComparer.Ordinal))
+        {
+            (marks ?? Own).Set(StartedByKey, string.Empty);
+        }
+    }
+
     // Where a run's marks are read and its own is set, the process's environment wherever none is handed in.
     public sealed record Marks(Func<string, string?> Read, Action<string, string> Set);
 

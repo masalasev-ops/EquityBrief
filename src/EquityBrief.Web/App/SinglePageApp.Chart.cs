@@ -569,6 +569,7 @@ public sealed partial class SinglePageApp
         ["/screens/queue"] = "Queue",
         ["/screens/watch"] = "Watch list",
         ["/screens/history"] = "History",
+        [WinnersScreen] = WinnersEntry,
         ["/screens/marking"] = "Marking",
         [FindRoute] = "Find",
         [LightRoute] = "The light in the bar",

@@ -243,6 +243,11 @@ public sealed partial class MarkRenderer
         var (wordsIn, sold) = (WordsIn(plan), plan.Kind == Core.Paper.OrderStatus.Sold);
 
         html.Append(wordsIn is null && plan.Words.Length > 0 ? Formatted($"<p class=\"sk-words\" data-words>{Escaped(plan.Words)}</p>") : string.Empty);
+
+        // see: One bar draws a trade between its stop and its take-profit on every page that shows one
+        html.Append(plan.Stated is { Open: true } standing && !sold
+            ? Track(standing, plan.Stop, plan.TakeProfit, !plan.Picker && standing.Trade.Trail is not null ? "give-up price" : "stop", "take-profit")
+            : string.Empty);
         html.Append("<dl>");
         html.Append(plan.Bought is { } bought
             ? TradeRow(BoughtRow, bought, wordsIn)

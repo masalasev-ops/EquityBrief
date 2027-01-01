@@ -591,11 +591,11 @@ public partial class ReadSurface
         var nights = Enumerable.Range(1, 25).Select(day => new DateOnly(2026, 10, day)).ToArray();
         var addresses = MainScreens.Addresses(nights);
 
-        // Three indices of nineteen screens, nine of them Paper trading's, the older versions' as it opens with none picked among
-        // them, none of them Past picks and one the picker's nights, the ten shared, and for the newest night and each of the 20
+        // Three indices of twenty screens, nine of them Paper trading's, the older versions' as it opens with none picked among
+        // them, none of them Past picks, one the picker's nights and one the month's winners, the ten shared, and for the newest night and each of the 20
         // before it its Home and its Plans on each index and its Run page.
         // see: An earlier night's Home is drawn ahead and swept on every index, since its night picker opens the index being read
-        Assert.Equal((3 * 19) + 10 + (21 * 7), addresses.Count);
+        Assert.Equal((3 * 20) + 10 + (21 * 7), addresses.Count);
         Assert.Equal(addresses.Count, addresses.Distinct().Count());
         Assert.Equal(new DateOnly(2026, 10, 5), MainScreens.EarliestNight(nights));
         Assert.Contains("#/home/2026-10-05", addresses);
@@ -608,12 +608,12 @@ public partial class ReadSurface
         // A night's seven follow one another, the newest night's first.
         Assert.Equal(
             ["#/home/2026-10-25", "#/night/2026-10-25", "#/home/2026-10-25?universe=400", "#/night/2026-10-25?universe=400", "#/home/2026-10-25?universe=600", "#/night/2026-10-25?universe=600", "#/run/2026-10-25", "#/home/2026-10-24"],
-            addresses.Skip(67).Take(8));
+            addresses.Skip(70).Take(8));
 
         // One stock's page on each index holding a member, before the nights.
         var stocks = MainScreens.Addresses(nights, new Dictionary<string, string> { ["GSPC"] = "A", ["SML"] = "AAP" });
 
-        Assert.Equal(["#/chart/A", "#/chart/AAP", "#/home/2026-10-25"], stocks.Skip(67).Take(3));
+        Assert.Equal(["#/chart/A", "#/chart/AAP", "#/home/2026-10-25"], stocks.Skip(70).Take(3));
         Assert.Equal(addresses.Count + 2, stocks.Count);
 
         // Each is asked for under the name the shell's own ask is kept under, and by the endpoint that answers it.
