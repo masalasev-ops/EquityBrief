@@ -2860,8 +2860,8 @@ static int NoVerb()
         "'news-test' reads every story marked by hand and every one the operator marked wrong under the news question, holds each answer against its mark and stores what they came to, which '--pin' waits for, " +
         "with '--load <file>' keeping the marked stories of a file, and " +
         "'news-study' studies what the news before a buy said of our own finished trades and changes nothing that trades: '--draw <folder>' draws 300 of them from the saved orders of the shared account test, " +
-        "'--first' asks the news provider and the local model of the first 20, '--rest --word' reads the others once the operator has seen those, with what the model suggests written down between the two halves, and " +
-        "'--write <file>' writes all it holds to one file, '--winners' reads the big winners' news and as many other stocks' with the calls that are left once every trade is read, and " +
+        "'--tickers <file>' keeps the earlier tickers looked up by hand, '--read --word' asks the news provider and the local model of every trade on the operator's word, each beside its index's fund and with the market's news, with what the model suggests written down between the two halves, and " +
+        "'--write <file>' writes all it holds to one file, '--winners' draws the big winners and as many other stocks with the calls that are left once every trade is read, and started again reads their news, and " +
         "'--write-winners <file>' writes those, and " +
         "'news-fill --days <n>' stores the articles of the last n days from the news feed's dated query, one a day, " +
         "for the names the index holds, and " +
@@ -6261,8 +6261,8 @@ static async Task<int> NewsTest(string[] args)
     return result is null ? 1 : 0;
 }
 
-// The study of what the news before a buy said of our own finished trades, one step a start: drawn, its first twenty read, the rest
-// on the operator's word, and all of it written to a file.
+// The study of what the news before a buy said of our own finished trades, one step a start: drawn, the earlier tickers looked up by
+// hand kept, every trade read on the operator's word, and all of it written to a file; then the big winners the same way.
 // see: The news study reads 300 of our own finished trades before the big winners, all within the same 5,000 calls
 static async Task<int> NewsStudy(string[] args)
 {
@@ -6299,12 +6299,12 @@ static async Task<int> NewsStudy(string[] args)
     var (well, said) = args.Skip(1).ToArray() switch
     {
         ["--draw", var folder] => await study.DrawAsync(folder),
-        ["--first"] => await study.ReadAsync(rest: false),
-        ["--rest", "--word"] => await study.ReadAsync(rest: true),
+        ["--tickers", var file] => await study.TickersAsync(file),
+        ["--read", "--word"] => await study.ReadAsync(),
         ["--write", var file] => await study.WriteAsync(file),
         ["--winners"] => await study.WinnersAsync(Console.WriteLine),
         ["--write-winners", var file] => await study.WriteWinnersAsync(file),
-        _ => (false, $"{TradeNewsStudy.Verb}: it takes '--draw <folder>', '--first', '--rest --word' once the operator has seen the first ones, '--write <file>', '--winners' once every trade is read, or '--write-winners <file>'."),
+        _ => (false, $"{TradeNewsStudy.Verb}: it takes '--draw <folder>', '--tickers <file>', '--read --word' on the operator's word, '--write <file>', '--winners' once every trade is read, or '--write-winners <file>'."),
     };
 
     (well ? Console.Out : Console.Error).WriteLine(said);

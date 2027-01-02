@@ -21228,3 +21228,33 @@ Carried:    - the draw and the first 20 on the live store, then the operator's l
             - the suggestions, the later half, each figure worked again by a second program, and the report.
             - the winners read with the calls that are left, 30 of them read by hand against their stories, and the same report's second part.
               It works each month's ten from the stored prices itself, so it does not wait for the page of winners to be filled.
+
+### 28.9 - correction: each trade of the news study stands beside its index's fund and is read with the market's news   2027-01-01
+
+Queue:      done, 28.0 to 28.7; in progress, this and the rest of 28.9, then the second part of 28.8; next, the close, on the operator's
+            word.
+Ordered:    by the operator on 2027-01-01 once they had seen the first 20 trades, word for word in
+            `prompts/2027-01-01-28.8-28.9-operators-answers.md`, its second part.
+Built:      - *beside the fund.* What the index's fund made over each trade's own days, shown to the model with the earlier half's ends. Each
+              suggestion is counted on the later half by which trades made money and by which were ahead of the fund, and one that only
+              picks out the weeks the whole market rose or fell in is said to.
+            - *four figures a trade,* by code from closes before the buy: how old the main story was, how far the stock had moved since it,
+              and how far the stock and the fund had each moved over the 30 days before. A suggestion resting on one is answered by code.
+            - *the market's news,* a month asked for once and shared by every trade whose days fall in it, and a seventh question on it.
+            - *earlier tickers,* looked up by hand and kept. A trade with no story of its own is left unread until someone has looked.
+            - *Nasdaq's own news* leaves out the stories that name it only as where another company trades.
+            - *all 300 alike.* The first 20 are read again with the others, and what their first reading stored stays as it is.
+Checks:     the store refuses a story, a figure or an answer of the later half until the suggestions stand.
+Moved:      no pinned file of a live rule changed, and none of the verdict sums'.
+Guide:      unchanged. It tells of no study that changes nothing the tool does.
+Tests:      7,158, 4 more than the entry above.
+Mutated:    by a rule stated before the run, each thing an added or changed line decides made the plainest wrong one: 118 planted, 106
+            caught at once. The twelve that were not got a check each, six of them what the store refuses, and all 118 are caught now.
+Claims:     1,986, 5 more: the five stores the trades are read into.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 7,158 of 7,158 tests ran with none failed, migrations 0 to
+            242 with none pending, schema version 242, against `data-ci` and never `data`; the phase report 74 tables, 1,986
+            claims, 1,986 passing, none out of scope and none unexamined, 2,004 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - the 300 read on the live store, the suggestions, each figure worked again by a second program, and the report.
+            - the winners with the calls that are left, 30 of them read by hand, and the same report's second part.

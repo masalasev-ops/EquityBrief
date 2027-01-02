@@ -64,8 +64,8 @@ public partial class FixtureExpectations
     {
         StudyStory[] stories =
         [
-            new("Acme  Works wins\nan order", new DateTimeOffset(2024, 3, 4, 13, 5, 0, TimeSpan.Zero), "Ships are ordered.", "wire", OfIndustry: false),
-            new("Acme Works raises its outlook", new DateTimeOffset(2024, 3, 20, 21, 0, 0, TimeSpan.Zero), new string('x', 1300), "wire", OfIndustry: false),
+            new("Acme  Works wins\nan order", new DateTimeOffset(2024, 3, 4, 13, 5, 0, TimeSpan.Zero), "Ships are ordered.", "wire", StudyStory.Company),
+            new("Acme Works raises its outlook", new DateTimeOffset(2024, 3, 20, 21, 0, 0, TimeSpan.Zero), new string('x', 1300), "wire", StudyStory.Company),
         ];
 
         Assert.Equal(
@@ -233,60 +233,82 @@ public partial class FixtureExpectations
         // Nothing of the winners before every one of our own trades is read.
         clock.Advance(TimeSpan.FromMinutes(1));
         Assert.Equal((false, "news-study: 12 of our own trades are not read yet, and the winners are read with the calls those leave."), await StudyOver(store, quiet, trades, clock: clock).WinnersAsync());
-        await StudyOver(store, quiet, trades, clock: clock).ReadAsync(rest: false);
+        await StudyOver(store, quiet, trades, clock: clock).TickersAsync(await StudyTickersFileAsync(store, StudyNoneEarlier()));
         clock.Advance(TimeSpan.FromMinutes(1));
-        await StudyOver(store, quiet, trades, clock: clock).ReadAsync(rest: true);
-        Assert.Equal(["120"], Query(store, "SELECT SUM(calls) FROM news_study_call;"));
+        await StudyOver(store, quiet, trades, clock: clock).ReadAsync();
+        Assert.Equal(["130"], Query(store, "SELECT SUM(calls) FROM news_study_call;"));
 
-        // A hundred and seventy named, fifty kept and a hundred and twenty spent leave none; sixty more read one winner and one other stock on
-        // each index.
+        // A hundred and thirty are spent and fifty kept. Of sixty-five left a tenth is kept for earlier tickers, which leaves fifty-nine and no
+        // pair on each index; of sixty-six it leaves the sixty that read one winner and one other stock on each.
         clock.Advance(TimeSpan.FromMinutes(1));
-        Assert.Equal((false, "news-study: 0 news calls are left, too few to read one winner and one other stock on each index."), await StudyOver(store, quiet, trades, most: 170, clock: clock).WinnersAsync());
+        Assert.Equal((false, "news-study: 65 news calls are left, too few to read one winner and one other stock on each index."), await StudyOver(store, quiet, trades, most: 245, clock: clock).WinnersAsync());
         Assert.Equal(["0"], Query(store, "SELECT COUNT(*) FROM news_study_stock;"));
 
-        // Each stock that rose has a story a month before, one in its month and one planted after the month's last close; the others have none.
+        // Each stock that rose has a story a month before, one in its month and one planted after the month's last close; the others have none
+        // under the ticker they trade under now, and the one of them that changed it was called Former before.
+        static string Called(string ticker) => (ticker == "OLDL" ? "Former " : "Name ") + ticker;
+
         var news = new StockNews(
             (from index in new[] { "G", "M", "S" }
              from at in Enumerable.Range(0, 10)
-             select $"W{index}{(char)('A' + at)}").ToDictionary(ticker => ticker, ticker => (List<NewsArticle>)
+             select $"W{index}{(char)('A' + at)}").Append("OLDL").ToDictionary(ticker => ticker, ticker => (List<NewsArticle>)
              [
                  .. new[] { new DateTimeOffset(2018, 12, 12, 15, 0, 0, TimeSpan.Zero), new DateTimeOffset(2019, 1, 11, 15, 0, 0, TimeSpan.Zero), new DateTimeOffset(2019, 2, 11, 15, 0, 0, TimeSpan.Zero) }
-                     .Select(day => new NewsArticle(day, FormattableString.Invariant($"Name {ticker} Works wins an order in {day:MMMM}"), FormattableString.Invariant($"https://example.invalid/{ticker}/{day:yyyyMMdd}"), "example.invalid", [ticker], "Ships are ordered.", [ticker])),
-                 new(new DateTimeOffset(2019, 1, 31, 21, 0, 0, TimeSpan.Zero), $"Name {ticker} Works PLANTED AT THE CLOSE", $"https://example.invalid/{ticker}/january", "example.invalid", [ticker], "It rose.", [ticker]),
-                 new(new DateTimeOffset(2019, 2, 28, 21, 0, 0, TimeSpan.Zero), $"Name {ticker} Works PLANTED AT THE CLOSE", $"https://example.invalid/{ticker}/february", "example.invalid", [ticker], "It rose.", [ticker]),
+                     .Select(day => new NewsArticle(day, FormattableString.Invariant($"{Called(ticker)} Works wins an order in {day:MMMM}"), FormattableString.Invariant($"https://example.invalid/{ticker}/{day:yyyyMMdd}"), "example.invalid", [ticker], "Ships are ordered.", [ticker])),
+                 new(new DateTimeOffset(2019, 1, 31, 21, 0, 0, TimeSpan.Zero), $"{Called(ticker)} Works PLANTED AT THE CLOSE", $"https://example.invalid/{ticker}/january", "example.invalid", [ticker], "It rose.", [ticker]),
+                 new(new DateTimeOffset(2019, 2, 28, 21, 0, 0, TimeSpan.Zero), $"{Called(ticker)} Works PLANTED AT THE CLOSE", $"https://example.invalid/{ticker}/february", "example.invalid", [ticker], "It rose.", [ticker]),
              ]));
 
         // In January a stock has two stories up to its last close, December's and its own; in February three, January's two before its own.
         var model = new StudyModel(request => $"{{\"story\":{(request.Text.Contains("in February", StringComparison.Ordinal) ? 3 : 2)},\"happened\":\"Ships are ordered.\",\"kind\":\"a contract or an order\",\"way\":\"good for the company\",\"new\":\"new\",\"expected\":\"better than expected\"}}");
 
-        Assert.Equal((true, "news-study: 6 of 6 stocks' months read. 180 of the 230 news calls are spent."), await StudyOver(store, news, model, most: 230, clock: clock).WinnersAsync());
+        // The first start draws and reads nothing, each stock named with its month so its earlier tickers can be looked up.
+        var (drew, drawn) = await StudyOver(store, news, model, most: 246, clock: clock).WinnersAsync();
+
+        Assert.True(drew);
+        Assert.Equal($"news-study: 6 stocks are drawn: {string.Join(", ", Query(store, "SELECT ticker || ' ' || substr(month, 1, 7) FROM news_study_stock ORDER BY number;"))}. Look up what they traded under before, store it with 'news-study --tickers <file>' and run 'news-study --winners' again to read them.", drawn);
+        Assert.Empty(news.Asked);
+
+        // The three that did not win have no story, and are left unread until someone has looked them up; one of them traded as OLDL.
+        var others = Query(store, "SELECT ticker FROM news_study_stock WHERE winner = 0 ORDER BY number;");
+
+        clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal(
+            (false, $"news-study: 3 of 6 stocks' months read, then it ended: no story of its own is found for 3 of them and nobody has looked up whether the stock traded under another ticker then: {string.Join(", ", others)}. Store what is found with 'news-study --tickers <file>' and run it again. 190 of the 5,000 news calls are spent."),
+            await StudyOver(store, news, model, clock: clock).WinnersAsync());
+        clock.Advance(TimeSpan.FromMinutes(1));
+        await StudyOver(store, news, model, clock: clock).TickersAsync(await StudyTickersFileAsync(store, new(others[0], "OLDL", null, new DateOnly(2019, 3, 31), "Former OLDL Works Inc", "r"), new(others[1], null, null, null, null, "r"), new(others[2], null, null, null, null, "r")));
+        clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal((true, "news-study: 3 of 6 stocks' months read. 230 of the 5,000 news calls are spent."), await StudyOver(store, news, model, clock: clock).WinnersAsync());
 
         Assert.Equal(["1|GSPC|1|12", "2|GSPC|0|12", "3|MID|1|12", "4|MID|0|12", "5|SML|1|12", "6|SML|0|12"], Query(store, "SELECT number, index_code, winner, members FROM news_study_stock ORDER BY number;"));
         Assert.Equal(["3"], Query(store, "SELECT COUNT(*) FROM news_study_stock AS w JOIN news_study_stock AS o ON o.number = w.number + 1 AND o.month = w.month AND o.index_code = w.index_code WHERE w.winner = 1 AND w.ticker LIKE 'W%' AND o.ticker LIKE 'L%';"));
         Assert.Equal(["6"], Query(store, "SELECT COUNT(*) FROM news_study_stock WHERE company = 'NAME ' || ticker || ' WORKS INC';"));
-        Assert.Equal(["0|no news|3", "1|answered|3"], Query(store, "SELECT s.winner, a.outcome, COUNT(*) FROM news_study_answer AS a JOIN news_study_stock AS s ON s.number = a.number WHERE a.study = 'winners' GROUP BY s.winner, a.outcome ORDER BY s.winner;"));
+        Assert.Equal(["0|answered|1", "0|no news|2", "1|answered|3"], Query(store, "SELECT s.winner, a.outcome, COUNT(*) FROM news_study_answer AS a JOIN news_study_stock AS s ON s.number = a.number WHERE a.study = 'winners' GROUP BY s.winner, a.outcome ORDER BY s.winner, a.outcome;"));
 
-        // Each was asked for a month at a time, the month before and its own to the last session of it.
-        Assert.Equal(12, news.Asked.Count);
+        // Each was asked for a month at a time, the month before and its own to the last session of it, and the one that changed its ticker
+        // under both of them.
+        Assert.Equal(20, news.Asked.Count);
+        Assert.Equal(2, news.Asked.Count(asked => asked.Ticker == "OLDL"));
         Assert.All(news.Asked, asked => Assert.Equal(1, asked.From.Day));
-        Assert.Equal(["winners|12|60"], Query(store, "SELECT study, COUNT(*), SUM(calls) FROM news_study_call WHERE study = 'winners' GROUP BY study;"));
+        Assert.Equal(["winners|20|100"], Query(store, "SELECT study, COUNT(*), SUM(calls) FROM news_study_call WHERE study = 'winners' GROUP BY study;"));
 
         // Nothing from a month's last close on was handed over or kept, and no request says which stock rose, by how much or at what price.
         Assert.Equal(["0"], Query(store, "SELECT COUNT(*) FROM news_study_story AS t JOIN news_study_stock AS s ON s.number = t.number WHERE t.study = 'winners' AND t.title LIKE '%PLANTED%' AND substr(t.published_at, 1, 7) = substr(s.month, 1, 7);"));
-        Assert.Equal(3, model.Asked.Count);
+        Assert.Equal(4, model.Asked.Count);
         Assert.All(model.Asked, request =>
         {
             Assert.Equal(WinnerQuestion.System, request.Instruction);
             Assert.DoesNotContain("winner", request.Text, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("%", request.Text, StringComparison.Ordinal);
-            Assert.Matches(@"^Company: NAME (W\w\w) WORKS INC \(\1\)\nIndustry: not known\n\nThe stories:\n\[1\] ", request.Text);
+            Assert.Matches(@"^Company: NAME ([WL]\w\w) WORKS INC \(\1\)\nIndustry: not known\n\nThe stories:\n\[1\] ", request.Text);
             Assert.Equal(4, request.Text.Split("\n\n").Length - (request.Text.Contains("in February", StringComparison.Ordinal) ? 1 : 0));
         });
 
         // Started again it draws nothing and asks nothing.
         clock.Advance(TimeSpan.FromMinutes(1));
-        Assert.Equal((true, "news-study: 0 of 6 stocks' months read. 180 of the 230 news calls are spent."), await StudyOver(store, news, model, most: 230, clock: clock).WinnersAsync());
-        Assert.Equal((12, 3), (news.Asked.Count, model.Asked.Count));
+        Assert.Equal((true, "news-study: 0 of 6 stocks' months read. 230 of the 5,000 news calls are spent."), await StudyOver(store, news, model, clock: clock).WinnersAsync());
+        Assert.Equal((20, 4), (news.Asked.Count, model.Asked.Count));
         Assert.Throws<SqliteException>(() => store.Execute("UPDATE news_study_stock SET run_id = 'x';"));
         Assert.Throws<SqliteException>(() => store.Execute("DELETE FROM news_study_stock;"));
 
@@ -315,7 +337,7 @@ public partial class FixtureExpectations
             Assert.Equal(21, winner.GetProperty("sessions").EnumerateArray().Count(one => string.CompareOrdinal(one[0].GetString(), winner.GetProperty("to").GetString()) > 0));
         }
 
-        Assert.Equal((WinnerCheck.AnyGoodNews, 3, 0), (written.RootElement.GetProperty("found")[0].GetProperty("kind").GetString(), written.RootElement.GetProperty("found")[0].GetProperty("winners").GetInt32(), written.RootElement.GetProperty("found")[0].GetProperty("others").GetInt32()));
+        Assert.Equal((WinnerCheck.AnyGoodNews, 3, 1), (written.RootElement.GetProperty("found")[0].GetProperty("kind").GetString(), written.RootElement.GetProperty("found")[0].GetProperty("winners").GetInt32(), written.RootElement.GetProperty("found")[0].GetProperty("others").GetInt32()));
         Assert.Equal(JsonValueKind.Null, written.RootElement.GetProperty("found")[0].GetProperty("chance").ValueKind);
     }
 
@@ -343,8 +365,9 @@ public partial class FixtureExpectations
             }
 
             await Study(5000).DrawAsync(folder);
-            await Study(5000).ReadAsync(rest: false);
-            await Study(5000).ReadAsync(rest: true);
+            await Study(5000).TickersAsync(await StudyTickersFileAsync(store,
+                [.. StudyNoneEarlier(), .. from index in new[] { "G", "M", "S" } from at in Enumerable.Range(0, 12) select new StudyTicker($"{(at < 10 ? "W" : "L")}{index}{(char)('A' + at)}", null, null, null, null, "r")]));
+            await Study(5000).ReadAsync();
 
             return (store, Study);
         }
@@ -353,15 +376,17 @@ public partial class FixtureExpectations
 
         using var held = store;
 
+        Assert.StartsWith("news-study: 12 stocks are drawn: ", (await study(320).WinnersAsync()).Said, StringComparison.Ordinal);
+
         Directory.CreateDirectory(Path.Combine(store.Root, EquityBrief.Core.Configuration.RunningWork.FolderName));
 
         using (new FileStream(Path.Combine(store.Root, EquityBrief.Core.Configuration.RunningWork.FolderName, "nightly-999999999.lock"), FileMode.Create, FileAccess.ReadWrite, FileShare.None, 4096, FileOptions.DeleteOnClose))
         {
-            Assert.Equal((false, "news-study: 0 of 12 stocks' months read, then it ended: the night runs, so run it again once that has finished. 120 of the 290 news calls are spent."), await study(290).WinnersAsync());
+            Assert.Equal((false, "news-study: 0 of 12 stocks' months read, then it ended: the night runs, so run it again once that has finished. 130 of the 320 news calls are spent."), await study(320).WinnersAsync());
         }
 
         Assert.Equal(["2019-01-01|12"], Query(store, "SELECT month, COUNT(*) FROM news_study_stock GROUP BY month;"));
-        Assert.Equal((false, "news-study: 3 of 12 stocks' months read, then it ended: the 200 news calls are spent but the 50 kept for a request asked again. 150 of the 200 news calls are spent."), await study(200).WinnersAsync());
+        Assert.Equal((false, "news-study: 3 of 12 stocks' months read, then it ended: the 210 news calls are spent but the 50 kept for a request asked again. 160 of the 210 news calls are spent."), await study(210).WinnersAsync());
 
         var file = Path.Combine(store.Root, "winners.json");
 
@@ -376,7 +401,7 @@ public partial class FixtureExpectations
 
         using var alike = same;
 
-        Assert.Equal((false, "news-study: on SML only 0 winners can be drawn, and 2 are asked, so no winner is drawn."), await again(290).WinnersAsync());
+        Assert.Equal((false, "news-study: on SML only 0 winners can be drawn, and 2 are asked, so no winner is drawn."), await again(320).WinnersAsync());
         Assert.Equal(["0"], Query(same, "SELECT COUNT(*) FROM news_study_stock;"));
     }
 }

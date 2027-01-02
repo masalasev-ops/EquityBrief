@@ -361,6 +361,13 @@ public enum Store
     NewsStudyCall,
     NewsStudyStory,
     NewsStudyAnswer,
+    // The same trades read with the market's news beside the company's: its tickers looked up, the market's months, each story, each
+    // trade's figures beside its fund and each answer, which no rule reads either.
+    NewsStudyTicker,
+    NewsStudyMarket,
+    NewsStudyTradeStory,
+    NewsStudyTradeFigure,
+    NewsStudyTradeAnswer,
     OrderAgreement,
     StockDeal,
     IndustryStory,
