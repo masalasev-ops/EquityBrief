@@ -180,7 +180,7 @@ public static class RegisterVerb
             return 1;
         }
 
-        var registrar = new CandidateRegistrar(clock, databaseFile);
+        var registrar = new CandidateRegistrar(clock, databaseFile) { AsksForThePast = true };
         var replay = new FamilyReplay(clock, databaseFile);
         var runId = RunIdAt(clock.UtcNow);
 

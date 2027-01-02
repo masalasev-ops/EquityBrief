@@ -135,6 +135,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `waiting_variant` | CandidateRegistrar | none | none |
 | `waiting_variant_stop` | CandidateRegistrar | none | none |
 | `waiting_variant_trade` | WaitingVariants | none | none |
+| `test_past` | TestPast | none | none |
 | `recipe` | RecipeDesk | none | none |
 | `recipe_run` | RecipeDesk | none | none |
 | `recipe_reading` | RecipeDesk | none | none |
@@ -4054,6 +4055,37 @@ Grain: one row per waiting variant stopped before it had a place, from migration
 Primary key: `waiting_id`.
 
 **Inserted by the candidate registrar alone, and never updated or deleted** (see: A test the operator stops leaves every page but the older versions, its trades sold at the next open and every row of it kept). A variant stopped once is never stopped again. The waiting variants step walks none that holds a row here, no list of waiting tests draws it, and its row in `waiting_variant` and its orders in `waiting_variant_trade` stay. Read by the read surface for the older versions page alone.
+
+### test_past
+Grain: one row per new test, span of years and working of its result on past prices beside the rule it is a test of, from migration 240.
+
+| Column | Type | Notes |
+|---|---|---|
+| `evaluator` | TEXT | the evaluator the rule is registered under, which the test would be too |
+| `index_code` | TEXT | the index both run on, `GSPC`, `MID` or `SML` |
+| `family` | TEXT | the strategy |
+| `settings` | TEXT | the test's settings, as the register writes them |
+| `rule_settings` | TEXT | the rule's settings it was worked beside, written the same way |
+| `half` | TEXT | `long` for the years to 2018 or `recent` for those from 2019, constrained in the table |
+| `worked_at` | TEXT | UTC instant the working began |
+| `from_session` | TEXT | the first session walked |
+| `to_session` | TEXT | the last |
+| `runs` | INTEGER | how many runs each account was walked over, never fewer than 100 |
+| `rule_middle` | TEXT | what the rule's account ended with in the middle run, a price |
+| `rule_low` | TEXT | in the lowest, a price |
+| `rule_high` | TEXT | in the highest, a price |
+| `rule_trades` | INTEGER | the trades it bought, the middle of the runs' own counts |
+| `test_middle` | TEXT | what the test's account ended with in the middle run, a price |
+| `test_low` | TEXT | in the lowest, a price |
+| `test_high` | TEXT | in the highest, a price |
+| `test_trades` | INTEGER | the trades it bought, the middle of the runs' own counts |
+| `ahead` | INTEGER | the runs the test ended with more than its rule |
+| `fund_end` | TEXT | what the index's fund became over the same sessions, a price |
+| `run_id` | TEXT | the command's run on the run log |
+
+Primary key: `evaluator`, `index_code`, `family`, `settings`, `rule_settings`, `half`, `worked_at`.
+
+**Inserted by the test's past alone, and never updated or deleted** (see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices) (see: A test of an account is judged by the middle of at least 100 runs and never by one). A result counts for a test only where both settings are the ones asked about, so one worked beside settings the rule no longer runs at stays and is read for nothing. Read by the registrar before a new test starts, and by the read surface for the page of everything running.
 
 ### waiting_variant_trade
 Grain: one row per waiting variant and order of its live rule placed after its `walked_from`, once the order has ended under the variant's floor.

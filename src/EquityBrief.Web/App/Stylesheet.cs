@@ -1863,9 +1863,11 @@ b.probable-none,dd.probable-none{font-weight:500;color:var(--soft)}
 .er-table td{padding:8px 10px 8px 0;border-bottom:1px solid var(--hair);vertical-align:top;color:var(--ink-2);height:auto;text-align:left}
 .er-table .r{text-align:right;white-space:nowrap} .er-table .nw{white-space:nowrap} .er-table .ch,.er-table .nm b{color:var(--ink)} .er-name{width:18%} .er-does{width:26%}
 .er-table .nm a{color:var(--ink);font-weight:600} .er-table .nm small{display:block;color:var(--soft);font-size:12px} .er-none{margin:0;color:var(--soft)} .er-note{margin:8px 0 0;font-size:12.5px;color:var(--soft)}
+.er-table tr:has(+ .er-past)>td{border-bottom:0} .er-half{display:grid;grid-template-columns:7.5em repeat(4,minmax(0,1fr));gap:2px 14px;padding:0 0 6px} .er-half b{color:var(--ink);font-weight:600} .er-made i{display:block;font-style:normal;font-size:12px;color:var(--soft)} .er-made b,.er-made small{display:block} .er-made small{font-size:12px;color:var(--soft)}
 @media (max-width:900px){.er-lay{grid-template-columns:minmax(0,1fr)} .er-rail{grid-template-columns:1fr 1fr} .er-pick{flex-direction:column;gap:0}}
 @media (max-width:760px){.er-it{padding:7px 8px} .er-it[aria-current]{padding:6px 7px} .er-it .er-itv,.er-it .er-itm{font-size:12px} .er-table thead{display:none} .er-table,.er-table tbody,.er-table tr,.er-table td{display:block}
- .er-table tr{padding:10px 0;border-bottom:1px solid var(--hair)} .er-table td,.er-table td.r{border:0;padding:1px 0;text-align:left;white-space:normal} .er-table td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
+ .er-table tr{padding:10px 0;border-bottom:1px solid var(--hair)} .er-table td,.er-table td.r{border:0;padding:1px 0;text-align:left;white-space:normal} .er-table td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}
+ .er-table tr:has(+ .er-past){border-bottom:0;padding-bottom:4px} .er-table .er-past{padding-top:0} .er-half{grid-template-columns:repeat(2,minmax(0,1fr))} .er-half .er-years{grid-column:1/-1}}
 /* the month's winners: the indexes as boxes beside the month, the seven counts as one row of small boxes that each open what they mean, the ten a line each and the year's months as a table whose rows stand as boxes on a phone */
 .winners .card{margin-bottom:14px} .winners .ap-title{margin:16px 0 12px}
 .w-pick{display:flex;flex-wrap:wrap;gap:12px 18px;justify-content:space-between;align-items:center;margin:0 0 12px}

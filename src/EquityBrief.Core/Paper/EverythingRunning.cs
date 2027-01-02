@@ -53,6 +53,32 @@ public sealed record WaitingIdea(string Key, string Strategy, string Index, IRea
     public IdeaLine? Idea { get; init; }
 
     public TestLine? Line { get; init; }
+
+    // A group of stocks' line where it is one, and the cut points either line's readings are held to.
+    public BookLine? Book { get; init; }
+
+    public IReadOnlyDictionary<string, double[]> Cuts { get; init; } = new Dictionary<string, double[]>(StringComparer.Ordinal);
+
+    // What it made on past prices as the test it would be, beside its rule as it runs now; none where that is not worked.
+    public IReadOnlyList<TestPastHalf> Past { get; init; } = [];
+
+    // Why no test can do what it asks; none where one can.
+    public string? NeverRuns => Idea is { } line ? Survivors.CannotRunYet(line) : null;
+
+    // The settings it would run at beside a rule; none where its line cannot be stated as settings.
+    public IReadOnlyDictionary<string, double>? SettingsBeside(IReadOnlyDictionary<string, double> running)
+    {
+        try
+        {
+            return Idea is { } line && NeverRuns is null ? Survivors.Parameters(line, running, Cuts)
+                : Book is { } book ? Survivors.BookParameters(book, running, Cuts)
+                : null;
+        }
+        catch (Exception unstated) when (unstated is ArgumentException or KeyNotFoundException)
+        {
+            return null;
+        }
+    }
 }
 
 // What runs on paper now, read off the register as it stands and nowhere else, so a test added, changed or stopped is listed so at once.
@@ -191,7 +217,7 @@ public static class EverythingRunning
     // alike told apart. One that also chooses by a reading, one of a group of stocks and one of the AI stock picker's keep the words
     // they came with.
     // see: No test starts by itself, and each new one waits for the operator's yes with its result on past prices
-    public static IReadOnlyList<WaitingIdea> Told(IReadOnlyList<WaitingIdea> ideas, IReadOnlyList<CandidateRow> register, DateTimeOffset at)
+    public static IReadOnlyList<WaitingIdea> Told(IReadOnlyList<WaitingIdea> ideas, IReadOnlyList<CandidateRow> register, DateTimeOffset at, IReadOnlyList<TestPastRow>? pasts = null)
     {
         var told = ideas.ToArray();
 
@@ -222,6 +248,14 @@ public static class EverythingRunning
             for (var place = 0; place < moved.Count; place++)
             {
                 told[moved[place].At] = told[moved[place].At] with { Line = lines[place] ?? TestWords.SameAsItsRule };
+            }
+
+            for (var place = 0; place < told.Length; place++)
+            {
+                if (pasts is not null && told[place] is var waits && waits.Strategy == strategy.Strategy && waits.Index == strategy.Index && waits.SettingsBeside(running) is { } beside)
+                {
+                    told[place] = waits with { Past = TestPasts.Of(pasts, NewTest.Of(strategy.Index, strategy.Strategy, live, beside)) };
+                }
             }
         }
 

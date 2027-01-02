@@ -30,7 +30,7 @@ public partial class FixtureExpectations
 
     static readonly string[] ScheduledScripts = ["nightly", "offpeak", "localrun", "monthly", "verdict-sums", "site-sweep", "backup", "publish-site", "scheduled", "schedule", "ledger-build"];
 
-    [GeneratedRegex(@"(?:\bregistrar|Registrar\((?:[^()]|\([^()]*\))*\))\s*\.(?<call>(?:Register|Replace|Correct)\w*Async)\(|\.(?<call>MakePastCasesAsync|MakeHeldDroppedAsync|StartLessonsAsync|StartRuleAsync)\(|SurvivorDesk\((?:[^()]|\([^()]*\))*\)\s*\.(?<call>StartAsync)\(", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?:\bregistrar|Registrar\((?:[^()]|\([^()]*\))*\)(?:\s*\{[^{}]*\})?)\s*\.(?<call>(?:Register|Replace|Correct)\w*Async)\(|\.(?<call>MakePastCasesAsync|MakeHeldDroppedAsync|StartLessonsAsync|StartRuleAsync)\(|SurvivorDesk\((?:[^()]|\([^()]*\))*\)\s*\.(?<call>StartAsync)\(", RegexOptions.CultureInvariant)]
     private static partial Regex CallThatStarts();
 
     [GeneratedRegex(@"INSERT INTO (?<table>candidate_register|waiting_variant|picker_version|picker_version_event)\s*\(", RegexOptions.CultureInvariant)]
@@ -77,6 +77,16 @@ public partial class FixtureExpectations
                 ],
                 CallThatStarts(),
                 "call"));
+
+        // The two that start a new test beside a rule ask for its result on past prices. The others move a live rule on the operator's
+        // approval, or start one of the AI stock picker's versions, which can have none.
+        foreach (var file in new[] { "RegisterVerb.cs", "SurvivorDesk.cs" })
+        {
+            var made = Regex.Matches(shipped.Single(source => source.File == file).Text, @"new CandidateRegistrar\([^()]*\)(?<asks> \{ AsksForThePast = true \})?");
+
+            Assert.NotEmpty(made);
+            Assert.All(made, one => Assert.True(one.Groups["asks"].Success, $"{file} starts a test without asking for its past result."));
+        }
 
         // No script a scheduler calls names a command that starts one, nor does a step of the off-peak run.
         foreach (var script in ScheduledScripts)

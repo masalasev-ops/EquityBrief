@@ -26,7 +26,7 @@ public sealed partial class ReadApi
         }
 
         IReadOnlyList<RunningStrategy> strategies = [.. EverythingRunning.Of(register, now), .. picks.Count == 0 ? [] : new[] { new RunningStrategy(EverythingRunning.Picker, picks) }];
-        var (waiting, ideas) = (EverythingRunning.Waiting(entered, register, now), EverythingRunning.Told(await WaitingIdeasAsync(), register, now));
+        var (waiting, ideas) = (EverythingRunning.Waiting(entered, register, now), EverythingRunning.Told(await WaitingIdeasAsync(), register, now, await Paper.TestPastsAsync()));
         var picked = EverythingRunningView.Pick(asked, strategies, waiting.Count + ideas.Count);
         var shared = new List<RunningShared>();
 

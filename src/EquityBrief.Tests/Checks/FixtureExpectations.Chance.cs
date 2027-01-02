@@ -223,7 +223,7 @@ public partial class FixtureExpectations
         Assert.Equal(["register", RegisterVerb.FamilyAgain, BreakoutRule.Name, "--evidence"], words[..4]);
 
         var at = frozenAt.AddHours(3);
-        var (code, said) = await RegisterVerbAt(store, at, words[1..]);
+        var (code, said) = await RegisterWorkedAt(store, at, words[1..]);
         var lines = said.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
 
         Assert.True(code == 0, said);

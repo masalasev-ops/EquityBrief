@@ -108,21 +108,7 @@ public sealed class SharedGather(IClock clock, string databaseFile, string dataR
                 throw new InvalidOperationException($"the {family} book on {index} could not be walked at its running settings, so the shared account would be without it");
             }
 
-            var parameters = CandidateEvaluator.Read(row.Parameters);
-            var exit = BookExits.Of(family, index);
-            var holdings = family == QualityRule.Name ? QualityCandidate.SettingsOf(parameters).Holdings : PaperBooks.BookHoldings;
-            var (recent, early) = VerdictWalks.BookHalves(
-                over.Read,
-                family,
-                tape,
-                book((exit.Moves, exit.Multiple), exit.Half, exit.Placing),
-                holdings,
-                rebuilt: true,
-                output.WriteLine,
-                (book, exit),
-                RankedBy(index, family, parameters, tape, over.Inputs.Quality, over.Inputs.Improving));
-
-            await Add(family, rule, VerdictWalks.WalkOf(over, family), [early, recent]);
+            await Add(family, rule, VerdictWalks.WalkOf(over, family), BookHalvesOf(over.Read, over.Inputs.Quality, over.Inputs.Improving, index, family, row, tape, book, output));
         }
 
         return new SharedPicks(
@@ -137,6 +123,45 @@ public sealed class SharedGather(IClock clock, string databaseFile, string dataR
             Industries = strategies.SelectMany(one => one.Halves).SelectMany(half => half.Picks).Select(pick => pick.Ticker).Distinct(StringComparer.Ordinal)
                 .Where(stood.ContainsKey).ToDictionary(ticker => ticker, ticker => stood[ticker], StringComparer.Ordinal),
         };
+    }
+
+    // One rule's two halves at the settings its row states, the row standing in its running rule's place: a price strategy's off the one
+    // walk of its live rule, and a monthly one's holdings at the exit it trades.
+    public static async Task<IReadOnlyList<VerdictHalf>> HalvesOfAsync(VerdictWalks.LongRead over, string index, string family, RegisterRow row, TextWriter output, CancellationToken cancellation)
+    {
+        if (family is not (QualityRule.Name or HeavyweightRule.Name or ImprovingRule.Name))
+        {
+            var walk = VerdictWalks.WalkOf(over, family);
+
+            return [.. new[] { VerdictHalf.Long, VerdictHalf.Recent }.Select(half => VerdictWalks.HalfOf(half, over.Read, walk, over.Inputs.Standing, over.Inputs.Approved, family, output.WriteLine))];
+        }
+
+        var lay = await VerdictWalks.BookLayAsync(over, output, cancellation);
+        var (_, _, tape, book) = BookRisk.LiveBooks([row], index, lay, over.Inputs.Quality, over.Inputs.Improving).FirstOrDefault(one => one.Rule == row.Candidate);
+
+        return tape is null || book is null
+            ? throw new InvalidOperationException($"the {family} book on {index} could not be walked at the settings given")
+            : BookHalvesOf(over.Read, over.Inputs.Quality, over.Inputs.Improving, index, family, row, tape, book, output);
+    }
+
+    // A monthly rule's holdings in each half, the earlier years first, at the number of holdings its own row states.
+    public static IReadOnlyList<VerdictHalf> BookHalvesOf(LoopRead read, QualityLay? quality, ImprovingLay? improving, string index, string family, RegisterRow row, HeavyweightTape tape, LiveBookWalk book, TextWriter output)
+    {
+        var parameters = CandidateEvaluator.Read(row.Parameters);
+        var exit = BookExits.Of(family, index);
+        var holdings = family == QualityRule.Name ? QualityCandidate.SettingsOf(parameters).Holdings : PaperBooks.BookHoldings;
+        var (recent, early) = VerdictWalks.BookHalves(
+            read,
+            family,
+            tape,
+            book((exit.Moves, exit.Multiple), exit.Half, exit.Placing),
+            holdings,
+            rebuilt: true,
+            output.WriteLine,
+            (book, exit),
+            RankedBy(index, family, parameters, tape, quality, improving));
+
+        return [early, recent];
     }
 
     // What a monthly strategy ranks its picks by on the night it chose them: Quality the share of its checks passed and then how

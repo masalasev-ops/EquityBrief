@@ -38,21 +38,21 @@ public partial class FixtureExpectations
     [Fact]
     public void ASurvivorWaitsForTheOperatorsYesOrForAPartItsSetupCannotRunAndNoneMakesRoomForAnother()
     {
-        // From the January pin move its setup runs a time limit and a cap a night of its own; it cannot run every setup it keeps
-        // or a loose event, and each of those queues and says why.
+        // From the January pin move its setup runs a time limit and a cap a night of its own; it cannot run every setup it keeps, and one
+        // asking that queues and says why. One whose first result left its rule's checks out runs with them, its result worked again so.
         Assert.Null(Survivors.CannotRunYet(Survivor(Runs)));
         Assert.Null(Survivors.CannotRunYet(Survivor(Runs.Replace("sell after 63", "sell after 20", StringComparison.Ordinal))));
         Assert.Null(Survivors.CannotRunYet(Survivor(Runs.Replace("cap 5", "cap 3", StringComparison.Ordinal))));
         Assert.Contains("buys every setup it keeps", Survivors.CannotRunYet(Survivor(Runs.Replace(" · cap 5 a night by strength highest", string.Empty, StringComparison.Ordinal))), StringComparison.Ordinal);
-        Assert.Contains("loose gates", Survivors.CannotRunYet(Survivor(Runs.Replace("breakout(500)", "breakout(500) loose", StringComparison.Ordinal))), StringComparison.Ordinal);
+        Assert.Null(Survivors.CannotRunYet(Survivor(Runs.Replace("breakout(500)", "breakout(500) loose", StringComparison.Ordinal))));
         Assert.Equal(60, IdeaGrammar.FamilyTimeLimit("drift"));
         Assert.Contains(60, IdeaGrammar.SessionLimits);
 
         // One its setup can run waits for the operator's yes, whatever room the setup has, and one it cannot says the part.
         Assert.Equal(new SurvivorAdmission(Survivors.Queued, "It passed its test on past prices. It starts as a test only when you say yes."), Survivors.Waits(Survivor(Runs)));
         Assert.Equal(
-            new SurvivorAdmission(Survivors.Queued, "Its setup's variants buy only what its live setting passes, and the line reads every setup its loose gates pass."),
-            Survivors.Waits(Survivor(Runs.Replace("breakout(500)", "breakout(500) loose", StringComparison.Ordinal))));
+            new SurvivorAdmission(Survivors.Queued, "Its setup lists at most a number a night in an order, and the line buys every setup it keeps."),
+            Survivors.Waits(Survivor(Runs.Replace(" · cap 5 a night by strength highest", string.Empty, StringComparison.Ordinal))));
 
         // Room: a setup holding eight rules takes a ninth, and one holding nine takes none, saying one of its eight tests is stopped first.
         Assert.Equal(9, Survivors.Room);

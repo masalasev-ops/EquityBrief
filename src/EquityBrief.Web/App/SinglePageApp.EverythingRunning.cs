@@ -199,7 +199,7 @@ public sealed partial class SinglePageApp
         WaitingIdea[] told = [.. view.Ideas.Where(idea => idea.Line is not null)];
         WaitingIdea[] others = [.. view.Ideas.Where(idea => idea.Line is null)];
 
-        html.Append(RunningNotYet(view.Ideas));
+        html.Append(RunningNotYet(view.Ideas)).Append(RunningPastRead(view.Ideas));
 
         if (told.Length > 0)
         {
@@ -207,7 +207,8 @@ public sealed partial class SinglePageApp
 
             foreach (var idea in told)
             {
-                html.Append(Invariant($"<tr data-running-waits=\"{Escaped(idea.Key)}\" data-idea-of=\"{Escaped(idea.Strategy)} {Escaped(idea.Index)}\" data-changes=\"{idea.Line!.Changes}\"><td class=\"nm\">{RunningWhere(idea.Strategy, idea.Index)}<small>{Escaped(idea.Line.Name)}</small>{RunningMoreThanOne(idea.Line)}</td>{RunningTwoSides(idea.Line)}<td class=\"nw\" data-l=\"Waiting since\">{idea.Since:d MMM}</td></tr>"));
+                html.Append(Invariant($"<tr data-running-waits=\"{Escaped(idea.Key)}\" data-idea-of=\"{Escaped(idea.Strategy)} {Escaped(idea.Index)}\" data-changes=\"{idea.Line!.Changes}\"><td class=\"nm\">{RunningWhere(idea.Strategy, idea.Index)}<small>{Escaped(idea.Line.Name)}</small>{RunningMoreThanOne(idea.Line)}{RunningUnworked(idea)}</td>{RunningTwoSides(idea.Line)}<td class=\"nw\" data-l=\"Waiting since\">{idea.Since:d MMM}</td></tr>"));
+                html.Append(RunningPast(idea, 4));
             }
 
             html.Append("</tbody></table>");
@@ -219,27 +220,14 @@ public sealed partial class SinglePageApp
 
             foreach (var idea in others)
             {
-                html.Append(Invariant($"<tr data-running-waits=\"{Escaped(idea.Key)}\"><td class=\"nm\">{RunningWhere(idea.Strategy, idea.Index)}</td><td class=\"ch\" data-l=\"What it would do\">{RunningSaid(idea.Says)}</td><td class=\"nw\" data-l=\"Waiting since\">{idea.Since:d MMM}</td></tr>"));
+                html.Append(Invariant($"<tr data-running-waits=\"{Escaped(idea.Key)}\"><td class=\"nm\">{RunningWhere(idea.Strategy, idea.Index)}{RunningUnworked(idea)}</td><td class=\"ch\" data-l=\"What it would do\">{RunningSaid(idea.Says)}</td><td class=\"nw\" data-l=\"Waiting since\">{idea.Since:d MMM}</td></tr>"));
+                html.Append(RunningPast(idea, 3));
             }
 
             html.Append("</tbody></table>");
         }
 
         return html.ToString();
-    }
-
-    // How many of the ideas waiting could not start even on a yes, and why, those whose result leaves out checks their rule makes told
-    // apart from those asking what no test does.
-    static string RunningNotYet(IReadOnlyList<WaitingIdea> ideas)
-    {
-        IdeaLine[] held = [.. ideas.Select(idea => idea.Idea).OfType<IdeaLine>().Where(line => Survivors.CannotRunYet(line) is not null)];
-        var without = held.Count(Survivors.LeavesChecksOut);
-
-        string Said(int count, string one, string many) => count == 0 ? string.Empty
-            : Invariant($"<p class=\"er-note\" data-running-not-yet=\"{count}\">{count:#,0} of these can't start yet, even with your yes. {(count == 1 ? one : many)}</p>");
-
-        return Said(without, "Its result on past prices leaves out checks its rule makes, and a test can't leave those out yet.", "Their results on past prices leave out checks their rule makes, and a test can't leave those out yet.")
-            + Said(held.Length - without, "It asks for something a test can't do yet.", "They ask for something a test can't do yet.");
     }
 
     static string RunningWhere(string strategy, string index) =>

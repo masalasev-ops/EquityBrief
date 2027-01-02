@@ -68,6 +68,26 @@ public static class RunningSettings
         return running;
     }
 
+    // The strategy, the index and the register's row of a rule that runs as of an instant, by the name it is registered under; none for a
+    // name no strategy runs by.
+    public static (string Index, string Strategy, CandidateRow Live)? RuleNamed(IReadOnlyList<CandidateRow> register, DateTimeOffset at, string rule)
+    {
+        foreach (var index in Indexes)
+        {
+            foreach (var strategy in Strategies)
+            {
+                var (live, _) = RuleRegister.LiveAndVariants(RuleRegister.Standing(strategy, index == QualityRule.LargeIndex, OwnStepCandidate.NameOf(index), register, DateOnly.FromDateTime(at.UtcDateTime), at));
+
+                if (live is not null && live.Candidate == rule)
+                {
+                    return (index, strategy, live);
+                }
+            }
+        }
+
+        return null;
+    }
+
     static RunningSetting? OfOne(IReadOnlyList<CandidateRow> register, string index, string strategy, DateTimeOffset at)
     {
         var (large, name) = (index == QualityRule.LargeIndex, OwnStepCandidate.NameOf(index));

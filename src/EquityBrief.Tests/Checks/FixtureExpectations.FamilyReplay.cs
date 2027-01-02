@@ -93,7 +93,7 @@ public partial class FixtureExpectations
         // night its record holds, reading 2026-10-02's inputs though the store now holds 2026-10-05's bars, and each
         // reproduces its trades.
         var again = new DateTimeOffset(2026, 10, 3, 12, 0, 0, TimeSpan.Zero);
-        var (code, said) = await RegisterVerbAt(store, again, RegisterVerb.FamilyAgain, BreakoutRule.Name, "--evidence", "a change of code");
+        var (code, said) = await RegisterWorkedAt(store, again, RegisterVerb.FamilyAgain, BreakoutRule.Name, "--evidence", "a change of code");
 
         Assert.Equal(0, code);
         Assert.Contains($"replay: '{LiveBreakoutRule}' carries its record on: reproduced its 3 trade(s) over 1 night(s) from 2026-10-02", said, StringComparison.Ordinal);
@@ -126,7 +126,7 @@ public partial class FixtureExpectations
         store.Execute($"UPDATE family_trade SET ended_on = '2026-10-05', result = 1.0 WHERE candidate = '{LiveBreakoutRule}' AND ticker = 'BA';");
 
         var again = new DateTimeOffset(2026, 10, 3, 12, 0, 0, TimeSpan.Zero);
-        var (code, said) = await RegisterVerbAt(store, again, RegisterVerb.FamilyAgain, BreakoutRule.Name, "--evidence", "a change of code");
+        var (code, said) = await RegisterWorkedAt(store, again, RegisterVerb.FamilyAgain, BreakoutRule.Name, "--evidence", "a change of code");
 
         const string Differed = "BA on 2026-10-02 ends still open in the replay and on 2026-10-05 at 1.000 in the record";
 
@@ -153,7 +153,7 @@ public partial class FixtureExpectations
     static async Task ReplayFinds(TemporaryStore store, string? differed)
     {
         var again = new DateTimeOffset(2026, 10, 3, 12, 0, 0, TimeSpan.Zero);
-        var (code, said) = await RegisterVerbAt(store, again, RegisterVerb.FamilyAgain, BreakoutRule.Name, "--evidence", "a change of code");
+        var (code, said) = await RegisterWorkedAt(store, again, RegisterVerb.FamilyAgain, BreakoutRule.Name, "--evidence", "a change of code");
         var rows = ReplayRows(store);
 
         Assert.Equal(0, code);
@@ -322,13 +322,13 @@ public partial class FixtureExpectations
 
         var first = new DateTimeOffset(2026, 10, 3, 12, 0, 0, TimeSpan.Zero);
 
-        Assert.Equal(0, (await RegisterVerbAt(store, first, RegisterVerb.FamilyAgain, BreakoutRule.Name, "--evidence", "a change of code")).Code);
+        Assert.Equal(0, (await RegisterWorkedAt(store, first, RegisterVerb.FamilyAgain, BreakoutRule.Name, "--evidence", "a change of code")).Code);
 
         store.Execute(
             "INSERT INTO family_trade (candidate, ticker, session_date, family, place, entry, stop, target, risk_moves, reward_to_risk, cap) " +
             $"SELECT '{TheSetupFamilies.BreakoutExpected.Candidate}', ticker, '2026-10-05', family, place, entry, stop, target, risk_moves, reward_to_risk, cap FROM family_trade WHERE candidate = '{LiveBreakoutRule}' AND ticker = 'BA';");
 
-        var (code, said) = await RegisterVerbAt(store, first.AddHours(6), RegisterVerb.FamilyAgain, BreakoutRule.Name, "--evidence", "a change of code");
+        var (code, said) = await RegisterWorkedAt(store, first.AddHours(6), RegisterVerb.FamilyAgain, BreakoutRule.Name, "--evidence", "a change of code");
 
         Assert.Equal(0, code);
         Assert.Contains($"replay: '{TheSetupFamilies.BreakoutExpected.Candidate}' restarts its record at this registration: {FamilyReplay.NotReplayedOnItsReadings}", said, StringComparison.Ordinal);

@@ -116,12 +116,18 @@ public partial class ReadSurface
     static string[] Misstated(string page, RunningHeld held) => [.. SiteSweep.RunningStatements(page, held)];
 
     // A row of the page as its cells' words: the test's name, what the rule does, what the test does and its effect.
+    // What a waiting idea with no result on past prices says under its name.
+    const string Owed = " No past result yet";
+
     static string[] RunningRow(string page, string key)
     {
         var row = Regex.Match(page, $"<tr data-running-(?:test|waits)=\"{Regex.Escape(key)}\".*?</tr>", RegexOptions.Singleline).Value;
 
-        return [.. Regex.Matches(row, "<td[^>]*>(?<cell>.*?)</td>", RegexOptions.Singleline).Select(cell => Regex.Replace(Regex.Replace(WebUtility.HtmlDecode(cell.Groups["cell"].Value), "<[^>]+>", " "), "\\s+", " ").Trim())];
+        return [.. Regex.Matches(row, "<td[^>]*>(?<cell>.*?)</td>", RegexOptions.Singleline).Select(cell => Spaced(cell.Groups["cell"].Value))];
     }
+
+    // The words of a piece of a page, those of two elements kept apart.
+    static string Spaced(string html) => Regex.Replace(Regex.Replace(WebUtility.HtmlDecode(html), "<[^>]+>", " "), "\\s+", " ").Trim();
 
     [Fact]
     public void EveryTestIsListedUnderItsRuleAndTheTotalsAreWhatTheRegisterHolds()
@@ -265,8 +271,8 @@ public partial class ReadSurface
 
         Assert.Contains("<b>14 on paper:</b> 3 main accounts, 2 shared accounts, 4 tests and 5 waiting.", page, StringComparison.Ordinal);
         Assert.Contains("No test starts by itself. Each one here is only followed until you say yes, and holds no account. A strategy has room for 8 tests on an index.</p>", page, StringComparison.Ordinal);
-        Assert.Equal([$"{StrategyNames.Of("breakout")}, S&P 500", IdeaWords.Plain(idea.Words), "3 Dec"], RunningRow(page, "idea-1"));
-        Assert.Equal([$"{StrategyNames.Of(QualityRule.Name)}, S&P 400", IdeaWords.Plain(book.Words), "10 Dec"], RunningRow(page, "idea-2"));
+        Assert.Equal([$"{StrategyNames.Of("breakout")}, S&P 500{Owed}", IdeaWords.Plain(idea.Words), "3 Dec"], RunningRow(page, "idea-1"));
+        Assert.Equal([$"{StrategyNames.Of(QualityRule.Name)}, S&P 400{Owed}", IdeaWords.Plain(book.Words), "10 Dec"], RunningRow(page, "idea-2"));
         Assert.Equal(["AI stock picker, S&P 500", WaitingIdea.WithLessons + " Leave out stocks that just doubled.", "5 Dec"], RunningRow(page, "lessons-1"));
         Assert.Equal(["AI stock picker, S&P 600", "Buys the calmest stocks near a high.", "6 Dec"], RunningRow(page, "rule-1"));
         Assert.DoesNotContain("volume_ratio", page, StringComparison.Ordinal);
@@ -344,23 +350,23 @@ public partial class ReadSurface
 
         // One that moves the rule's strength, dip and market says each on both sides, one that leaves its room to rise alone says
         // nothing of that, and one that moves it as well says it too.
-        Assert.Equal([Where + "Accepts a weaker stock: number 4 " + TestLine.MoreThanOne, $"{Strong} {Small} {Open}", $"{Weaker} A dip of 1 to 5 {Lower}", "3 Dec"], RunningRow(page, "idea-4"));
+        Assert.Equal([Where + "Accepts a weaker stock: number 4 " + TestLine.MoreThanOne + Owed, $"{Strong} {Small} {Open}", $"{Weaker} A dip of 1 to 5 {Lower}", "3 Dec"], RunningRow(page, "idea-4"));
         Assert.Equal(
-            [Where + "Accepts a weaker stock: number 9 " + TestLine.MoreThanOne, $"{Strong} {Small} {Open}", $"Stronger than half of it over the past year A dip of 1.5 to 5 {Lower}", "3 Dec"],
+            [Where + "Accepts a weaker stock: number 9 " + TestLine.MoreThanOne + Owed, $"{Strong} {Small} {Open}", $"Stronger than half of it over the past year A dip of 1.5 to 5 {Lower}", "3 Dec"],
             RunningRow(page, "idea-9"));
         Assert.Equal([$"{Strong} {Small} Room to rise at least 2 times the risk {Open}", $"{Weaker} A dip of 1 to 4 Room to rise at least 1.5 times {Lower}", "3 Dec"], RunningRow(page, "idea-1")[1..]);
 
         // The one thing none of the others does is in its name, and the market's share is the line's own.
         Assert.Equal(
             [
-                Where + "Accepts a weaker stock: turns back up within 1 " + TestLine.MoreThanOne,
+                Where + "Accepts a weaker stock: turns back up within 1 " + TestLine.MoreThanOne + Owed,
                 $"{Strong} {Small} Turns back up within 8 trading days Room to rise at least 2 times the risk {Open}",
                 $"{Weaker} A dip of 1 to 5 Turns back up within 1 Room to rise at least 2.5 times {Lower}", "3 Dec",
             ],
             RunningRow(page, "idea-10"));
         Assert.StartsWith(Where + "Accepts a weaker stock: a support level of any strength", RunningRow(page, "idea-14")[0], StringComparison.Ordinal);
         Assert.Equal(
-            (Where + "Accepts a weaker stock: buys only while 45% of the index's stocks are above their 200-day average " + TestLine.MoreThanOne, $"{Weaker} A dip of 1 to 5 Room to rise at least 1.5 times {Lower.Replace("40%", "45%", StringComparison.Ordinal)}"),
+            (Where + "Accepts a weaker stock: buys only while 45% of the index's stocks are above their 200-day average " + TestLine.MoreThanOne + Owed, $"{Weaker} A dip of 1 to 5 Room to rise at least 1.5 times {Lower.Replace("40%", "45%", StringComparison.Ordinal)}"),
             (RunningRow(page, "idea-7")[0], RunningRow(page, "idea-7")[2]));
 
         // Each of the fifteen has a name of its own, and no setting stands without words.
@@ -369,8 +375,64 @@ public partial class ReadSurface
         Assert.Equal(MidLines.Length, names.Distinct(StringComparer.Ordinal).Count());
         Assert.DoesNotContain(TestWords.NoWords, page, StringComparison.Ordinal);
 
-        // None could start on a yes, since each was worked without the rule's own other checks.
-        Assert.Contains("data-running-not-yet=\"15\">15 of these can't start yet, even with your yes. Their results on past prices leave out checks their rule makes, and a test can't leave those out yet.</p>", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
+        // None could start on a yes until what it made on past prices beside the rule is worked. One is, in both spans of years, and another
+        // in the later alone: each then stands with its rule and the fund under it, and the rest are still owed theirs.
+        Assert.Contains("data-running-owed=\"15\">15 of these have no result on past prices beside their rule as it runs now, so they can't start, even with your yes.</p>", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-past-read", page, StringComparison.Ordinal);
+
+        var desk = new Worker.Loop.SurvivorDesk(FixedClock.At(RunsAt, SessionZones.UnitedStates), store.DatabaseFile);
+
+        Checks.FixtureExpectations.PastStored(store, (await desk.TestOfAsync(4)).Test!, half: "long");
+        Checks.FixtureExpectations.PastStored(store, (await desk.TestOfAsync(4)).Test!);
+        Checks.FixtureExpectations.PastStored(store, (await desk.TestOfAsync(9)).Test!);
+
+        using var later = new Host(store.Root, FixedClock.At(RunsAt.AddMinutes(1), SessionZones.UnitedStates));
+        using var reader = later.CreateClient();
+        var worked = await reader.GetStringAsync("/screens/paper/running?universe=400&of=waiting");
+
+        string[] Beneath(string key) =>
+            [.. Regex.Matches(Regex.Match(worked, $"<tr class=\"er-past\" data-past-of=\"{key}\"[^>]*>.*?</tr>", RegexOptions.Singleline).Value, "<div class=\"er-half\"[^>]*>(?<half>.*?)</div>", RegexOptions.Singleline).Select(half => Spaced(half.Groups["half"].Value))];
+
+        const string Later = "2019 to 2026 This test $330,000 $210,000 to $450,000, 800 trades The rule $300,000 $200,000 to $400,000, 900 trades The fund $240,000 Ahead of the rule in 150 of 200 runs";
+
+        Assert.Equal([Later.Replace("2019 to 2026", "2005 to 2018", StringComparison.Ordinal), Later], Beneath("idea-4"));
+        Assert.Equal([Later], Beneath("idea-9"));
+        Assert.Empty(Beneath("idea-1"));
+        Assert.DoesNotContain(Owed, RunningRow(worked, "idea-4")[0], StringComparison.Ordinal);
+        Assert.EndsWith(Owed, RunningRow(worked, "idea-1")[0], StringComparison.Ordinal);
+        Assert.Contains("data-running-owed=\"13\">13 of these have no result", worked, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(worked, "data-past-read>Under each test stands what \\$100,000 became on past prices. It is the middle of 200 runs, "));
+        Assert.Empty(RepeatedRows.Past(worked));
+        Assert.Empty(RepeatedSentences.Past(worked));
+
+        // Five tests that came out alike are no five rows alike, each result belonging to the test above it.
+        var beneath = Regex.Match(worked, "<tr class=\"er-past\" data-past-of=\"idea-9\"[^>]*>.*?</tr>", RegexOptions.Singleline).Value;
+        var alike = worked.Replace(beneath, string.Concat(Enumerable.Repeat(beneath, 5)), StringComparison.Ordinal);
+
+        Assert.Empty(RepeatedRows.Past(alike));
+        Assert.NotEmpty(RepeatedRows.Past(alike.Replace(" data-past-of=\"idea-9\"", string.Empty, StringComparison.Ordinal)));
+
+        // The check of every page holds each result drawn to the store's own rows, whichever figure of it is the wrong one.
+        var stored = HeldOf(RunningRegister()) with { Pasts = await new Data.PaperReads(store.DatabaseFile).TestPastsAsync() };
+
+        string[] Untrue(string page) => [.. SiteSweep.RunningPasts(page, stored)];
+
+        Assert.Equal(3, stored.Pasts.Count);
+        Assert.Empty(Untrue(worked));
+        Assert.All(
+            new[] { ("2005 to", "2006 to"), ("to 2026<", "to 2025<"), ("$330,000", "$330,001"), ("$210,000", "$210,001"), ("$450,000", "$450,001"), ("800 trades", "801 trades"), ("$300,000", "$300,001"), ("$200,000", "$200,001"), ("$400,000", "$400,001"), ("900 trades", "901 trades"), ("$240,000", "$240,001"), ("150 of 200", "151 of 200"), ("150 of 200", "150 of 201") },
+            put =>
+            {
+                Assert.Contains(put.Item1, worked, StringComparison.Ordinal);
+                Assert.NotEmpty(Untrue(worked.Replace(put.Item1, put.Item2, StringComparison.Ordinal)));
+            });
+        Assert.Equal(
+            $"it says of a test of {StrategyNames.Of(SetupFamilies.Pullback)} on the S&P 600: \"{Later}\", and the store holds no such result",
+            Untrue(worked.Replace("data-past-in=\"pullback MID\"", "data-past-in=\"pullback SML\"", StringComparison.Ordinal))[^1]);
+        Assert.Equal(
+            $"it says of a test of {StrategyNames.Of(BreakoutRule.Name)} on the S&P 400: \"{Later}\", and the store holds no such result",
+            Untrue(worked.Replace("data-past-in=\"pullback MID\"", "data-past-in=\"breakout MID\"", StringComparison.Ordinal))[^1]);
+        Assert.Equal(["it draws a past result of pullback, which names no strategy on an index"], Untrue(worked.Replace("data-past-in=\"pullback MID\"", "data-past-in=\"pullback\"", StringComparison.Ordinal)).Distinct());
 
         foreach (var word in new[] { "gate", "filter", "session", "past case", "band of strength", "its loose" })
         {
@@ -383,11 +445,53 @@ public partial class ReadSurface
         var held = await new ReadApi(store.DatabaseFile, FixedClock.At(RunsAt, SessionZones.UnitedStates)).RunningHeldAsync(new DateOnly(2026, 12, 30));
         var dip = $">{Small}<";
 
+        Assert.Equal(stored.Pasts, held.Pasts);
+
         Assert.Equal(MidLines.Length, Regex.Count(page, Regex.Escape(dip)));
         Assert.Empty(Misstated(page, held));
         Assert.Equal(
             ["it says Bounce in an uptrend on the S&P 400 does this: \"A dip of 1 to 4 normal days' moves\", and the settings it runs with say otherwise"],
             Misstated(page.Replace(dip, dip.Replace("1 to 3", "1 to 4", StringComparison.Ordinal), StringComparison.Ordinal), held).Distinct());
+    }
+
+    // An idea that also chooses by a reading and one of a group of stocks keep the words they came with, and each draws its result beneath
+    // it, read beside the rule of its own index though the strategy runs on another too. One whose cut points are not stored states no
+    // settings a result could be of, so it is owed one and the page is drawn as ever.
+    [Fact]
+    public async Task AnIdeaInItsOwnWordsDrawsItsResultBesideTheRuleOfItsOwnIndex()
+    {
+        using var store = new TemporaryStore().Migrated();
+
+        const string Tenths = "[0.5,0.6,0.7,0.8,0.9,1.0,1.2,2.0,3.0]";
+        var reading = IdeaGrammar.Parse("event breakout(500) · if volume_ratio above tenth 8 · buy next open · stop 2 typical days · take profit whole at 2 risks · sell after 63 sessions · cap 5 a night by strength highest").Line!.Canonical;
+        var book = BookGrammar.Parse("book 400 · rank by value_place 1 lowest · hold 5 · stop 2 typical days · take profit half at 2 risks · reshuffle weekly").Line!.Canonical;
+
+        foreach (var (id, index, family, line, cuts) in new[] { (1, "GSPC", "breakout", reading, $"{{\"volume_ratio\":{Tenths}}}"), (2, "MID", BookGrammar.Family, book, $"{{\"value_place\":{Tenths}}}"), (3, "GSPC", "breakout", reading, "{}") })
+        {
+            store.Execute(FormattableString.Invariant($"INSERT INTO survivor (id, notebook_id, index_code, family, line, cuts, passed_on, entered_at, run_id) VALUES ({id}, {id}, '{index}', '{family}', '{line}', '{cuts}', '2026-12-03', '2026-12-03T23:00:00Z', 'r');"));
+            store.Execute(FormattableString.Invariant($"INSERT INTO survivor_state (survivor_id, at, state, candidate, why, run_id) VALUES ({id}, '2026-12-03T23:00:00Z', 'queued', NULL, 'w', 'r');"));
+        }
+
+        foreach (var (id, name, evaluator, settings) in new[] { (1, "the live breakout rule", "breakout", LargeBreakout), (2, "the live mid breakout", "breakout-400", LargeBreakout), (3, "the live mid quality", "quality-400", LargeQuality) })
+        {
+            store.Execute(
+                "INSERT INTO candidate_register (id, candidate, rule, test, evaluator, parameters, evaluator_version, event, registered_at) VALUES "
+                + FormattableString.Invariant($"({id}, '{name}', 'r', 't', '{evaluator}', '{JsonSerializer.Serialize(settings)}', 'v', 'registered', '2026-12-01T21:00:00Z');"));
+        }
+
+        var desk = new Worker.Loop.SurvivorDesk(FixedClock.At(RunsAt, SessionZones.UnitedStates), store.DatabaseFile);
+
+        Checks.FixtureExpectations.PastStored(store, (await desk.TestOfAsync(1)).Test!);
+        Checks.FixtureExpectations.PastStored(store, (await desk.TestOfAsync(2)).Test!);
+
+        using var host = new Host(store.Root, FixedClock.At(RunsAt, SessionZones.UnitedStates));
+        using var client = host.CreateClient();
+        var page = await client.GetStringAsync("/screens/paper/running?universe=500&of=waiting");
+
+        Assert.Equal(["idea-1", "idea-2"], Regex.Matches(page, "<tr class=\"er-past\" data-past-of=\"(?<idea>[^\"]*)\"").Select(one => one.Groups["idea"].Value));
+        Assert.Equal($"{StrategyNames.Of(BreakoutRule.Name)}, S&P 500", RunningRow(page, "idea-1")[0]);
+        Assert.Equal($"{StrategyNames.Of(QualityRule.Name)}, S&P 400", RunningRow(page, "idea-2")[0]);
+        Assert.Equal($"{StrategyNames.Of(BreakoutRule.Name)}, S&P 500{Owed}", RunningRow(page, "idea-3")[0]);
     }
 
     // An idea a test could run today says nothing of that, one that leaves out its rule's checks and one that asks what no test does say
@@ -427,15 +531,24 @@ public partial class ReadSurface
 
         Assert.Equal(TestWords.SameAsItsRule, Assert.Single(EverythingRunning.Told([Idea("same", SetupFamilies.Pullback, "MID", MidLine())], moved, RunsAt)).Line);
 
-        string Said(params WaitingIdea[] ideas) => WebUtility.HtmlDecode(string.Concat(Regex.Matches(RunningPageWith(RunningRegister(), EverythingRunningView.TheWaiting, Universes.Large, ideas), "<p class=\"er-note\" data-running-not-yet=\"\\d+\">(?<said>[^<]*)</p>").Select(one => one.Groups["said"].Value + "|")));
+        string Said(params WaitingIdea[] ideas) => WebUtility.HtmlDecode(string.Concat(Regex.Matches(RunningPageWith(RunningRegister(), EverythingRunningView.TheWaiting, Universes.Large, ideas), "<p class=\"er-note\" data-running-(?:owed=\"\\d+\"|never=\"\\d+\"|picker-past)>(?<said>[^<]*)</p>").Select(one => one.Groups["said"].Value + "|")));
 
-        Assert.Equal(string.Empty, Said(told[0]));
-        Assert.Equal("1 of these can't start yet, even with your yes. Its result on past prices leaves out checks its rule makes, and a test can't leave those out yet.|", Said(told[0], told[1]));
-        Assert.Equal("1 of these can't start yet, even with your yes. It asks for something a test can't do yet.|", Said(told[2]));
+        const string OneOwed = "1 of these has no result on past prices beside its rule as it runs now, so it can't start, even with your yes.|";
+
+        WaitingIdea Worked(WaitingIdea idea) => idea with { Past = [new("recent", new DateOnly(2019, 1, 2), new DateOnly(2026, 12, 29), new(200, 2m, 1m, 3m), 4, new(200, 2m, 1m, 3m), 4, 90, 2m)] };
+
+        Assert.Equal(string.Empty, Said(Worked(told[0])));
+        Assert.Equal(OneOwed, Said(told[0]));
+        Assert.Equal(OneOwed, Said(Worked(told[0]), told[1]));
+        Assert.Equal("1 of these asks for something a test can't do yet, so it can't start.|", Said(told[2]));
         Assert.Equal(
-            "1 of these can't start yet, even with your yes. Its result on past prices leaves out checks its rule makes, and a test can't leave those out yet.|2 of these can't start yet, even with your yes. They ask for something a test can't do yet.|",
-            Said(told[1], told[2], told[2] with { Key = "another" }));
-        Assert.Equal(["Bounce in an uptrend, S&P 500", "As it came.", "3 Dec"], RunningRow(RunningPageWith(RunningRegister(), EverythingRunningView.TheWaiting, Universes.Large, told), "reads"));
+            "2 of these have no result on past prices beside their rule as it runs now, so they can't start, even with your yes.|2 of these ask for something a test can't do yet, so they can't start.|",
+            Said(told[0], told[1], told[2], told[2] with { Key = "another" }));
+        Assert.Equal(
+            "The AI stock picker's ideas have no result on past prices. The model has read about those years, so a test on them would show nothing. Each can only be judged from the day it starts.|",
+            Said(new WaitingIdea("lessons-1", EverythingRunning.Picker, "GSPC", ["As it came."], new DateOnly(2026, 12, 5))));
+
+        Assert.Equal(["Bounce in an uptrend, S&P 500 Can't run as a test yet", "As it came.", "3 Dec"], RunningRow(RunningPageWith(RunningRegister(), EverythingRunningView.TheWaiting, Universes.Large, told), "reads"));
     }
 
     // A filter's dials in place of a rule's own, each by the name the rule states it under. On the S&P 400's and 600's its market level is
@@ -573,6 +686,9 @@ public partial class ReadSurface
 
         var wrong = await Swept(page.Replace("data-running-tests=\"4\"", "data-running-tests=\"5\"", StringComparison.Ordinal).Replace("Stronger than half of the index", "Stronger than two thirds of the index", StringComparison.Ordinal));
 
+        const string Made = "<tr class=\"er-past\" data-past-of=\"one\" data-past-in=\"pullback GSPC\"><td colspan=\"4\"><div class=\"er-half\">2019 to 2026 This test $1</div></td></tr>";
+
+        Assert.Contains("it says of a test of Bounce in an uptrend on the S&P 500: \"2019 to 2026 This test $1\", and the store holds no such result", await Swept(page + Made));
         Assert.Contains("it counts 5 tests, and the store holds 4", wrong);
         Assert.Contains("it says Bounce in an uptrend on the S&P 500 does this: \"Stronger than two thirds of the index\", and the settings it runs with say otherwise", wrong);
     }

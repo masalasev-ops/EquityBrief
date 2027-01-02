@@ -3,6 +3,7 @@ using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Ledger;
 using EquityBrief.Core.Loop;
+using EquityBrief.Core.Paper;
 using EquityBrief.Core.Time;
 using EquityBrief.Tests.Harness;
 using EquityBrief.Worker.Candidates;
@@ -233,7 +234,7 @@ public partial class FixtureExpectations
         const string Fortnightly = "the S&P 400 quality rule ranked by value_place lowest, reshuffled every two weeks";
 
         // A version whose rule's words leave out what the line does is refused, so its page cannot read as the family's own book.
-        var (unworded, refusedWords) = await RegisterVerbAt(store, QualityFrozenAt.AddSeconds(30), "--candidate", Weekly, "--rule", QualityRules.RuleWords, "--test", QualityRules.Test, "--evaluator", "quality-400", "--parameters", LineParameters(-1, 5));
+        var (unworded, refusedWords) = await RegisterWorkedAt(store, QualityFrozenAt.AddSeconds(30), "--candidate", Weekly, "--rule", QualityRules.RuleWords, "--test", QualityRules.Test, "--evaluator", "quality-400", "--parameters", LineParameters(-1, 5));
 
         Assert.NotEqual(0, unworded);
         Assert.Contains("its rule's words state what the line does", refusedWords, StringComparison.Ordinal);
@@ -241,7 +242,7 @@ public partial class FixtureExpectations
         foreach (var (name, sessions, minute) in new[] { (Weekly, 5, 1), (Fortnightly, 10, 2) })
         {
             var rule = RuleHooks.Of(BookLineParameters(-1, 5, sessions)).Book!.PartsWords;
-            var (registered, words) = await RegisterVerbAt(store, QualityFrozenAt.AddMinutes(minute), "--candidate", name, "--rule", rule, "--test", QualityRules.Test, "--evaluator", "quality-400", "--parameters", LineParameters(-1, sessions));
+            var (registered, words) = await RegisterWorkedAt(store, QualityFrozenAt.AddMinutes(minute), "--candidate", name, "--rule", rule, "--test", QualityRules.Test, "--evaluator", "quality-400", "--parameters", LineParameters(-1, sessions));
 
             Assert.True(registered == 0, words);
             Assert.Contains("does not apply the Quality family's own pass test", rule, StringComparison.Ordinal);
@@ -310,7 +311,19 @@ public partial class FixtureExpectations
 
         Assert.Equal(new SurvivorAdmission(Survivors.Queued, Survivors.WaitsForAYes), await desk.AdmitBookAsync(1, Line(5, "weekly"), cuts, first, "admit-1"));
         Assert.Empty(FamilyRows(store, $"SELECT id FROM candidate_register WHERE candidate = '{name}';"));
-        Assert.Equal(0, await desk.StartAsync(1, printed));
+
+        // The yes starts it once what it made on past prices beside the rule is stored, and not before.
+        async Task<int> StartWorked(SurvivorDesk own, long id)
+        {
+            PastStored(store, (await own.TestOfAsync(id)).Test!);
+
+            return await own.StartAsync(id, printed);
+        }
+
+        Assert.Equal(1, await new SurvivorDesk(FixedClock.At(QualityClock(QualityFirst).UtcNow.AddMinutes(-1), SessionZones.UnitedStates), store.DatabaseFile).StartAsync(1, printed));
+        Assert.Contains($"survivor-start: survivor 1 was not started and stays queued: the registrar refused it: {TestPasts.NotWorked}", printed.ToString(), StringComparison.Ordinal);
+        Assert.Empty(FamilyRows(store, $"SELECT id FROM candidate_register WHERE candidate = '{name}';"));
+        Assert.Equal(0, await StartWorked(desk, 1));
 
         var registered = FamilyRows(store, $"SELECT rule || '|' || test || '|' || evaluator || '|' || parameters FROM candidate_register WHERE candidate = '{name}' AND event = 'registered';").Single().Split('|');
         var stated = CandidateEvaluator.Read(registered[3]);
@@ -331,7 +344,7 @@ public partial class FixtureExpectations
         do
         {
             await desk.AdmitBookAsync(at + 2, lines[at], cuts, first, FormattableString.Invariant($"admit-{at + 2}"));
-            started = await desk.StartAsync(at + 2, printed);
+            started = await StartWorked(desk, at + 2);
             at++;
         }
         while (started == 0 && at < lines.Length);
@@ -514,7 +527,7 @@ public partial class FixtureExpectations
 
         Assert.Equal(0, (await RegisterVerbAt(store, frozenAt.AddSeconds(10), "--retire", spare, "--evidence", "room for the line")).Code);
 
-        var (registered, words) = await RegisterVerbAt(store, frozenAt.AddMinutes(1), "--candidate", Line, "--rule", stated[0], "--test", stated[1], "--evaluator", "improving-400", "--parameters", Setting + "," + LineExit);
+        var (registered, words) = await RegisterWorkedAt(store, frozenAt.AddMinutes(1), "--candidate", Line, "--rule", stated[0], "--test", stated[1], "--evaluator", "improving-400", "--parameters", Setting + "," + LineExit);
 
         Assert.True(registered == 0, words);
         store.Execute($"INSERT INTO indicator (ticker, session_date, name, value, bar_count) VALUES ('I01', '{ImprovingFirst}', '{Core.Indicators.IndicatorSeries.Atr14}', 2.0, 252);");
@@ -547,7 +560,7 @@ public partial class FixtureExpectations
         var setting = string.Join(",", live.Parameters.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => FormattableString.Invariant($"{pair.Key}={pair.Value}")));
         const string Line = "the sector heavyweights rule at the live setting, stopped a typical day under the buy and taking profit at twice the risk";
 
-        var (registered, words) = await RegisterVerbAt(store, FreezeRegisteredAt.AddMinutes(1), "--candidate", Line, "--rule", live.Rule, "--test", live.Test, "--evaluator", live.Evaluator, "--parameters", setting + "," + LineExit);
+        var (registered, words) = await RegisterWorkedAt(store, FreezeRegisteredAt.AddMinutes(1), "--candidate", Line, "--rule", live.Rule, "--test", live.Test, "--evaluator", live.Evaluator, "--parameters", setting + "," + LineExit);
 
         Assert.True(registered == 0, words);
         store.Execute($"INSERT INTO indicator (ticker, session_date, name, value, bar_count) VALUES ('C01', '{FreezeNight.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}', '{Core.Indicators.IndicatorSeries.Atr14}', 2.0, 252);");
@@ -586,7 +599,7 @@ public partial class FixtureExpectations
 
             var stated = FamilyRows(store, "SELECT rule, test FROM candidate_register WHERE id = 1;").Single().Split('|');
             const string Line = "the S&P 400 sector heavyweights rule at its book's settings, stopped a typical day under the buy and taking profit at twice the risk";
-            var (registered, words) = await RegisterVerbAt(store, freezeAt.AddMinutes(1), "--candidate", Line, "--rule", stated[0], "--test", stated[1], "--evaluator", "heavyweight-400", "--parameters", setting + "," + LineExit);
+            var (registered, words) = await RegisterWorkedAt(store, freezeAt.AddMinutes(1), "--candidate", Line, "--rule", stated[0], "--test", stated[1], "--evaluator", "heavyweight-400", "--parameters", setting + "," + LineExit);
 
             Assert.True(registered == 0, words);
             store.Execute($"INSERT INTO indicator (ticker, session_date, name, value, bar_count) VALUES ('L1', '2026-10-01', '{Core.Indicators.IndicatorSeries.Atr14}', 2.0, 252);");

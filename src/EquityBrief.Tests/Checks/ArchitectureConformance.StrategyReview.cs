@@ -49,6 +49,10 @@ public partial class ArchitectureConformance
         // The store of the tests stopped while they waited for a place.
         .. SchemaColumns.WaitingVariantStopStoreRows,
 
+        // What a new test made on past prices, and the command that works it.
+        .. SchemaColumns.TestPastStoreRows,
+        .. ComponentAccess.TestPastRows,
+
         // The store of what an order opened outside its range did in it.
         .. SchemaColumns.RangeFillStoreRows,
 

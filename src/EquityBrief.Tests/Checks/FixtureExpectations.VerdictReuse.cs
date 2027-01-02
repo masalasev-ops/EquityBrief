@@ -46,19 +46,19 @@ public partial class FixtureExpectations
     }
 
     // The constructed index with a second live rule, the breakout.
-    internal static TemporaryStore TwoRulesStore()
+    internal static TemporaryStore TwoRulesStore(double stop = BreakoutRule.StopMoves)
     {
         var store = SumsStore(SumsSessions(SumsExpected("account").GetProperty("constructed")));
 
-        BreakoutRegistered(store, 2, "registered", null, BreakoutRule.Live.VolumeMultiple, "2026-11-03T00:00:00Z");
+        BreakoutRegistered(store, 2, "registered", null, BreakoutRule.Live.VolumeMultiple, "2026-11-03T00:00:00Z", stop);
 
         return store;
     }
 
-    static void BreakoutRegistered(TemporaryStore store, int id, string happened, int? retires, double multiple, string at) =>
+    static void BreakoutRegistered(TemporaryStore store, int id, string happened, int? retires, double multiple, string at, double stop = BreakoutRule.StopMoves) =>
         store.Execute(
             "INSERT INTO candidate_register (id, candidate, rule, test, evaluator, parameters, evaluator_version, event, retires, registered_at, evidence) "
-            + $"VALUES ({id}, 'the live breakout rule', 'breakout', 'test', '{BreakoutCandidate.EvaluatorName}', '{SumsPlanned(BreakoutCandidate.ParametersOf(BreakoutRule.Live with { VolumeMultiple = multiple }))}', 'v', '{happened}', {(retires is { } one ? one.ToString(CultureInfo.InvariantCulture) : "NULL")}, '{at}', 'constructed');");
+            + $"VALUES ({id}, 'the live breakout rule', 'breakout', 'test', '{BreakoutCandidate.EvaluatorName}', '{SumsPlanned(BreakoutCandidate.ParametersOf(BreakoutRule.Live with { VolumeMultiple = multiple, StopMoves = stop }))}', 'v', '{happened}', {(retires is { } one ? one.ToString(CultureInfo.InvariantCulture) : "NULL")}, '{at}', 'constructed');");
 
     internal static async Task<string> SumsRunAsync(TemporaryStore store, int days)
     {

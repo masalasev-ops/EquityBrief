@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2027-01-01 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md, docs/RUNBOOK.md and docs/HOW_IT_WORKS.html - a new test is worked on past prices beside its rule before it may start, at 28.5c
+Authorised by: No test starts by itself, and each new one waits for the operator's yes with its result on past prices; A new test is worked on past prices in the same 200 runs as its rule, and starts only where that result stands beside the rule's settings now
+Was, the catalogue's Candidate registrar: its reads without the test past results, and nothing on refusing a new test with no past result.
+Was, 15.21, of what waits for a yes: "with what each would do and the day it began to wait", with nothing on a past result. Its row Everything running: "with what it would do and the day it began to wait and how many could not start yet even on a yes".
+Was, BUILD_PLAN, 28.5c: "Builds, in two parts, each its own pull request.", the second holding "The AI stock picker's tests kept on paper stop by the same two rules, and the page of older versions draws one stopped; the first of them is three months old at the end of February 2027."; and its done condition with nothing on a past result.
+Was, RUNBOOK, of `survivor-start`: "it is refused, and stays queued, where its strategy runs all the tests it has room for or can't yet run a part of its line".
+Was, HOW_IT_WORKS: "Some ideas can't start yet even with your yes, because their result on past prices leaves out checks their rule makes, and the page says how many."
+Why: the operator's answer of 2026-12-31, "A new one needs my yes, and comes with its result on past prices over at least 100 runs, beside the rule and the fund." The results the ideas came with left out their rules' other checks and judged one trade at a time, so none could be put to them.
+
 ### 2027-01-01 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md, docs/RUNBOOK.md and docs/HOW_IT_WORKS.html - a stored news story and its label are kept for good, and everything that reads news reads the days it read before, at 28.7c
 Authorised by: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
 Was, the limits' row News article retention, now News stories read: "31 days, one day past the labeller's window, the articles dropped by the counter that stored them and their labels with them"; "the labeller reads the window and nothing reads past it, and an article kept a day longer than the window is never dropped on the night it would be read"; "fixture-expectations, the counter over the fixture's feed".

@@ -412,7 +412,7 @@ public partial class FixtureExpectations
 
         // The family's ninth, the live setting with the sale on, registered by the form an approval's registration reads.
         var selling = VersionName("S&P 400", QualityRule.Starting with { SoldUnderAverage = true });
-        var (sellingCode, sellingSaid) = await RegisterVerbAt(store, QualityFrozenAt.AddMinutes(1), "--candidate", selling, "--rule", QualityRules.RuleWords, "--test", QualityRules.Test, "--evaluator", "quality-400", "--parameters", "floor=7,valuation=1,trend=0,book=10,sale=0,average=1");
+        var (sellingCode, sellingSaid) = await RegisterWorkedAt(store, QualityFrozenAt.AddMinutes(1), "--candidate", selling, "--rule", QualityRules.RuleWords, "--test", QualityRules.Test, "--evaluator", "quality-400", "--parameters", "floor=7,valuation=1,trend=0,book=10,sale=0,average=1");
 
         Assert.True(sellingCode == 0, sellingSaid);
         Assert.EndsWith(", sold at reshuffles and under its 200-day average", selling, StringComparison.Ordinal);

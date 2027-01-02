@@ -12,7 +12,7 @@ namespace EquityBrief.Api.Reading;
 public sealed partial class ReadApi
 {
     const string IdeasWaiting = @"
-        SELECT s.id, s.index_code, s.family, s.line, s.passed_on
+        SELECT s.id, s.index_code, s.family, s.line, s.passed_on, s.cuts
         FROM survivor s
         JOIN survivor_state t ON t.survivor_id = s.id
         WHERE t.state = 'queued'
@@ -64,7 +64,7 @@ public sealed partial class ReadApi
             var idea = book is null ? IdeaGrammar.Parse(line).Line : null;
 
             return (book?.Words ?? idea?.Words) is { } words
-                ? new WaitingIdea("idea-" + reader.GetInt64(0), book is null ? reader.GetString(2) : QualityRule.Name, reader.GetString(1), [IdeaWords.Plain(words)], Day(reader.GetString(4))) { Idea = idea }
+                ? new WaitingIdea("idea-" + reader.GetInt64(0), book is null ? reader.GetString(2) : QualityRule.Name, reader.GetString(1), [IdeaWords.Plain(words)], Day(reader.GetString(4))) { Idea = idea, Book = book, Cuts = JsonSerializer.Deserialize<Dictionary<string, double[]>>(reader.GetString(5)) ?? [] }
                 : null;
         });
 
