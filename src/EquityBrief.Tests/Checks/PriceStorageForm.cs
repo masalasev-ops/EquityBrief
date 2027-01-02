@@ -324,6 +324,10 @@ public class PriceStorageForm
         // `WinnerCheck.BuyOf`'s `Made` joined it with the study of the big winners' news: a later close in, what the buy at the next
         // open had made by it after the cost of buying and selling out, through `Statistic.FromRatio`.
         // see: The big winners' news is read beside one other stock of the same month, and the model is never told which is which
+        //
+        // `StudyBeside`'s three joined it with the news study's trades set beside their funds: closes in and how far one moved from
+        // another out, through `Statistic.FromRatio`.
+        // see: Each trade of the news study is set beside its index's fund and read with the market's main news of the thirty days before it
         Assert.Equal(
             [
                 "AccountFiller.cs: Price",
@@ -356,6 +360,9 @@ public class PriceStorageForm
                 "Statistic.cs: FromPrice",
                 "Statistic.cs: FromRatio",
                 "Statistic.cs: ToPrice",
+                "StudyFacts.cs: FundOver",
+                "StudyFacts.cs: Moved",
+                "StudyFacts.cs: Over",
                 "SweepCandidates.cs: RiskPercent",
                 "SwingGates.cs: Moves",
                 "TradeCauses.cs: Moves",

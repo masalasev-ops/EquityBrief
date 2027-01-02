@@ -5794,9 +5794,29 @@ internal static class Scope
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and the store refuses an answer about the later half before the suggestions are written and a second answer to one question",
             ByMigration),
+        [CheckReach.Key(StoresTable, "News study tickers")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store a file of them is kept once a ticker, one saying less than it has to is not taken, and a stock with one is asked for under it to its last day there and read by its earlier name",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "News study market")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over constructed trades each month is asked for once and shared by every trade whose days fall in it, with only the stories kept whose titles name one of the market's subjects",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "News study trade stories")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and the store refuses a story that came out at or after its trade's open and one of the later half before the suggestions are written",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "News study trade figures")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, the store refuses one of the later half before the suggestions are written, and over constructed closes each figure and what the fund made are held to the ones worked by hand, for a strategy selling at the close and one selling at the open",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "News study trade answers")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and the store refuses an answer about the later half before the suggestions are written",
+            ByMigration),
         [CheckReach.Key(CatalogueTable, "Trade news study")] = new Scoped(
             Verdict.Pass,
-            "the class declares every store and feed the row names and no other, each reconciled against the row; and over constructed trades the first are read before any other, the model is told of no trade how it ended before its own half's suggestions are asked for, a planted story from after a buy reaches neither the model nor the store, a run that gives way goes on where it stopped, and of a winner and the stock beside it the model is asked one question with no word of which rose",
+            "the class declares every store and feed the row names and no other, each reconciled against the row; and over constructed trades the model is told of no trade how it ended or what its fund made before its own half's suggestions are asked for, a planted story from after a buy reaches neither the model nor the store, a suggestion resting on a figure is answered by code, a run that gives way goes on where it stopped, and of a winner and the stock beside it the model is asked one question with no word of which rose",
             ByAccess),
         [CheckReach.Key(MatrixTable, "Trade news study")] = new Scoped(
             Verdict.Pass,

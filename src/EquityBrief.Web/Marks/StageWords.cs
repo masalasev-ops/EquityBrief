@@ -81,6 +81,7 @@ public static class StageWords
         ["news-test-load"] = "Stories marked by hand kept for the news check's test",
         ["news-study"] = "The news before our own trades studied",
         ["news-study-draw"] = "Our own trades drawn for the news study",
+        ["news-study-tickers"] = "Earlier tickers kept for the news study",
         ["news-study-winners"] = "The news of the big winners studied",
         ["news-study-draw-winners"] = "The big winners drawn for the news study",
         ["backup"] = "The store's copy asked for",

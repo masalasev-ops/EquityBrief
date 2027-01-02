@@ -862,7 +862,133 @@ public static class SchemaMigrations
         new Migration(239, "add to taken_trade how many shares the operator bought, none for a trade recorded without them; no row moves", AddTakenShares),
         new Migration(240, "create test_past: what a new test's account became on past prices over its runs, beside its rule's and the fund's", CreateTestPast),
         new Migration(241, "create news_study_trade, news_study_stock, news_study_call, news_study_story and news_study_answer: the finished trades and the big winners the news is studied on, each request spent, each story handed over and each answer", CreateNewsStudy),
+        new Migration(242, "create news_study_ticker, news_study_market, news_study_trade_story, news_study_trade_figure and news_study_trade_answer: the trades of the study read with the market's news beside the company's, each with its figures and its index's fund, and the tickers its stocks traded under before; no row of the first reading moves", CreateNewsStudyBeside),
     ];
+
+    // The trades of the news study read again with what the first reading left out: the market's main news a month at a time, shared by
+    // every trade; each story handed over, the company's, its industry's and the market's; the figures code works of each trade with what
+    // its index's fund made over the same days; the model's answers; and the tickers a stock was looked up to have traded under before.
+    // The first reading's rows stay as they are. All five take inserts alone, and none of a trade of the later half is taken before the
+    // suggestions are written.
+    // see: Each trade of the news study is set beside its index's fund and read with the market's main news of the thirty days before it
+    // see: A company that changed its ticker is read under its earlier one as well in the news study
+    const string CreateNewsStudyBeside = @"
+        CREATE TABLE news_study_ticker (
+            ticker      TEXT NOT NULL,
+            earlier     TEXT,
+            since       TEXT,
+            until       TEXT,
+            name        TEXT,
+            read_from   TEXT NOT NULL,
+            looked_at   TEXT NOT NULL,
+            run_id      TEXT NOT NULL,
+            CHECK ((earlier IS NULL) = (until IS NULL)),
+            CHECK (earlier IS NOT NULL OR (since IS NULL AND name IS NULL))
+        ) STRICT;
+
+        CREATE UNIQUE INDEX news_study_ticker_once ON news_study_ticker (ticker, COALESCE(earlier, ''));
+
+        CREATE TABLE news_study_market (
+            month         TEXT NOT NULL,
+            story_key     TEXT NOT NULL,
+            title         TEXT NOT NULL,
+            link          TEXT,
+            source        TEXT NOT NULL,
+            published_at  TEXT NOT NULL,
+            text          TEXT NOT NULL,
+            read_at       TEXT NOT NULL,
+            run_id        TEXT NOT NULL,
+            PRIMARY KEY (month, story_key)
+        ) STRICT;
+
+        CREATE TABLE news_study_trade_story (
+            number        INTEGER NOT NULL,
+            place         INTEGER NOT NULL,
+            of_whom       TEXT    NOT NULL CHECK (of_whom IN ('company', 'industry', 'market')),
+            story_key     TEXT    NOT NULL,
+            title         TEXT    NOT NULL,
+            link          TEXT,
+            source        TEXT    NOT NULL,
+            published_at  TEXT    NOT NULL,
+            before_at     TEXT    NOT NULL,
+            text          TEXT    NOT NULL,
+            held          INTEGER NOT NULL CHECK (held IN (0, 1)),
+            read_at       TEXT    NOT NULL,
+            run_id        TEXT    NOT NULL,
+            PRIMARY KEY (number, place),
+            CHECK (published_at < before_at)
+        ) STRICT;
+
+        CREATE TABLE news_study_trade_figure (
+            number        INTEGER NOT NULL PRIMARY KEY,
+            fund          TEXT    NOT NULL,
+            fund_made     REAL,
+            story         INTEGER,
+            story_days    INTEGER,
+            since_story   REAL,
+            stock_before  REAL,
+            fund_before   REAL,
+            worked_at     TEXT    NOT NULL,
+            run_id        TEXT    NOT NULL,
+            CHECK ((story IS NULL) = (story_days IS NULL)),
+            CHECK (story IS NOT NULL OR since_story IS NULL)
+        ) STRICT;
+
+        CREATE TABLE news_study_trade_answer (
+            id             INTEGER NOT NULL PRIMARY KEY,
+            asked          TEXT    NOT NULL CHECK (asked IN ('news', 'suggest', 'suggestions')),
+            number         INTEGER,
+            outcome        TEXT    NOT NULL CHECK (outcome IN ('answered', 'no news', 'unreadable')),
+            stories        INTEGER NOT NULL,
+            industry       INTEGER NOT NULL,
+            market         INTEGER NOT NULL,
+            found          INTEGER NOT NULL,
+            answer         TEXT,
+            cause          TEXT,
+            prompt_sha256  TEXT    NOT NULL,
+            model          TEXT    NOT NULL,
+            model_sha256   TEXT    NOT NULL,
+            seconds        REAL    NOT NULL,
+            read_at        TEXT    NOT NULL,
+            run_id         TEXT    NOT NULL,
+            CHECK ((asked = 'suggest') = (number IS NULL)),
+            CHECK ((outcome = 'answered') = (answer IS NOT NULL)),
+            CHECK (outcome <> 'unreadable' OR cause IS NOT NULL)
+        ) STRICT;
+
+        CREATE UNIQUE INDEX news_study_trade_answer_once ON news_study_trade_answer (asked, COALESCE(number, 0));
+
+        CREATE TRIGGER news_study_trade_story_waits_for_the_suggestions BEFORE INSERT ON news_study_trade_story
+        WHEN NEW.number IN (SELECT number FROM news_study_trade WHERE half = 'later') AND NOT EXISTS (SELECT 1 FROM news_study_trade_answer WHERE asked = 'suggest')
+        BEGIN SELECT RAISE(ABORT, 'no trade of the later half is read before the suggestions are written.'); END;
+        CREATE TRIGGER news_study_trade_figure_waits_for_the_suggestions BEFORE INSERT ON news_study_trade_figure
+        WHEN NEW.number IN (SELECT number FROM news_study_trade WHERE half = 'later') AND NOT EXISTS (SELECT 1 FROM news_study_trade_answer WHERE asked = 'suggest')
+        BEGIN SELECT RAISE(ABORT, 'no trade of the later half is read before the suggestions are written.'); END;
+        CREATE TRIGGER news_study_trade_answer_waits_for_the_suggestions BEFORE INSERT ON news_study_trade_answer
+        WHEN NEW.number IN (SELECT number FROM news_study_trade WHERE half = 'later') AND NOT EXISTS (SELECT 1 FROM news_study_trade_answer WHERE asked = 'suggest')
+        BEGIN SELECT RAISE(ABORT, 'no trade of the later half is read before the suggestions are written.'); END;
+
+        CREATE TRIGGER news_study_ticker_takes_inserts_alone_on_change BEFORE UPDATE ON news_study_ticker
+        BEGIN SELECT RAISE(ABORT, 'news_study_ticker takes inserts alone.'); END;
+        CREATE TRIGGER news_study_ticker_takes_inserts_alone_on_removal BEFORE DELETE ON news_study_ticker
+        BEGIN SELECT RAISE(ABORT, 'news_study_ticker takes inserts alone.'); END;
+        CREATE TRIGGER news_study_market_takes_inserts_alone_on_change BEFORE UPDATE ON news_study_market
+        BEGIN SELECT RAISE(ABORT, 'news_study_market takes inserts alone.'); END;
+        CREATE TRIGGER news_study_market_takes_inserts_alone_on_removal BEFORE DELETE ON news_study_market
+        BEGIN SELECT RAISE(ABORT, 'news_study_market takes inserts alone.'); END;
+        CREATE TRIGGER news_study_trade_story_takes_inserts_alone_on_change BEFORE UPDATE ON news_study_trade_story
+        BEGIN SELECT RAISE(ABORT, 'news_study_trade_story takes inserts alone.'); END;
+        CREATE TRIGGER news_study_trade_story_takes_inserts_alone_on_removal BEFORE DELETE ON news_study_trade_story
+        BEGIN SELECT RAISE(ABORT, 'news_study_trade_story takes inserts alone.'); END;
+        CREATE TRIGGER news_study_trade_figure_takes_inserts_alone_on_change BEFORE UPDATE ON news_study_trade_figure
+        BEGIN SELECT RAISE(ABORT, 'news_study_trade_figure takes inserts alone.'); END;
+        CREATE TRIGGER news_study_trade_figure_takes_inserts_alone_on_removal BEFORE DELETE ON news_study_trade_figure
+        BEGIN SELECT RAISE(ABORT, 'news_study_trade_figure takes inserts alone.'); END;
+        CREATE TRIGGER news_study_trade_answer_takes_inserts_alone_on_change BEFORE UPDATE ON news_study_trade_answer
+        BEGIN SELECT RAISE(ABORT, 'news_study_trade_answer takes inserts alone.'); END;
+        CREATE TRIGGER news_study_trade_answer_takes_inserts_alone_on_removal BEFORE DELETE ON news_study_trade_answer
+        BEGIN SELECT RAISE(ABORT, 'news_study_trade_answer takes inserts alone.'); END;
+    ";
 
     // A new test's result on past prices before it may start, a row for each span of years: the settings of the test and of the rule it is
     // worked beside, how many runs both were walked over, the middle, the lowest and the highest each account ended with and the trades it

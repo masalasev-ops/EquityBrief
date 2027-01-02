@@ -58,7 +58,11 @@ public sealed partial class TradeNewsStudy
 
     const string WinnerAnswers = "SELECT number, outcome, stories, found, answer, cause, read_at FROM news_study_answer WHERE study = 'winners' ORDER BY number;";
 
-    // The sample drawn where none is yet and read from where it stopped; or why it is not.
+    // The share of the calls left that is kept for the earlier tickers of the stocks drawn, as one part in so many.
+    const int KeptForTickers = 10;
+
+    // The sample drawn where none is yet, with every stock of it named, so what it traded under before can be looked up; and once it is
+    // drawn read from where it stopped. Or why neither is done.
     public async Task<(bool Whole, string Said)> WinnersAsync(Action<string>? say = null, CancellationToken cancellation = default)
     {
         await using (var connection = await OpenAsync(cancellation))
@@ -72,9 +76,16 @@ public sealed partial class TradeNewsStudy
                 return (false, FormattableString.Invariant($"{Verb}: {(trades.Count == 0 ? "no trade is drawn yet" : $"{left} of our own trades are not read yet")}, and the winners are read with the calls those leave."));
             }
 
-            if ((await StocksAsync(connection, cancellation)).Count == 0 && await DrawWinnersAsync(connection, say, cancellation) is { } refused)
+            if ((await StocksAsync(connection, cancellation)).Count == 0)
             {
-                return (false, refused);
+                if (await DrawWinnersAsync(connection, say, cancellation) is { } refused)
+                {
+                    return (false, refused);
+                }
+
+                var drawn = await StocksAsync(connection, cancellation);
+
+                return (true, FormattableString.Invariant($"{Verb}: {drawn.Count} stocks are drawn: {string.Join(", ", drawn.Select(one => FormattableString.Invariant($"{one.Stock.Ticker} {one.Stock.Month:yyyy-MM}")))}. Look up what they traded under before, store it with '{Verb} --tickers <file>' and run '{Verb} --winners' again to read them."));
             }
         }
 
@@ -88,7 +99,7 @@ public sealed partial class TradeNewsStudy
         var started = clock.UtcNow;
         var calls = most - KeptCalls - await ScalarAsync(connection, Spent, cancellation);
 
-        if (WinnerSample.EachFor(calls, Indexes.Count) is var winners && winners == 0)
+        if (WinnerSample.EachFor(calls - (calls / KeptForTickers), Indexes.Count) is var winners && winners == 0)
         {
             return FormattableString.Invariant($"{Verb}: {calls:N0} news calls are left, too few to read one winner and one other stock on each index.");
         }
@@ -205,7 +216,9 @@ public sealed partial class TradeNewsStudy
         await using var held = await LocalLocks.TakeAsync(dataRoot, null, clock, wait, cancellation);
 
         var sha = await LocalModelFile.HashAsync(LocalModelFile.FolderOf(settings), relative, cancellation);
-        var stored = await TextAsync(connection, StoriesRead.FirstNight, cancellation) is { } day ? DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture) : (DateOnly?)null;
+        var stored = await TextAsync(connection, StoriesRead.FirstNight, cancellation) is { } day ? DayOf(day) : (DateOnly?)null;
+        var looked = await TickersLookedAsync(connection, cancellation);
+        var unlooked = new List<string>();
         var (read, asked, requests) = (0, 0, news.Requests);
         string? ended = null;
 
@@ -229,6 +242,8 @@ public sealed partial class TradeNewsStudy
                     break;
                 }
             }
+
+            ended ??= Unlooked(unlooked);
 
             await feed.ReleaseAsync(loaded, cancellation);
         }
@@ -261,7 +276,7 @@ public sealed partial class TradeNewsStudy
 
             foreach (var (from, to) in new[] { (month.AddMonths(-1), month.AddDays(-1)), (month, stock.To) })
             {
-                var (articles, more, keys, why) = await AskedAsync(connection, OfWinners, stock.Stock.Ticker, from, to, stock.Until, stored, runId, cancellation);
+                var (articles, more, keys, why) = await AskedAsync(connection, OfWinners, StudyTickers.Of(looked, stock.Stock.Ticker, from, to), stock.Until, stored, runId, cancellation);
 
                 if (articles is null)
                 {
@@ -276,8 +291,17 @@ public sealed partial class TradeNewsStudy
             var members = await MemberCompanies.NamesAsync(connection, month, cancellation);
             StudyStory[] stories =
             [
-                .. StudyStories.Between(found, stock.Stock.Ticker, stock.Company, members, month.AddMonths(-1), stock.Until, WinnerQuestion.Stories).OrderBy(story => story.Published).ThenBy(story => story.Title, StringComparer.Ordinal),
+                .. StudyStories.Between(found, StudyTickers.NamesOf(looked, stock.Stock.Ticker, stock.Company, month.AddMonths(-1), stock.To), members, month.AddMonths(-1), stock.Until, WinnerQuestion.Stories)
+                    .OrderBy(story => story.Published).ThenBy(story => story.Title, StringComparer.Ordinal),
             ];
+
+            if (stories.Length == 0 && !looked.Any(one => one.Ticker == stock.Stock.Ticker))
+            {
+                unlooked.Add(stock.Stock.Ticker);
+
+                return null;
+            }
+
             var prompt = WinnerQuestion.Prompt(stock.Company, stock.Stock.Ticker, stock.Industry, stories);
             var (answer, cause, seconds) = stories.Length == 0
                 ? ((WinnerAnswer?)null, (string?)null, 0.0)
@@ -357,6 +381,31 @@ public sealed partial class TradeNewsStudy
         return (true, FormattableString.Invariant($"{Verb}: {held.Count} of {stocks.Count} stocks' months written to {file}."));
 
         static DateTimeOffset OpenOf(DateOnly day) => PickerMorning.OpenOf(day, Zone);
+    }
+
+    static async Task<IReadOnlyList<(DateTimeOffset Published, object Drawn)>> StoriesAsync(SqliteConnection connection, string study, int number, CancellationToken cancellation)
+    {
+        await using var command = Command(connection, null,
+            "SELECT place, title, link, source, published_at, text, held FROM news_study_story WHERE study = $study AND number = $number ORDER BY place;", ("$study", study), ("$number", number));
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+        var stories = new List<(DateTimeOffset, object)>();
+
+        while (await reader.ReadAsync(cancellation))
+        {
+            stories.Add((InstantOf(reader.GetString(4)), new
+            {
+                place = reader.GetInt64(0),
+                title = reader.GetString(1),
+                link = reader.IsDBNull(2) ? null : reader.GetString(2),
+                source = reader.GetString(3),
+                published = reader.GetString(4),
+                text = reader.GetString(5),
+                held = reader.GetInt64(6) == 1,
+            }));
+        }
+
+        return stories;
     }
 
     static object[] Kept(StudySession session) =>
