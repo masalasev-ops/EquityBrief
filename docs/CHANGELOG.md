@@ -7,6 +7,11 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2027-01-02 - docs/BUILD_PLAN.md - the local model test gains its second part, the two questions all three models got wrong worded again and the 100 releases read again, at 28.8
+Authorised by: No release already read is read again for a new model or wording, and its answer is used beside the new ones
+Was, 28.8: "**The operator can open** one table in `prompts/`, the three models side by side."; "**Builds.** Nothing live.", with no second part; and done when "the table is with the operator", with nothing on when the wording is settled.
+Why: the operator's order of 2027-01-01 on the first table, `prompts/2027-01-01-28.8-28.9-operators-answers.md`: "Fix the two unclear questions on half of the releases and check them on the other half. Then read the 100 again with Gemma as it runs now and with Qwen thinking first, and show me the scores before and after."
+
 ### 2027-01-01 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md and docs/RUNBOOK.md - each trade of the news study stands beside its index's fund and is read with the market's news and under its stock's earlier tickers, at 28.9
 Authorised by: Each trade of the news study is set beside its index's fund and read with the market's main news of the thirty days before it; A company that changed its ticker is read under its earlier one as well in the news study
 Was, the catalogue's Trade news study: "the trades drawn, the first of them read, the others once the operator has seen those"; "has the local model answer the operator's six questions of each without being told how it ended; over the earlier half alone asks it what separates those that made money, stores that"; "what each suggestion came to there is counted by code"; and its reads and writes without the five stores of the trades read beside the market.
