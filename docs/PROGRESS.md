@@ -21258,3 +21258,82 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    - the 300 read on the live store, the suggestions, each figure worked again by a second program, and the report.
             - the winners with the calls that are left, 30 of them read by hand, and the same report's second part.
+
+### 28.8 - Three local models read the same 100 results releases, and the two questions all three got wrong are worded again on half of them and checked on the other half   2027-01-02
+
+Queue:      done, 28.0 to 28.7; in progress, this and the entry beneath it, which merge in one pull request; next, the close, on the
+            operator's word.
+Ordered:    by the operator on 2026-12-29 in the phase's plan, and its second part on 2027-01-01, word for word in
+            `prompts/2027-01-01-28.8-28.9-operators-answers.md`.
+Amended:    this checkpoint amends its own done condition, on that order: the second table, and that the wording is settled before its
+            answers on the half it is checked on are looked at.
+Built:      two tables, `prompts/2027-01-01-28.8-three-local-models.md` and `prompts/2027-01-02-28.8-two-questions-put-right.md`. No line
+            of the tool changed: the new wording is a draft in a worktree of its own, never merged before the operator chooses.
+Measured:   over the 99 reference releases whose company has not replaced them, each marked by hand before any model read it, by
+            `releases --reference` and `releases --accuracy` for every model alike. Right on results, outlook, tone, demand and all four:
+            - with the questions as they are: Gemma as it runs 37, 65, 84, 64 and 15; Gemma thinking first 65, 48, 67, 61 and 29, 23 of its
+              answers cut off; Qwen3.8 27B 40, 64, 82, 71 and 17; Qwen thinking first 74, 81, 86, 75 and 37; gpt-oss-20b 67, 56, 82, 76
+              and 25.
+            - with the two worded again: Gemma 82, 86, 87, 64 and 40; Qwen thinking first 91, 87, 85, 73 and 49.
+            - on the half not looked at before the wording was settled, 49 releases: Gemma's results 14 before and 39 after, its outlook
+              32 and 42; Qwen's results 36 and 43, its outlook 42 and 42.
+            - an average release takes Gemma 3.1 seconds and Qwen thinking first 27.2. On 5 November 2026, the busiest day of the last
+              results season, 177 releases were read in the late slot, which would take Qwen about 1 hour 28 minutes with the fetching,
+              where the slot asks nothing after its first 70 minutes.
+Held:       250 W read before and after every run, 64 C at the hottest. No scheduled job needed the card during one. The text length in
+            use fits the card with all three. Gemma is the model in use and is loaded as it was, and Qwen's saved settings are back
+            byte for byte.
+Ruled:      no release already read is read again for a new model or wording, and its answer is used beside the new ones, which
+            `DECISIONS.md` holds. Nothing of it is built.
+Moved:      nothing in code. No migration, no pin, no fingerprint.
+Guide:      nothing: no model and no question of the tool has changed.
+Tests:      7,158, as the last entry of 28.9's code.
+Mutated:    none: no assertion is added.
+Claims:     1,986, as that entry's.
+Verified:   with the entry beneath this, by the run it states: `tools/ci.ps1` green over the one tree carrying both.
+Carried:    - the operator's choice of the wording and of the model, and then what it takes, which the second table lists: the change that
+              lets each company's newest release be used whichever version read it, a model setting of the releases' own, the late
+              slot's hours, and what the three Strong earnings tests tied to one version do.
+
+### 28.9 - The news of 300 finished trades and of 57 big winners is read on the live store, and what separated winners from losers is with the operator   2027-01-02
+
+Queue:      done, 28.0 to 28.8; in progress, this; next, the close, on the operator's word.
+Ordered:    by the operator on 2027-01-01, word for word in `prompts/2027-01-01-28.7b-28.9-operators-order.md` and
+            `prompts/2027-01-01-28.8-28.9-operators-answers.md`.
+Ran:        on the live store between 11:34 pm on 1 January and 12:50 am on 2 January in New York, by the local model in use at no
+            more than 250 W, no scheduled job running. The report is `prompts/2027-01-02-28.9-what-separated-winners-from-losers.html`.
+Found:      - *our own trades.* None of the model's ten suggestions held on the 149 trades it had not seen, by money or against the
+              fund, and seven of the ten were already wrong in the 151 it was shown.
+            - *the market.* 62% of the 300 made money where the index's fund rose over the same days and 30% where it fell, and
+              nothing in the market's news before a buy told the two apart.
+            - *one thing nobody had suggested.* Stocks that did worse than their index's fund over the 30 days before the buy made money
+              on 74 of 118, the others on 76 of 182, in both halves. Seen after the later half was opened, so it is no proof: luck does
+              as well 8 times in 100 by money and 14 against the fund.
+            - *the big winners.* 42 of 57 had good news and 24 of the 57 others. Bought at the next open after it, a stock made 0.1% over
+              21 sessions after trading costs, where its index's stocks lost 0.4%.
+            - *no fact the AI stock picker does not see today* earned a place on its sheet: not interest rates, oil or the dollar, nor
+              the market's mood, the story's age or the fund's own move.
+Read:       4,925 of the 5,000 calls, 3,525 for our own trades, 120 for the market and 1,280 for the winners. 19 winners and 19 others on
+            each index, 114 where the plan named 240. The first 20 trades were read again with the rest.
+Missing:    SAFT is the one trade of the 300 with no news of its own. Nine stocks of the winners' sample have none: EL, PG, WTRG, DEA,
+            JBSS, RGP, TUP, LTHM and CRSR. 26 trades have no news of their industry. The provider has no news of the market before
+            4 March 2025, which leaves 23 trades without it. On 20 of those 23 the model still answered that the market helped the company, and
+            on 265 of the 300, so that answer says little; the report says so.
+Checked:    a second program worked every figure again from the saved rows, and held that every story is dated before its trade's buy and
+            every buy of the winners' sample after its story's own time: 42,618 figures, none different. 30 of the winners' sample
+            were read by hand against their stories: 26 right, 4 wrong, RGEN, PGNY, MTRN and TPR. The ten suggestions were stored
+            before any trade of the later half was read.
+Moved:      nothing. No rule, order, account or version of the AI stock picker changed, and every row written is in the study's own tables
+            and its runs' rows on the run log.
+Guide:      nothing: it tells of no study that changes nothing the tool does.
+Tests:      7,158, as the entry of 28.9 above. No code changed since.
+Mutated:    none: no assertion is added.
+Claims:     1,986, as that entry's.
+Verified:   `tools/ci.ps1` green over the tree carrying this entry and the one of 28.8 above it, the figures stated before that run: all
+            seven steps, 0 warnings, 0 errors, 7,158 of 7,158 tests ran with none failed, migrations 0 to 242 with none pending, schema
+            version 242, against `data-ci` and never `data`. This is documents alone, so `tools/verify-phase.ps1` did not run (see: A
+            pull request of documents alone runs the checkpoint script alone, and one changing code runs the phase report as well).
+Carried:    - to the operator: whether the one thing nobody had suggested is counted over every finished trade of the saved orders, free
+              and by code alone, and whether any of the 15 waiting ideas runs, which they said on 2027-01-01 they decide after this report.
+            - to 28.10: the page of winners filled from January 2019 to December 2026 on the live store, on the operator's yes of
+              2027-01-01, once the monthly run and the verdict sums of 2 January have both ended.
