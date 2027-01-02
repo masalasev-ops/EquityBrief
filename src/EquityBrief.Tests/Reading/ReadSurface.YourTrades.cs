@@ -91,7 +91,11 @@ public sealed partial class ReadSurface
         }
 
         // The account's own line, which its settings size, is told apart from what the operator bought.
+        // It stands under a heading of its own, beneath what the trades really came to.
         Assert.Contains("sized by your account's settings and not by the shares you recorded: return", page, StringComparison.Ordinal);
+        Assert.Matches("<div class=\"paper-yours\"[^>]*><h3>If your account settings had chosen the number of shares</h3><p>", page);
+        Assert.Single(Regex.Matches(page, MarkRenderer.SizedByYourSettings));
+        Assert.InRange(page.IndexOf("Gain or loss in all:", StringComparison.Ordinal), 0, page.IndexOf(MarkRenderer.SizedByYourSettings, StringComparison.Ordinal));
 
         // Nothing of them is on another index, and no broker or account number is asked for anywhere on the page.
         Assert.DoesNotContain("yours-money", await client.GetStringAsync("/screens/paper/mine?universe=400"), StringComparison.Ordinal);

@@ -16,6 +16,8 @@ public partial class ArchitectureConformance
         // Whose news a story is: the test of its question, the stores, the limits and the pages' two rows.
         .. ComponentAccess.NewsQuestionTestRows,
         .. SchemaColumns.WhoseNewsStoreRows,
+        .. ComponentAccess.TradeNewsStudyRows,
+        .. SchemaColumns.NewsStudyStoreRows,
         .. FixtureExpectations.WhoseNewsClaims,
         .. Reading.ReadSurface.WhoseNewsPageClaims,
 

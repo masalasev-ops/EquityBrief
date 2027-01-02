@@ -24,10 +24,22 @@ public static partial class WatchWords
     public static IReadOnlyList<WatchMiss> Misses(string family, IEnumerable<Gate> checks, IEnumerable<string> leftOut) =>
     [
         .. checks.Where(check => !check.Passed).Select(check => new WatchMiss(
-            Capital(ReaderWords.MissedBy(family, check.Name, check.Reason) ?? ReaderWords.Plain(check.Reason)),
+            Capital((family == SwingGates.Pullback ? TrendOrStrengthAlone(check) : null) ?? ReaderWords.MissedBy(family, check.Name, check.Reason) ?? ReaderWords.Plain(check.Reason)),
             family == SwingGates.Pullback ? Stopped(check) : Capital(ReaderWords.Plain(check.Reason)))),
         .. leftOut.Select(why => new WatchMiss(Capital(LeftOut(why)))),
     ];
+
+    // Bounce reads the trend and the strength in one check, so a stock that misses one of the two alone is said to miss that one. None
+    // where it misses both, where the night could not read one of them, or where the check reads neither.
+    static string? TrendOrStrengthAlone(Gate check) =>
+        check.Values.GetValueOrDefault("trend state") is { } state && Figure(check, "strength") is { } strength && Figure(check, "floor") is { } floor
+            ? (state == SwingGates.Uptrend, strength >= floor) switch
+            {
+                (false, true) => "not in an uptrend",
+                (true, false) => "not strong enough",
+                _ => null,
+            }
+            : null;
 
     // "It misses 3 checks."
     public static string Missed(int checks) =>

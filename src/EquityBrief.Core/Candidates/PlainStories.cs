@@ -83,7 +83,7 @@ public static class PlainStories
 
     const string AnyPriceAtAll = "It bought at the next open at any price, however far the stock had jumped or fallen overnight.";
 
-    const string WaitedTooLong = "It waited up to 20 trading days for a lower price. Most of its orders never reached that price and bought nothing.";
+    const string WaitedTooLong = "It waited up to 20 trading days for a lower price. In the test over past years, most of its orders never reached that price and bought nothing.";
 
     const string MemoryNotSkill =
         "Its good record could have been memory and not skill. It bought on a sign read by an AI model that was trained after many of those releases came out.";

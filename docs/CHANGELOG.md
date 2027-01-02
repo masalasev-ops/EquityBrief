@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2027-01-01 - docs/ARCHITECTURE.html - a weak night's headline, a watched stock's trend or strength and the heading over your settings' return say what they are, at 28.7b
+Authorised by: Home and Plans and the Run page name a night's market by one rule, and never as healthy while a strategy's own check is closed; The watch list says in whole sentences what each stock still misses and how near it is to a price where it turned before; The operator's own trades are counted in money from the shares they record, and one with no shares recorded stands in no total
+Was, 15.24's row The day: "weak where none is open; mixed otherwise", with nothing on what a weak night's headline says.
+Was, the watch list's row A name's nearest setup: nothing on a stock that misses the trend or the strength alone.
+Was, of Your trades: "stands apart beneath, named as that."
+Why: the operator's answers of 2027-01-01 on the pictures of these pages. Home said the rules were closed on a night when five of the S&P 600's six could still buy, Coca-Cola was called too weak an uptrend beside words that it was strong enough, and a return of -0.9% stood under a total of +2.1% with nothing between them.
+
 ### 2027-01-01 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md, docs/RUNBOOK.md and docs/HOW_IT_WORKS.html - a new test is worked on past prices beside its rule before it may start, at 28.5c
 Authorised by: No test starts by itself, and each new one waits for the operator's yes with its result on past prices; A new test is worked on past prices in the same 200 runs as its rule, and starts only where that result stands beside the rule's settings now
 Was, the catalogue's Candidate registrar: its reads without the test past results, and nothing on refusing a new test with no past result.
@@ -15,6 +22,12 @@ Was, BUILD_PLAN, 28.5c: "Builds, in two parts, each its own pull request.", the 
 Was, RUNBOOK, of `survivor-start`: "it is refused, and stays queued, where its strategy runs all the tests it has room for or can't yet run a part of its line".
 Was, HOW_IT_WORKS: "Some ideas can't start yet even with your yes, because their result on past prices leaves out checks their rule makes, and the page says how many."
 Why: the operator's answer of 2026-12-31, "A new one needs my yes, and comes with its result on past prices over at least 100 runs, beside the rule and the fund." The results the ideas came with left out their rules' other checks and judged one trade at a time, so none could be put to them.
+
+### 2027-01-01 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - what the news before a buy said of our own finished trades, and of the big winners, is studied by hand in five tables of its own, at 28.9
+Authorised by: The news study reads 300 of our own finished trades before the big winners, all within the same 5,000 calls; The news study reads a trade's news up to the open of the day it was bought, and its industry's through the largest other company of it; The big winners' news is read beside one other stock of the same month, and the model is never told which is which
+Was: nothing. The catalogue, the access matrix and the stores held no Trade news study and no table of its own, and the runbook no account of running it.
+Was, section 17, News stories read: "and an older one is read by no page, by neither the labeller nor the label comparison, and by no fact of the AI stock picker's", with no reader named that goes back further.
+Why: the operator's order of 2027-01-01, `prompts/2027-01-01-28.7b-28.9-operators-order.md`: "a study of our own trades comes first."
 
 ### 2027-01-01 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md, docs/RUNBOOK.md and docs/HOW_IT_WORKS.html - a stored news story and its label are kept for good, and everything that reads news reads the days it read before, at 28.7c
 Authorised by: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them

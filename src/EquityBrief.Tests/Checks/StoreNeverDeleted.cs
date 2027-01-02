@@ -111,7 +111,8 @@ public class StoreNeverDeleted
         // writes nothing. PicksProofKeeper writes the account audit's list of every breach to a file of its own under the data
         // root, never the store, which the next night's proof reads to tell a new breach from one already listed. SharedAccountTest
         // writes its pages and its trades, and SharedPicks its picks and its figures, into the shared account's folder under the data
-        // root, a folder an index, a run again writing them over the ones before.
+        // root, a folder an index, a run again writing them over the ones before. TradeNewsStudy writes each of its two studies' rows
+        // and figures to the file the operator names on its command, never the store.
         Assert.Equal(
             [
                 "AccountPlan.cs: File.Move(next)",
@@ -206,6 +207,8 @@ public class StoreNeverDeleted
                 "SweepPointInTime.cs: Directory.Delete(scratchRoot)",
                 "SweepPointInTime.cs: File.Delete(file)",
                 "ThemeResearchRunner.cs: FileOptions.DeleteOnClose(path)",
+                "TradeNewsStudy.Winners.cs: File.WriteAllTextAsync(file)",
+                "TradeNewsStudy.cs: File.WriteAllTextAsync(file)",
                 "WiderUniverseRunner.cs: File.WriteAllText(figures)",
                 "WiderUniverseRunner.cs: File.WriteAllText(report)",
             ],

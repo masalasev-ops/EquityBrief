@@ -320,6 +320,10 @@ public class PriceStorageForm
         // `TradeCharges.OverAShare` joined it with the right charge of a finished trade: its stored round trip in risks and its two
         // stops in, how far over it was charged in dollars a share out, through `Statistic.ToPrice`.
         // see: A finished trade is charged its stored round trip over its own rule's risk and no share already bought changes
+        //
+        // `WinnerCheck.BuyOf`'s `Made` joined it with the study of the big winners' news: a later close in, what the buy at the next
+        // open had made by it after the cost of buying and selling out, through `Statistic.FromRatio`.
+        // see: The big winners' news is read beside one other stock of the same month, and the model is never told which is which
         Assert.Equal(
             [
                 "AccountFiller.cs: Price",
@@ -369,6 +373,7 @@ public class PriceStorageForm
                 "ValuationReading.cs: Yield",
                 "VerdictBeta.cs: AfterBeta",
                 "VerdictWalks.cs: Price",
+                "WinnerCheck.cs: Made",
             ],
             crossings);
     }

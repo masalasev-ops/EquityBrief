@@ -164,10 +164,11 @@ public class PageReadIndexTests
     // Every statement in the shipped source carrying either last term is one of the pages' reads above, so no rule's or night's
     // read comes off either index; the order changes read the accounts through the same reader the pages do, into tables keyed
     // as the rows are. The reads of the stored stories carry theirs through StoriesRead, and StoriesReadTests holds every one of them.
+    // One more is the news study's, run by hand, of what each member was worth on a night.
     [Fact]
     public void NoStatementButThePagesReadsCarriesEitherIndexsLastTerm()
     {
-        var named = Statements.Where(row => (string)row[2] != StoriesIndex).Select(row => (string)row[1]).ToHashSet(StringComparer.Ordinal);
+        var named = Statements.Where(row => (string)row[2] != StoriesIndex).Select(row => (string)row[1]).Append("SizesNear").ToHashSet(StringComparer.Ordinal);
         var carrying = Directory.EnumerateFiles(Path.Combine(Repository.Root, "src"), "*.cs", SearchOption.AllDirectories)
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}EquityBrief.Tests{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 && !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)

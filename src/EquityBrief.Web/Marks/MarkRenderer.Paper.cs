@@ -1424,6 +1424,9 @@ public sealed partial class MarkRenderer
         return html.ToString();
     }
 
+    // What the line of your trades' account stands under, so its return is never read as what you made.
+    public const string SizedByYourSettings = "If your account settings had chosen the number of shares";
+
     // Your own trades on the index, as their account: its count in one line, its return, its worst drop and its return less
     // the fund's, the day it starts and its trade log; or that you have taken none and where a trade is recorded.
     public string PaperYours(PaperAccountView? you, string universe)
@@ -1437,6 +1440,7 @@ public sealed partial class MarkRenderer
         var html = new StringBuilder();
 
         html.Append(Invariant, $"<div class=\"paper-yours\" data-trades=\"{you.Trades}\" data-return=\"{(walk?.Return is { } made ? made.ToString("R", Invariant) : "none")}\">");
+        html.Append(walk is null ? string.Empty : $"<h3>{SizedByYourSettings}</h3>");
         html.Append(Invariant, $"<p><span class=\"paper-count\">{Escaped(you.CountLine ?? Formatted($"{you.Trades} trades"))}</span>");
 
         if (walk is { } shown)

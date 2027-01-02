@@ -436,7 +436,7 @@ public sealed class PastWinners(string databaseFile, Action<string> say)
     static string Text(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     // The index's history laid by its stocks' codes and its sessions.
-    sealed class Laid
+    internal sealed class Laid
     {
         readonly SweepHistoryInputs inputs;
 
@@ -476,6 +476,9 @@ public sealed class PastWinners(string databaseFile, Action<string> say)
         // The session so many after one, or the newest where the history ends first; none where it holds none after it.
         public DateOnly? After(DateOnly session, int count) =>
             sessionAt.TryGetValue(session, out var at) && at + 1 < inputs.Sessions.Length ? inputs.Sessions[Math.Min(at + count, inputs.Sessions.Length - 1)] : null;
+
+        // Whether the history holds so many whole sessions after one.
+        public bool Ends(DateOnly session, int count) => sessionAt.TryGetValue(session, out var at) && at + count < inputs.Sessions.Length;
 
         // A stock's last close before a session, nought where it holds none from its buy on.
         public decimal CloseBefore((SweepName Name, int Bar) held, DateOnly session)

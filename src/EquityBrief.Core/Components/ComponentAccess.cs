@@ -355,6 +355,12 @@ public enum Store
     NewsPress,
     NewsTestStory,
     NewsTestRun,
+    // The study of what the news before a buy said: its trades, each request it spent, each story and each answer, which no rule reads.
+    NewsStudyTrade,
+    NewsStudyStock,
+    NewsStudyCall,
+    NewsStudyStory,
+    NewsStudyAnswer,
     OrderAgreement,
     StockDeal,
     IndustryStory,

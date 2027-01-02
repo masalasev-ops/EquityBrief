@@ -613,6 +613,21 @@ A story takes the local model about 0.6 seconds, so the 556 marked by 2026-12-31
 
 **A new question goes live in this order:** `news-test --load` where the file holds stories not loaded yet, `news-test`, `label-news --pin`, then `label-news --all` over every stored story, and the read surface is started again last, so no page shows a story as not checked yet for longer than the labelling takes. All of it stands between one scheduled run and the next. The read before a buy asks whose news a story is from the first morning after `news-test` has run, and the first of those mornings reads again the stories of its days that were left out before for naming the company nowhere, so `order-news --now` is run by hand once after the merge.
 
+**The study of the news before our own trades.** From 28.9 it is run by hand, one step a start, and changes nothing that trades (see: The news study reads 300 of our own finished trades before the big winners, all within the same 5,000 calls). `--draw` takes the folder the shared account test keeps its orders in, one folder an index; `--first` reads the first 20 trades and ends, so the operator sees them; `--rest --word` reads the others once they have, and refuses while one of the first is unread; `--write` puts all it holds into one file:
+
+```
+dotnet run --project src/EquityBrief.Worker -- news-study --draw <folder>
+dotnet run --project src/EquityBrief.Worker -- news-study --first
+dotnet run --project src/EquityBrief.Worker -- news-study --rest --word
+dotnet run --project src/EquityBrief.Worker -- news-study --write <file>
+dotnet run --project src/EquityBrief.Worker -- news-study --winners
+dotnet run --project src/EquityBrief.Worker -- news-study --write-winners <file>
+```
+
+`--winners` studies the big winners with the calls that are left, and refuses while one of our own trades is unread. It works each month's ten on each index from the stored prices, which takes some minutes an index, draws its sample once and then reads it (see: The big winners' news is read beside one other stock of the same month, and the model is never told which is which).
+
+It asks the news provider, five calls a request and two requests a trade or a winner, and the local model, whose lock it waits for. It ends for a scheduled run, for a model that stops answering and for a provider that does, says which, and goes on where it stopped when it is started again. Its rows on the run log, `news-study-draw` and `news-study` for our own trades and `news-study-draw-winners` and `news-study-winners` for the winners, say how many it read and how many calls are spent.
+
 Every story still read, which is those of the newest 31 days, is labelled once on the local model by hand, in batches: `label-news --all --until yyyy-MM-ddTHH:mmZ` labels every admitted article of those days that the local profile has not labelled, newest first, whatever labelled it before, and stops at the instant `--until` names, set before the next writer's slot: the off-peak runs at 04:05 and 10:05, the local run at 12:05 and 21:40 and the night at 22:45 UTC. It refuses to start while a night or a drain holds the store, and the next batch carries on where the last stopped, labelling no story twice:
 
 ```

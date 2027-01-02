@@ -24,6 +24,9 @@ public sealed class EodhdNameNewsFeed(
 
     public int Requests { get; private set; }
 
+    // How a window is cut into requests: a month at a time unless a caller whose window is a month by itself says otherwise.
+    public Func<DateOnly, DateOnly, IReadOnlyList<(DateOnly From, DateOnly To)>> Cut { get; init; } = NewsWindows.Months;
+
     public int Attempts => request.Attempts;
 
     public RetryPolicy Policy => request.Policy;
@@ -31,7 +34,8 @@ public sealed class EodhdNameNewsFeed(
     public static EodhdNameNewsFeed Live(
         string baseAddress,
         ProviderCredentials credentials,
-        ProviderRequest? request = null)
+        ProviderRequest? request = null,
+        Func<DateOnly, DateOnly, IReadOnlyList<(DateOnly From, DateOnly To)>>? cut = null)
     {
         var policy = request?.Policy ?? RetryPolicy.Standard;
 
@@ -42,7 +46,10 @@ public sealed class EodhdNameNewsFeed(
                 Timeout = policy.Timeout + policy.Timeout,
             },
             credentials,
-            request);
+            request)
+        {
+            Cut = cut ?? NewsWindows.Months,
+        };
     }
 
     // Asked a month at a time: the provider's time to answer grows with the articles a window holds, and a month of a
@@ -56,7 +63,7 @@ public sealed class EodhdNameNewsFeed(
     {
         var articles = new List<NewsArticle>();
 
-        foreach (var (pieceFrom, pieceTo) in NewsWindows.Months(from, to))
+        foreach (var (pieceFrom, pieceTo) in Cut(from, to))
         {
             articles.AddRange(await PagedAsync(ticker, pieceFrom, pieceTo, cancellation).ConfigureAwait(false));
         }

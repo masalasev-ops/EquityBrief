@@ -852,6 +852,7 @@ button.ap-arrow:disabled{opacity:.35;cursor:default}
 .score-pooled h4{margin:6px 0 4px}
 .pooled-luck{font-size:13px;color:var(--ink-2);margin:6px 0 0}
 .paper-yours p{margin:4px 0;font-size:14px}
+.paper-yours h3{margin:14px 0 2px;font-size:14px}
 .paper-yours .paper-count{font-variant-numeric:tabular-nums;font-weight:600}
 .yours-money{margin:8px 0 12px} .yours-money p{margin:4px 0;font-size:14px;line-height:1.5}
 .yours-tbl td{height:auto;padding-block:8px;vertical-align:top}

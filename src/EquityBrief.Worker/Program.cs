@@ -122,6 +122,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "sweep-wider" => await SweepWiderRun(),
     "label-news" => await LabelNews(args),
     "news-test" => await NewsTest(args),
+    "news-study" => await NewsStudy(args),
     "news-fill" => await NewsFill(args),
     "backup" => await BackupRun(args),
     "quote" => await QuoteRun(args),
@@ -2652,7 +2653,7 @@ static async Task<int> TestsEnd(string[] args)
 static int NoVerb()
 {
     Console.Error.WriteLine(
-        "EquityBrief.Worker: no verb given. 131 are built:'migrate' applies pending migrations, " +
+        "EquityBrief.Worker: no verb given. 132 are built:'migrate' applies pending migrations, " +
         "'nightly --fixture <folder>' runs the night's steps in order, with '--resume' running the rest of the newest " +
         "night from the first step its tries have not finished, " +
         "'fundamentals --ticker <TICKER>' fetches one name's quarters and balance sheet, " +
@@ -2858,6 +2859,10 @@ static int NoVerb()
         "as the off-peak run starts it, with '--session <yyyy-MM-dd>' naming the night, '--all --until <yyyy-MM-ddTHH:mmZ>' reading every stored story and '--pin' writing the version it labels under, and " +
         "'news-test' reads every story marked by hand and every one the operator marked wrong under the news question, holds each answer against its mark and stores what they came to, which '--pin' waits for, " +
         "with '--load <file>' keeping the marked stories of a file, and " +
+        "'news-study' studies what the news before a buy said of our own finished trades and changes nothing that trades: '--draw <folder>' draws 300 of them from the saved orders of the shared account test, " +
+        "'--first' asks the news provider and the local model of the first 20, '--rest --word' reads the others once the operator has seen those, with what the model suggests written down between the two halves, and " +
+        "'--write <file>' writes all it holds to one file, '--winners' reads the big winners' news and as many other stocks' with the calls that are left once every trade is read, and " +
+        "'--write-winners <file>' writes those, and " +
         "'news-fill --days <n>' stores the articles of the last n days from the news feed's dated query, one a day, " +
         "for the names the index holds, and " +
         "'backup' copies the store into the copies' folder once no night or drain holds it, opens and reads the copy " +
@@ -6254,6 +6259,57 @@ static async Task<int> NewsTest(string[] args)
     (result is null ? Console.Error : Console.Out).WriteLine(said);
 
     return result is null ? 1 : 0;
+}
+
+// The study of what the news before a buy said of our own finished trades, one step a start: drawn, its first twenty read, the rest
+// on the operator's word, and all of it written to a file.
+// see: The news study reads 300 of our own finished trades before the big winners, all within the same 5,000 calls
+static async Task<int> NewsStudy(string[] args)
+{
+    var configuration = Configuration();
+    var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+
+    if (!File.Exists(store.DatabaseFile))
+    {
+        Console.Error.WriteLine($"{TradeNewsStudy.Verb}: no store at '{store.DatabaseFile}'.");
+
+        return 1;
+    }
+
+    LocalModelSettings local;
+
+    try
+    {
+        local = LocalLane.Settings(configuration);
+    }
+    catch (InvalidOperationException refusal)
+    {
+        Console.Error.WriteLine($"{TradeNewsStudy.Verb}: {refusal.Message}");
+
+        return 1;
+    }
+
+    var stated = configuration[EodhdBulkPriceFeed.BaseAddressKey];
+    var news = EodhdNameNewsFeed.Live(
+        string.IsNullOrWhiteSpace(stated) ? EodhdBulkPriceFeed.DefaultBaseAddress : stated,
+        new ProviderCredentials(configuration[ProviderCredentials.ApiKeyName] ?? string.Empty),
+        cut: (from, to) => [(from, to)]);
+    var study = new TradeNewsStudy(news, () => news.Attempts, LmStudioReadingFeed.Live(local), local, SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot);
+
+    var (well, said) = args.Skip(1).ToArray() switch
+    {
+        ["--draw", var folder] => await study.DrawAsync(folder),
+        ["--first"] => await study.ReadAsync(rest: false),
+        ["--rest", "--word"] => await study.ReadAsync(rest: true),
+        ["--write", var file] => await study.WriteAsync(file),
+        ["--winners"] => await study.WinnersAsync(Console.WriteLine),
+        ["--write-winners", var file] => await study.WriteWinnersAsync(file),
+        _ => (false, $"{TradeNewsStudy.Verb}: it takes '--draw <folder>', '--first', '--rest --word' once the operator has seen the first ones, '--write <file>', '--winners' once every trade is read, or '--write-winners <file>'."),
+    };
+
+    (well ? Console.Out : Console.Error).WriteLine(said);
+
+    return well ? 0 : 1;
 }
 
 // The store copied into the copies' folder, as tools/backup runs it on its schedule or by hand: it waits while a night

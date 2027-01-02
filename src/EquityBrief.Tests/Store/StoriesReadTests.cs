@@ -23,6 +23,9 @@ public class StoriesReadTests
 
         Assert.True(read.Length >= Statements, $"{read.Length} reads of the stored stories found, of at least {Statements}");
         Assert.Empty(read.Where(line => !line.Limited).Select(line => $"{line.Where} reads {line.As} for no stated days"));
+
+        // One reader goes back past the newest 31 days, the news study, which draws nothing and picks nothing.
+        Assert.Equal(["TradeNewsStudy.cs"], Shipped().Where(file => File.ReadAllText(file).Contains("StoriesRead.Before(", StringComparison.Ordinal)).Select(file => Path.GetFileName(file)!));
     }
 
     // A read that leaves the days out, one that states them for another name than its own, and one naming the table with no name of
@@ -184,7 +187,7 @@ public class StoriesReadTests
             foreach (var name in Regex.Matches(statement, @"\b(?:FROM|JOIN)\s+news_article\b(?:\s+(?:AS\s+)?(?!WHERE\b|ON\b|ORDER\b|GROUP\b|CROSS\b|LEFT\b|JOIN\b)([a-z]\w*))?")
                 .GroupBy(match => match.Groups[1].Value, StringComparer.Ordinal))
             {
-                var stated = name.Key.Length == 0 ? 0 : Regex.Matches(statement, $@"StoriesRead\.Of\(""{name.Key}""\)").Count;
+                var stated = name.Key.Length == 0 ? 0 : Regex.Matches(statement, $@"StoriesRead\.(?:Of|Before)\(""{name.Key}""\)").Count;
 
                 yield return ($"{file}:{first + 1}", name.Key.Length == 0 ? "the stories' table" : name.Key, stated >= name.Count());
             }

@@ -415,12 +415,14 @@ public sealed partial class SinglePageApp
         : MarketWordOf(view) is var word && word is MarketLabel.Healthy or MarketLabel.Mixed && view.Moved is { } moved && moved <= -ShakyFall ? "shaky"
         : MarketWordOf(view);
 
-    // The headline code chooses: a night still running says so, and otherwise the market's word and what it lets the strategies do.
+    // The headline code chooses: a night still running says so, and otherwise the market's word and what it lets the strategies do. A
+    // strategy that does not check the market can buy in a weak one, so all are closed only where every one of them checks it.
     public static string HomeHeadline(HomeView view) =>
         view.Running
             ? "Tonight's run hasn't finished yet. Showing " + view.Night.ToString("dddd", CultureInfo.InvariantCulture) + "'s results."
             : HomeMarket(view) switch
             {
+                MarketLabel.Weak when view.Checks.Count < EquityBrief.Core.Paper.SharedPaper.Turns.Count => "A weak market: the market check stops some of our rules.",
                 MarketLabel.Weak => "A weak market: the market check closed our rules tonight.",
                 "shaky" => "A shaky day, but still a market our rules will buy in.",
                 MarketLabel.Mixed when view.Checks.All(check => check.CanBuy) => "A mixed market: our rules can still buy.",
